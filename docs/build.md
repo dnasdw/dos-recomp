@@ -1,18 +1,18 @@
 # Build and test
 
-Start at the [project README](../README.md) for prerequisites. These examples use PowerShell. See the [platform guide](../games/angel2/docs/platforms.md) for other toolchains. Use `python build.py --help` to list the discovered game IDs.
+Start at the [project README](../README.md) for prerequisites. These examples use PowerShell. See the [platform guide](../games/angel2/docs/platforms.md) for other toolchains. Use `uv run --locked build.py --help` to list the discovered game IDs.
 
 ## One command
 
 ```powershell
+$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original game directory"
-python build.py angel2 --game "$game" --bootstrap --verify
+uv run --locked build.py angel2 --game "$game" --verify
 ```
 
 | Option | Effect |
 | --- | --- |
 | `--game PATH` | Required path to a user-supplied game installation. Quote paths containing spaces. |
-| `--bootstrap` | Fetch the matching Unicorn 2.1.4 wheel under `.work/deps/` if missing. |
 | `--generate-only` | Stop after generation. Cannot be combined with tests or installation. |
 | `--package-assets` | Stage the selected game’s read-only resources for web and mobile packaging. |
 | `--debug` | Use a separate Debug build tree. Release is the default. |
@@ -20,21 +20,30 @@ python build.py angel2 --game "$game" --bootstrap --verify
 | `--verify` | Build the port's extra test targets and run the full suite. Choose this or `--test`. |
 | `--install` | Copy the executable to the supplied game directory after any requested tests pass. This replaces a same-named executable. |
 
-## Dependency checkout
+## Python environment
 
-The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30 and the host's Unicorn wheel from hash-pinned archives. The runtime gets ymfm from the pinned pcrecomp source. Native build directories and Python wheels have separate host names so Windows and WSL can share a workspace. Run generation on one host at a time.
+Run uv from the repository root. The [Python version file](../.python-version) selects the 3.12 series. [pyproject.toml](../pyproject.toml) declares Python dependencies and [uv.lock](../uv.lock) records the resolved packages and hashes. `uv run --locked` synchronizes the environment before running a command and fails if the lockfile needs updating. To prepare the environment separately, use `uv sync --locked`. The old `--bootstrap` flag is no longer needed.
+
+Set `UV_PROJECT_ENVIRONMENT` once per shell to keep the virtual environment under `.work/`. Use `.work/venv-windows` in PowerShell and `export UV_PROJECT_ENVIRONMENT=.work/venv-linux` in WSL. This prevents both hosts from replacing each other's Python environment. The uv package cache lives in `.work/uv-cache/`. Run generation on one host at a time.
+
+Use `uv add` or `uv remove` to change Python dependencies and commit the updated manifest and lockfile together.
+
+## Native dependencies
+
+The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30 from a hash-pinned archive and checks out pcrecomp. The runtime gets ymfm and the generator imports the decoder and lifter from that same checkout.
 
 Before importing a game generator, `build.py` checks `.work/deps/pcrecomp/`. If absent, it fetches [the pinned commit](https://github.com/sp00nznet/pcrecomp/commit/f7aa4db1528c87ef63e4877f619307913e577944) from GitHub into a temporary directory and moves the completed checkout into place. A different revision causes a diagnostic. Preserve any local work by moving the mismatched directory aside before retrying. The script never searches a sibling checkout.
 
-After the first successful bootstrap the native build reuses the cached dependencies. The generator stages its output before replacing changed files, so rerunning it on unchanged inputs avoids recompiling the large generated C files.
+Subsequent builds reuse cached dependencies. The generator stages its output before replacing changed files, so rerunning it on unchanged inputs avoids recompiling the large generated C files.
 
 ## Separate generation and CMake steps
 
 The following commands build the same Release targets as the integrated verification command. Use the Python command above to run the replays.
 
 ```powershell
+$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original game directory"
-python build.py angel2 --game "$game" --bootstrap --generate-only
+uv run --locked build.py angel2 --game "$game" --generate-only
 if ($LASTEXITCODE) { throw "Generation failed" }
 $env:TMP = $env:TEMP = $env:TMPDIR = (Resolve-Path .work).Path
 cmake -S . -B .work/angel2/win-amd64/release -G Ninja -DDOS_GAME=angel2 -DCMAKE_BUILD_TYPE=Release
@@ -45,4 +54,4 @@ CMake selects one game per build tree. The root project sets up common pcrecomp 
 
 ## Local files
 
-Generated sources live in `.work/<id>/generated/`. Replay directories are unique per run. Keep the reports you need before clearing `.work/`. Removing that directory also removes the local dependencies. The next clean build needs network access and `--bootstrap`.
+Generated sources live in `.work/<id>/generated/`. Replay directories are unique per run. Keep the reports you need before clearing `.work/`. Removing that directory also removes the local dependencies. The next clean build needs network access to restore dependencies.

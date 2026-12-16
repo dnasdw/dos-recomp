@@ -26,9 +26,6 @@ def arguments():
     parser.add_argument("port", choices=ports)
     parser.add_argument("--game", type=Path, required=True, help="Original game directory")
     parser.add_argument(
-        "--bootstrap", action="store_true", help="Fetch the pinned Unicorn wheel under .work/deps"
-    )
-    parser.add_argument(
         "--generate-only", action="store_true", help="Stop before CMake configuration"
     )
     parser.add_argument(
@@ -71,7 +68,7 @@ def pcrecomp():
     print(f"pcrecomp {REVISION} in {PC}", flush=True)
 
 
-def prepare(bootstrap):
+def prepare():
     if not WORK.resolve().is_relative_to(ROOT):
         raise SystemExit(".work must be inside this project")
     WORK.mkdir(exist_ok=True)
@@ -86,19 +83,12 @@ def prepare(bootstrap):
             WORK / "deps" / f"bootstrap-{HOST}",
             "-G",
             "Ninja",
-            f"-DHOST_TAG={HOST}",
-            f"-DBOOTSTRAP={int(bootstrap)}",
         ],
         check=True,
     )
     pcrecomp()
-    lib = WORK / "deps" / f"unicorn-2.1.4-{HOST}"
-    if not (lib / "unicorn").is_dir():
-        raise SystemExit("Unicorn not found. Repeat with --bootstrap.")
-    sys.path[:0] = [str(lib), str(PC / "tools/disasm"), str(PC / "tools/lift")]
-    import unicorn
-
-    print(f"Build-time Unicorn {unicorn.__version__}", flush=True)
+    # These modules ship only as source in the pinned pcrecomp checkout.
+    sys.path[:0] = [str(PC / "tools/disasm"), str(PC / "tools/lift")]
 
 
 def generate(port, game, work):
@@ -161,7 +151,7 @@ def compile_game(args, port, work):
 
 def main():
     args = arguments()
-    prepare(args.bootstrap)
+    prepare()
     package = f"games.{args.port}"
     port = importlib.import_module(f"{package}.generate")
     work = WORK / args.port

@@ -23,7 +23,3 @@ local_package(pcrecomp pcrecomp GITHUB_REPOSITORY sp00nznet/pcrecomp
 local_package(SDL3 SDL-3.2.30
     URL https://codeload.github.com/libsdl-org/SDL/tar.gz/refs/tags/release-3.2.30
     URL_HASH SHA256=8bfb8f70a72f216dff66cde64b9d7b863d5e8aa46be7f2fd400d7f1f9baafe76)
-
-if(BOOTSTRAP)
-    include(unicorn.cmake)
-endif()

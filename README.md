@@ -10,20 +10,21 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 
 ## Build
 
-Use Python 3.12, Git, CMake 3.24 or newer, Ninja and a C/C++ compiler. Windows uses LLVM with Clang and LLD, Visual Studio C++ Build Tools and the Windows SDK. See [Angel II platforms](games/angel2/docs/platforms.md) for Linux, WebAssembly, Android, macOS and iOS. Run the following Windows commands from the repository root.
+Use [uv](https://docs.astral.sh/uv/), Git, CMake 3.24 or newer, Ninja and a C/C++ compiler. Windows uses LLVM with Clang and LLD, Visual Studio C++ Build Tools and the Windows SDK. See [Angel II platforms](games/angel2/docs/platforms.md) for Linux, WebAssembly, Android, macOS and iOS. Run the following Windows commands from the repository root.
 
 ```powershell
+$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original DOS game directory"
-python build.py angel2 --game "$game" --bootstrap --test
+uv run --locked build.py angel2 --game "$game" --test
 ```
 
-The first run uses CPM.cmake to prepare pcrecomp, its bundled ymfm, SDL3 and host-specific Unicorn bindings. Generation and compilation take place under `.work/`. Add `--install` to copy the executable to the supplied directory after the requested tests pass.
+uv selects Python 3.12 and installs Unicorn from `uv.lock`. CPM.cmake prepares pcrecomp, its bundled ymfm and SDL3. Generation and compilation take place under `.work/`. Add `--install` to copy the executable to the supplied directory after the requested tests pass.
 
 See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
 
 ## CREDIT
 
-- [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) manages dependencies. [SDL3](https://libsdl.org/) provides the platform interfaces.
+- [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) manages the native dependencies. [SDL3](https://libsdl.org/) provides the platform interfaces.
 - [pcrecomp](https://github.com/sp00nznet/pcrecomp) by sp00nz and contributors provides the x86 lifter and runtime components.
 - [Unicorn](https://www.unicorn-engine.org/) runs selected DOS routines during generation and testing.
 - [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles provides OPL sound synthesis.

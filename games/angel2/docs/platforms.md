@@ -2,25 +2,26 @@
 
 [Project](../../../README.md) · [Game](../README.md) · [Changes](../CHANGELOG.md) · [Controls](playing.md) · [Test coverage](testing.md)
 
-Run from the repository root. Use a copy of the supported DOS release for playing. The build reads the original files in place. The generated programs contain game code, and the web and mobile packages also contain game resources. Keep these builds private.
+Run from the repository root with uv installed. Set the [Python environment](../../../docs/build.md#python-environment) for your host before running these commands. Use a copy of the supported DOS release for playing. The build reads the original files in place. The generated programs contain game code, and the web and mobile packages also contain game resources. Keep these builds private.
 
 ## Linux and WSL
 
-Use a little-endian x86-64 or ARM64 Linux host with glibc, Python 3.12, Git, CMake 3.24+, Ninja, a C/C++ compiler and pkg-config. Install development headers for a display backend and an audio backend **before configuring SDL**. On Ubuntu with WSLg, X11 and PulseAudio work with `libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libpulse-dev`. Check the SDL configure summary for X11 or Wayland and PulseAudio or PipeWire. Headless replays also work without a running display server.
+Use a little-endian x86-64 or ARM64 Linux host with glibc, uv, Git, CMake 3.24+, Ninja, a C/C++ compiler and pkg-config. Install development headers for a display backend and an audio backend **before configuring SDL**. On Ubuntu with WSLg, X11 and PulseAudio work with `libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libpulse-dev`. Check the SDL configure summary for X11 or Wayland and PulseAudio or PipeWire. Headless replays also work without a running display server.
 
 ```sh
+export UV_PROJECT_ENVIRONMENT=.work/venv-linux
 game=/mnt/d/DOS/ANGEL2
-CC=clang CXX=clang++ python3 build.py angel2 --game "$game" --bootstrap --verify
+CC=clang CXX=clang++ uv run --locked build.py angel2 --game "$game" --verify
 ```
 
 The x86-64 output is `.work/angel2/linux-x86_64/release/bin/Angel2`. Copy it alongside the original SWF files in a writable play directory. The program looks up DOS filenames without regard to case. Avoid duplicate names that differ only by case. When using WSL, start the program inside Ubuntu.
 
 ## Prepare packaged resources
 
-Run this step on the build host before any of the web, Android or iOS commands. Replace `/path/to/ANGEL2` with your game directory. On Windows use `python` in place of `python3`.
+Run this step on the build host before any of the web, Android or iOS commands. Replace `/path/to/ANGEL2` with your game directory.
 
 ```sh
-python3 build.py angel2 --game /path/to/ANGEL2 --bootstrap --generate-only --package-assets
+uv run --locked build.py angel2 --game /path/to/ANGEL2 --generate-only --package-assets
 ```
 
 The staging directory `.work/angel2/generated/assets/` contains the 16 named SWF resources and `SET.TXT`. A missing configuration defaults to Y13. The packager excludes DOS saves and unrelated files. Rerun this step when changing game data. Keep temporary build files under `.work` by setting `TMPDIR` on Unix or `TEMP` and `TMP` on Windows to its absolute path.
@@ -32,7 +33,7 @@ Use the installed Emscripten SDK with `emcc`, `emcmake`, Node and Ninja on PATH.
 ```sh
 emcmake cmake -S . -B .work/angel2/web -G Ninja -DDOS_GAME=angel2 -DCMAKE_BUILD_TYPE=Release
 cmake --build .work/angel2/web --parallel 8 --target Angel2
-python3 -m http.server 8000 --bind 127.0.0.1 --directory .work/angel2/web/bin
+uv run --locked python -m http.server 8000 --bind 127.0.0.1 --directory .work/angel2/web/bin
 ```
 
 Open [Angel2.html](http://127.0.0.1:8000/Angel2.html). Keep the HTML, JS, WASM and data files together. Click or tap to enable browser audio. IDBFS restores `/saves` from IndexedDB before startup and persists changes automatically. Use the same browser profile, hostname and port to resume. Clearing site data removes saves. Private browsing or storage restrictions may prevent persistence. See the [browser replay test](testing.md#browser-replay).
@@ -49,10 +50,11 @@ The APK at `.work/angel2/android/build/outputs/apk/debug/Angel2-debug.apk` inclu
 
 ## macOS
 
-Use Xcode command-line tools, Ninja, Git, Python 3.12 and CMake. On Apple Silicon, run the native arm64 Python and compiler.
+Use Xcode command-line tools, Ninja, Git, uv and CMake. On Apple Silicon, use the native arm64 uv and compiler.
 
 ```sh
-python3 build.py angel2 --game /path/to/ANGEL2 --bootstrap --verify
+export UV_PROJECT_ENVIRONMENT=.work/venv-macos
+uv run --locked build.py angel2 --game /path/to/ANGEL2 --verify
 ```
 
 The Apple Silicon executable is `.work/angel2/darwin-arm64/release/bin/Angel2`. Run it alongside the SWF files in a writable play directory. As on Linux, the test suite uses private copies.

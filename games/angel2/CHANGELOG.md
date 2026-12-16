@@ -20,7 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Replaced Win32 windowing and waveOut with SDL3 callbacks, logical rendering and audio streams.
-- Moved third-party dependency preparation to CPM.cmake and separated native builds by host.
+- Moved Python version and dependency management to uv. Native dependencies use CPM.cmake and native builds have separate directories per host.
 
 - Moved the port into `games/angel2/` and switched the game and test executable builds to CMake.
 - Pinned pcrecomp to a project-local Git checkout and made the original game directory a required argument.

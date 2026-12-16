@@ -5,8 +5,9 @@
 Run from the repository root after installing the [prerequisites](../../../README.md#build).
 
 ```powershell
+$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original game directory"
-python build.py angel2 --game "$game" --bootstrap --verify
+uv run --locked build.py angel2 --game "$game" --verify
 ```
 
 ## Replays
@@ -38,8 +39,9 @@ The frame hashes record reviewed Windows output. Only the comparisons above use 
 After [building the web version](platforms.md#webassembly), run the following commands from the repository root in PowerShell.
 
 ```powershell
-$run = python -B -m games.angel2.tests.web
-python -m http.server 8001 --bind 127.0.0.1 --directory "$run"
+$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
+$run = uv run --locked python -B -m games.angel2.tests.web
+uv run --locked python -m http.server 8001 --bind 127.0.0.1 --directory "$run"
 ```
 
 Open [the local test page](http://127.0.0.1:8001/) and look for `PASS`. The page runs the desktop input sequence against a copy of the JS, WASM and data files, forces Y13 in memory and compares the seven frame hashes and the fifth-slot save with desktop results. It also checks sound counters and the read-back trace. It never mounts persistent storage. To check persistence separately, use the normal game page with a fresh browser profile, save, reload the page and load the slot.
