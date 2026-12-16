@@ -22,7 +22,13 @@ Reconstruct the loader's memory layout, relocation records, register state and o
 
 Use [DOS helpers](../common/dos.py) to validate inputs. The [pcrecomp fork](https://github.com/soarqin/pcrecomp/blob/dos-recomp/docs/PIPELINE.md#dos-basic-blocks-with-guest-return-addresses) provides `analyze.load_com` for flat COM programs, `analyze.load_mz` for relocated executables and `blocks16.discover` for basic-block discovery. See [SWDA](../games/swda/generate.py) for a multi-EXE loader.
 
-Keep table locations, instruction replacements and interrupt roots in the game's analysis function. Use `analyze.mz_far_pointers` for known regions of relocated callbacks and `blocks16.near_table` for near pointers. The [KOUKAI2 generator](../games/koukai2/generate.py) uses `blocks16.ax_switch_count` for guarded jump tables and passes `noreturn_calls` to stop discovery at known runtime exit calls.
+For a verified Microsoft EXEPACK executable, use `analyze.load_mz(unexepack.unpack(raw), base)`. The builder exposes the pinned unpacker in `tools/drm`. Check the resulting entry point and compare the relocated bytes and stack with the original DOS stub in a reference test.
+
+Keep table locations, instruction replacements and interrupt roots in the game's analysis function. Use `analyze.mz_far_pointers` for known regions of relocated callbacks and `blocks16.near_table` for near pointers. For several segmented tables, pass `blocks16.near_tables(data, base, tables)` a sequence of `(target_cs, table_seg, offset[, count[, stride]])` tuples. The defaults describe one pointer and a two-byte stride. See [First Queen IV](../games/fq4/generate.py) for tables shared between code and data segments.
+
+The [KOUKAI2 generator](../games/koukai2/generate.py) uses `blocks16.ax_switch_count` for guarded jump tables and passes `noreturn_calls` to stop discovery at known runtime exit calls.
+
+For an indirect 16:16 CALL to a known host service, return `step16.host_far_call(inst, "xms")` from the replacement hook, substituting the relevant handler name. The generated block advances IP before calling the handler. The handler performs the service without a guest call frame. Keep the list of eligible sites in the game.
 
 For a far CALL or JMP whose pointer changes at runtime, call `blocks16.writable_far(inst)` in the `replace` hook and supply any guest targets separately. For a stack-built interrupt stub, use `blocks16.stack_interrupt(inst, vector_offset)` with the vector byte's offset from BP. Both helpers keep the original instruction length. Return `None` to let pcrecomp discover and lift the revised instruction.
 

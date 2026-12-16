@@ -67,6 +67,7 @@ def pcrecomp():
         "tools/disasm/analyze.py",
         "tools/disasm/blocks16.py",
         "tools/disasm/decode16.py",
+        "tools/drm/unexepack.py",
         "tools/lift/lift16.py",
         "tools/lift/step16.py",
         "runtime/recomp16/cpu.h",
@@ -96,7 +97,7 @@ def prepare():
     )
     pcrecomp()
     # These modules ship only as source in the pinned pcrecomp checkout.
-    sys.path[:0] = [str(PC / "tools/disasm"), str(PC / "tools/lift")]
+    sys.path[:0] = [str(PC / "tools" / name) for name in ("disasm", "lift", "drm")]
 
 
 def generate(port, game, work):

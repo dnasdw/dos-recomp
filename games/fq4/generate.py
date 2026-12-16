@@ -1,7 +1,8 @@
 """Translate the three programs run by FQ4.BAT."""
 
 from analyze import load_mz
-from blocks16 import discover, near_table, stack_interrupt, writable_far
+from blocks16 import discover, near_tables, stack_interrupt, writable_far
+from step16 import host_far_call
 
 from common.dos import checked_file
 from common.translate import generate_images
@@ -38,7 +39,7 @@ def analyze(module, base, data):
         data[0x42F] = 0
         roots.append((cs, 0x952))
         # The two music drivers index their command table from AH = -1.
-        tables = [(0x5FF, 0x5FF, 0x19, 15, 2), (0x5FF, 0x5FF, 0x849, 19, 2)]
+        tables = [(0x5FF, 0x5FF, 0x19, 15), (0x5FF, 0x5FF, 0x849, 19)]
     elif module == 2:
         # INT 15h keyboard intercept, mouse callback and timer.
         roots.extend([(cs, 0x1F4E), (cs, 0xEED4), (0x2274, 0x75)])
@@ -52,19 +53,17 @@ def analyze(module, base, data):
         roots.extend((cs, ip) for ip in range(0x3049, 0x309A, 2))
         # Combat, targeting, script commands, map menus and music playback.
         tables = [
-            (cs, 0x24EC, 0x360E, 15, 2),
-            (cs, 0x24EC, 0x6F48, 11, 2),
-            (cs, 0x24EC, 0x7094, 18, 2),
-            (cs, 0x24EC, 0x7FDA, 36, 2),
-            (0x1A58, 0x1A58, 0xE55, 9, 2),
-            (0x1A58, 0x1A58, 0x395D, 9, 2),
-            (0x1A58, 0x1A58, 0x4CFB, 9, 2),
-            (0x2274, 0x2274, 0x16B, 15, 2),
-            (0x2274, 0x2274, 0x93A, 19, 2),
+            (cs, 0x24EC, 0x360E, 15),
+            (cs, 0x24EC, 0x6F48, 11),
+            (cs, 0x24EC, 0x7094, 18),
+            (cs, 0x24EC, 0x7FDA, 36),
+            (0x1A58, 0x1A58, 0xE55, 9),
+            (0x1A58, 0x1A58, 0x395D, 9),
+            (0x1A58, 0x1A58, 0x4CFB, 9),
+            (0x2274, 0x2274, 0x16B, 15),
+            (0x2274, 0x2274, 0x93A, 19),
         ]
-    # Each table points into target CS and resides at seg:offset.
-    for target, seg, offset, count, stride in tables:
-        roots.extend(near_table(data, target, (seg - base) * 16 + offset, count, stride))
+    roots.extend(near_tables(data, base, tables))
 
     def replace(segment, inst):
         ip = inst.address
@@ -80,7 +79,7 @@ def analyze(module, base, data):
             and segment == cs
             and ip in (0xF974, 0xF99E, 0xF9BC, 0xF9DA, 0xF9F5, 0xFA04, 0xFA13)
         ):
-            return inst.length, f"cpu->ip={ip + inst.length}; xms(cpu);"
+            return host_far_call(inst, "xms")
 
     return discover(module, base, data, roots, replace=replace)
 
