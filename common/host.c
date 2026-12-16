@@ -23,6 +23,10 @@ static bool writable[64];
 static int mx = SCREEN_WIDTH / 2 * MOUSE_SCALE, my = SCREEN_HEIGHT / 2 * MOUSE_SCALE;
 static int buttons, mouse_mask, mouse_cs, mouse_ip, events;
 static int mouse_dx, mouse_dy;
+#ifdef DOS_MOUSE_CURSOR
+static bool mouse_visible;
+static int mouse_left, mouse_top, mouse_right = SCREEN_WIDTH - 1, mouse_bottom = SCREEN_HEIGHT - 1;
+#endif
 static unsigned char keys[256], keycode;
 static unsigned first, last;
 static int pit_low = -1, period = 65536;
@@ -161,6 +165,36 @@ static void dos_error(CPU *c, int code) {
     c->flags |= FLAG_CF;
     c->ax = code;
 }
+#ifdef DOS_REUSE_MEMORY
+// A child starts a new arena when it shrinks its PSP block. Track live blocks
+// in segment order so adjacent holes coalesce without relocating any pointers.
+static struct {
+    unsigned start, end;
+} blocks[128];
+static unsigned block_count;
+
+static void allocate_block(CPU *c) {
+    unsigned start = heap, largest = 0;
+    for (unsigned i = 0; i <= block_count; ++i) {
+        // Reserve one paragraph for the following block's DOS header.
+        unsigned end = i == block_count ? 0xa000 : blocks[i].start - 1;
+        unsigned available = end > start ? end - start : 0;
+        if (available >= c->bx && block_count < SDL_arraysize(blocks)) {
+            memmove(blocks + i + 1, blocks + i, (block_count - i) * sizeof blocks[0]);
+            blocks[i].start = c->ax = start;
+            blocks[i].end = start + c->bx;
+            ++block_count;
+            return;
+        }
+        largest = SDL_max(largest, available);
+        if (i < block_count)
+            start = blocks[i].end + 1;
+    }
+    c->bx = largest;
+    dos_error(c, 8);
+}
+#endif
+
 static void dos(CPU *c) {
     unsigned addr = seg_off(c->ds, c->dx);
     char *path = (char *)memory + addr;
@@ -253,6 +287,9 @@ static void dos(CPU *c) {
         }
         break;
     case 0x48:
+#ifdef DOS_REUSE_MEMORY
+        allocate_block(c);
+#else
         if (heap > 0xa000)
             heap = 0xa000;
         if (c->bx > 0xa000 - heap) {
@@ -262,12 +299,23 @@ static void dos(CPU *c) {
             c->ax = heap;
             heap += c->bx + 1;
         }
+#endif
         LOG("alloc %04x -> %04x\n", c->bx, c->ax);
         break;
     case 0x49:
-        // These ports release transient arenas together on child exit.
+#ifdef DOS_REUSE_MEMORY
+        for (unsigned i = 0; i < block_count; ++i)
+            if (blocks[i].start == c->es) {
+                --block_count;
+                memmove(blocks + i, blocks + i + 1, (block_count - i) * sizeof blocks[0]);
+                break;
+            }
+#endif
         break;
     case 0x4a:
+#ifdef DOS_REUSE_MEMORY
+        block_count = 0;
+#endif
         heap = c->es + c->bx + 1;
         mem_write16(c, c->es - 1, 1, c->es);
         mem_write16(c, c->es - 1, 3, c->bx);
@@ -313,6 +361,24 @@ void interrupt(CPU *c, unsigned n) {
             c->bx = 2;
             mouse_mask = 0;
             mouse_dx = mouse_dy = 0;
+#ifdef DOS_MOUSE_CURSOR
+            mouse_visible = false;
+            mouse_left = mouse_top = 0;
+            mouse_right = SCREEN_WIDTH * MOUSE_SCALE - 1;
+            mouse_bottom = SCREEN_HEIGHT * MOUSE_SCALE - 1;
+            break;
+        case 1:
+        case 2:
+            mouse_visible = c->ax == 1;
+            break;
+        case 7:
+            mouse_left = c->cx;
+            mouse_right = c->dx;
+            break;
+        case 8:
+            mouse_top = c->cx;
+            mouse_bottom = c->dx;
+#endif
             break;
         case 3:
             c->cx = mx;

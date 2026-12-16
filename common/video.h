@@ -193,7 +193,7 @@ uint8_t port_in8(CPU *c, uint16_t port) {
 }
 uint16_t port_in16(CPU *c, uint16_t p) { return port_in8(c, p) | (port_in8(c, p + 1) << 8); }
 
-static void render(void) {
+static void render_screen(void) {
     uint32_t rgb[256];
     for (int i = 0; i < (indexed ? 256 : 16); i++) {
         uint8_t *v = dac[indexed ? i : attr[i]];
@@ -221,4 +221,22 @@ static void render(void) {
                 pixels[y][x + k] = rgb[color];
             }
         }
+}
+
+static void render(void) {
+    render_screen();
+#ifdef DOS_MOUSE_CURSOR
+    // The DOS mouse driver draws on top of the game without changing guest VRAM.
+    if (mouse_visible) {
+        static const char *arrow[] = {
+            "#", "#.", "#..", "#...", "#....", "#.....", "#......", "#.......",
+            "#........", "#.....####", "#..#..#", "#.# #..#", "##  #..#", "     #..#", "     #..#",
+            "      ##"};
+        int x = mx / MOUSE_SCALE, y = my / MOUSE_SCALE;
+        for (int j = 0; j < SDL_arraysize(arrow) && y + j < SCREEN_HEIGHT; ++j)
+            for (int i = 0; arrow[j][i] && x + i < SCREEN_WIDTH; ++i)
+                if (arrow[j][i] != ' ')
+                    pixels[y + j][x + i] = arrow[j][i] == '#' ? 0 : 0xffffff;
+    }
+#endif
 }

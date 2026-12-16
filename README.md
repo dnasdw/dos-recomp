@@ -11,6 +11,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Uncharted Waters II: New Horizons (大航海时代 II)](games/koukai2/README.md) | `koukai2` | [Changelog](games/koukai2/CHANGELOG.md) |
 | [First Queen IV (魔域传说 IV)](games/fq4/README.md) | `fq4` | [Changelog](games/fq4/CHANGELOG.md) |
 | [Sangokushi Eiketsuden (三国志英杰传)](games/reko3/README.md) | `reko3` | [Changelog](games/reko3/CHANGELOG.md) |
+| [Taikou Risshiden (太阁立志传)](games/taikou/README.md) | `taikou` | [Changelog](games/taikou/CHANGELOG.md) |
 
 ## Build
 

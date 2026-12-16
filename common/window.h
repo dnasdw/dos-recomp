@@ -3,6 +3,10 @@ static void queue_key(int code) {
         keys[last++ & 255] = code;
 }
 static void mouse_input(int x, int y, int state) {
+#ifdef DOS_MOUSE_CURSOR
+    x = SDL_clamp(x, mouse_left / MOUSE_SCALE, mouse_right / MOUSE_SCALE);
+    y = SDL_clamp(y, mouse_top / MOUSE_SCALE, mouse_bottom / MOUSE_SCALE);
+#endif
     if (mx != x * MOUSE_SCALE || my != y * MOUSE_SCALE)
         events |= 1;
     mouse_dx += x * MOUSE_SCALE - mx;

@@ -1,0 +1,11 @@
+#define GAME_TITLE "太閤立志傳"
+#define GAME_ID "TAIKOU"
+#define GAME_ARCHIVE "GRAPH.DAT"
+#define IMAGE_COUNT 5
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 480
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1200
+#define BIOS_KEYBOARD 1
+#define DOS_MOUSE_CURSOR 1
+#define DOS_REUSE_MEMORY 1
