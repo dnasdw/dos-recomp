@@ -27,12 +27,12 @@ static SDL_IOStream *game_file(const char *path, const char *mode) {
     char name[64];
     SDL_strlcpy(name, path, sizeof name);
 #if defined(SDL_PLATFORM_IOS) || defined(__EMSCRIPTEN__)
-    if (SDL_strcasestr(name, ".TST")) {
+    if (save_file(name)) {
         char *full = NULL;
 #ifdef __EMSCRIPTEN__
         SDL_asprintf(&full, "/saves/%s", SDL_strupr(name));
 #else
-        char *dir = SDL_GetPrefPath("DOSPorts", "Angel2");
+        char *dir = SDL_GetPrefPath("DOSPorts", GAME_ID);
         if (dir)
             SDL_asprintf(&full, "%s%s", dir, SDL_strupr(name));
         SDL_free(dir);

@@ -1,11 +1,12 @@
-// Mode 10h. One 64K address space per bit plane, including the hidden page.
+// Planar EGA and unchained VGA share the same latches and graphics controller.
 static uint8_t planes[4][65536], latch[4], gc[256], seq[256], crtc[256];
 static unsigned gi, si, ci, dac_index;
 static uint8_t attr[16], dac[256][3];
-static uint32_t pixels[350][640];
+static uint32_t pixels[SCREEN_HEIGHT][SCREEN_WIDTH];
+static bool indexed;
 
 int recomp_mem_read8(CPU *c, uint32_t addr, uint8_t *out) {
-    if ((addr >> 16) != 10)
+    if ((addr >> 16) != 10 || (indexed && (seq[4] & 8)))
         return 0;
     uint8_t matches = 255;
     for (int p = 0; p < 4; p++) {
@@ -17,7 +18,7 @@ int recomp_mem_read8(CPU *c, uint32_t addr, uint8_t *out) {
     return 1;
 }
 int recomp_mem_write8(CPU *c, uint32_t addr, uint8_t val) {
-    if ((addr >> 16) != 10)
+    if ((addr >> 16) != 10 || (indexed && (seq[4] & 8)))
         return 0;
     int mode = gc[5] & 3, rot = gc[3] & 7;
     uint8_t data = (val >> rot) | (val << (8 - rot));
@@ -49,8 +50,12 @@ int recomp_mem_write8(CPU *c, uint32_t addr, uint8_t val) {
 
 static void video_bios(CPU *c) {
     if (c->ah == 0) {
-        if (c->al != 0x10)
+        if (c->al != 0x10 && c->al != 0x13)
             return;
+        indexed = c->al == 0x13;
+        seq[4] = indexed ? 0x0e : 0x06;
+        if (indexed)
+            memset(memory + 0xa0000, 0, 65536);
         memset(planes, 0, sizeof planes);
         memset(gc, 0, sizeof gc);
         gc[8] = 255;
@@ -161,16 +166,26 @@ uint8_t port_in8(CPU *c, uint16_t port) {
 uint16_t port_in16(CPU *c, uint16_t p) { return port_in8(c, p) | (port_in8(c, p + 1) << 8); }
 
 static void render(void) {
-    uint32_t rgb[16];
-    for (int i = 0; i < 16; i++) {
-        uint8_t *v = dac[attr[i]];
+    uint32_t rgb[256];
+    for (int i = 0; i < (indexed ? 256 : 16); i++) {
+        uint8_t *v = dac[indexed ? i : attr[i]];
         rgb[i] = 0;
         for (int j = 0; j < 3; j++)
             rgb[i] = (rgb[i] << 8) | ((v[j] & 63) * 255 / 63);
     }
     uint16_t at = (crtc[12] << 8) | crtc[13];
-    for (int y = 0; y < 350; y++)
-        for (int x = 0; x < 640; x += 8, at++) {
+    if (indexed) {
+        for (int y = 0; y < SCREEN_HEIGHT; y++)
+            for (int x = 0; x < SCREEN_WIDTH; x++) {
+                unsigned offset = y * SCREEN_WIDTH + x;
+                uint8_t color = (seq[4] & 8) ? memory[0xa0000 + offset]
+                                             : planes[x & 3][(uint16_t)(at + offset / 4)];
+                pixels[y][x] = rgb[color];
+            }
+        return;
+    }
+    for (int y = 0; y < SCREEN_HEIGHT; y++)
+        for (int x = 0; x < SCREEN_WIDTH; x += 8, at++) {
             for (int k = 0; k < 8; k++) {
                 int color = 0;
                 for (int p = 0; p < 4; p++)

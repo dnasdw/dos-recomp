@@ -49,4 +49,5 @@ add_library(opl3 STATIC EXCLUDE_FROM_ALL
 target_include_directories(opl3 PUBLIC "${PCRECOMP}/runtime/dos32" PRIVATE "${ymfm}")
 target_compile_features(opl3 PRIVATE cxx_std_17)
 
+include(common/port.cmake)
 add_subdirectory("games/${DOS_GAME}")

@@ -3,10 +3,10 @@ static void queue_key(int code) {
         keys[last++ & 255] = code;
 }
 static void mouse_input(int x, int y, int state) {
-    if (mx != x * 8 || my != y * 8)
+    if (mx != x * MOUSE_SCALE || my != y * MOUSE_SCALE)
         events |= 1;
-    mx = x * 8;
-    my = y * 8;
+    mx = x * MOUSE_SCALE;
+    my = y * MOUSE_SCALE;
     if ((buttons ^ state) & 1)
         events |= (state & 1) ? 2 : 4;
     if ((buttons ^ state) & 2)
@@ -47,7 +47,7 @@ static int scan_code(SDL_Scancode key) {
 }
 
 static void deliver(int state) {
-    mouse_input(mx / 8, my / 8, state);
+    mouse_input(mx / MOUSE_SCALE, my / MOUSE_SCALE, state);
     // Don't merge make/break when both arrive within a single frame.
     if ((events & mouse_mask & 30) && (cpu.flags & FLAG_IF))
         callback(0);
@@ -56,7 +56,8 @@ static void deliver(int state) {
 static void point(float x, float y) {
     float u, v;
     if (SDL_RenderCoordinatesFromWindow(renderer, x, y, &u, &v))
-        mouse_input(SDL_clamp((int)u, 0, 639), SDL_clamp((int)(v * 350 / 480), 0, 349), buttons);
+        mouse_input(SDL_clamp((int)(u * SCREEN_WIDTH / 640), 0, SCREEN_WIDTH - 1),
+                    SDL_clamp((int)(v * SCREEN_HEIGHT / 480), 0, SCREEN_HEIGHT - 1), buttons);
 }
 
 SDL_AppResult SDL_AppEvent(void *state, SDL_Event *e) {
@@ -155,14 +156,14 @@ static void open_window(void) {
 #else
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
 #endif
-    if (!SDL_CreateWindowAndRenderer("天使帝國 II", 960, 720, flags, &window, &renderer))
+    if (!SDL_CreateWindowAndRenderer(GAME_TITLE, 960, 720, flags, &window, &renderer))
         fail("Window creation failed: %s", SDL_GetError());
-#ifdef SDL_PLATFORM_IOS
-    extern void angel2_ios_window(SDL_Window *window);
-    angel2_ios_window(window);
+#ifdef SETUP_WINDOW
+    extern void SETUP_WINDOW(SDL_Window *window);
+    SETUP_WINDOW(window);
 #endif
     texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING,
-                                640, 350);
+                                SCREEN_WIDTH, SCREEN_HEIGHT);
     if (!texture ||
         !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX))
         fail("Renderer setup failed: %s", SDL_GetError());

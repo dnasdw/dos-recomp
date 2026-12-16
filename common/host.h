@@ -9,8 +9,8 @@ typedef struct {
     void (*step)(CPU *);
 } Image;
 
-extern const Image images[47];
-void enter_overlay(CPU *);
+#include "game.h"
+extern const Image images[IMAGE_COUNT];
 void interrupt(CPU *, unsigned);
 void far_slot(CPU *, unsigned);
 void missing(CPU *);

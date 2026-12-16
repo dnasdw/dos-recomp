@@ -4,7 +4,9 @@ import csv
 import struct
 import subprocess
 
-from ..extract import dos_file, images
+from common.dos import dos_file
+
+from ..extract import images
 
 
 def boards():

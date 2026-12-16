@@ -12,15 +12,16 @@
 #include "opl3.h"
 #include "platform/font8x8.h"
 
-static CPU cpu, parent[2];
+static CPU cpu;
 static uint8_t memory[MEM_SIZE];
 static int module, quit, headless;
-static uint16_t psp, heap, child_heap;
+static uint16_t psp, heap;
 static SDL_Window *window;
 static FILE *trace;
 static SDL_IOStream *handles[64];
 static bool writable[64];
-static int mx = 320 * 8, my = 175 * 8, buttons, mouse_mask, mouse_cs, mouse_ip, events;
+static int mx = SCREEN_WIDTH / 2 * MOUSE_SCALE, my = SCREEN_HEIGHT / 2 * MOUSE_SCALE;
+static int buttons, mouse_mask, mouse_cs, mouse_ip, events;
 static unsigned char keys[256], keycode;
 static unsigned first, last;
 static int pit_low = -1, period = 65536;
@@ -44,7 +45,7 @@ static void fail(const char *format, ...) {
         LOG("%08x ", history[(cursor + n) & 31]);
     LOG("\n");
     if (!headless)
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Angel II", msg, window);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, GAME_TITLE, msg, window);
     SDL_Log("%s", msg);
     exit(1);
 }
@@ -54,6 +55,9 @@ void missing(CPU *c) {
 }
 void recomp_div0(const char *op) { fail("Module %d: %s at %04x:%04x", module, op, cpu.cs, cpu.ip); }
 
+static void load(int id);
+#include "port.h"
+
 static void step(CPU *c) {
     if (trace)
         history[cursor++ & 31] = (unsigned)c->cs << 16 | c->ip;
@@ -62,7 +66,7 @@ static void step(CPU *c) {
         c->cs = pop16(c);
         c->flags = pop16(c);
     } else
-        images[module].step(c);
+        images[code_module(c)].step(c);
 }
 
 void far_slot(CPU *c, unsigned at) {
@@ -107,32 +111,19 @@ static void callback(int irq) {
 }
 
 static void load(int id) {
-    if (id < 0 || id >= 47 || !images[id].step)
+    if (id < 0 || id >= IMAGE_COUNT || !images[id].step)
         fail("Unexpected overlay %d", id);
     const Image *im = &images[id];
     LOG("%llu load %d\n", elapsed, id);
     module = id;
     memcpy(memory + im->base * 16, im->data, im->size);
     cpu.cs = im->base;
-    cpu.ip = id ? 0 : 0x100;
+    cpu.ip = 0;
     cpu.ss = im->ss;
     cpu.sp = im->sp;
-    cpu.ds = cpu.es = psp = id ? im->base - 16 : im->base;
+    start_image(id);
     cpu.flags = 0x202;
     mem_write16(&cpu, psp, 2, 0xa000);
-    if (id == 1) {
-        // GO expects an environment MCB. Its 17 paragraphs, the executable
-        // and GO's persistent allocations put the child image at 0960:0000.
-        mem_write16(&cpu, psp, 0x2c, 0x150);
-        mem_write16(&cpu, 0x14f, 3, 0x11);
-    }
-}
-void enter_overlay(CPU *c) {
-    if (c->es != images[21].base - 16)
-        fail("Unexpected child PSP %04x", c->es);
-    parent[1] = *c;
-    child_heap = mem_read16(c, c->ds, 0x73c); // GO allocated the child environment first.
-    load(mem_read16(c, c->ds, 0x4a));
 }
 
 #include "files.h"
@@ -154,13 +145,27 @@ static void dos(CPU *c) {
             if (handles[i] && writable[i])
                 SDL_FlushIO(handles[i]);
         break;
+    case 0x19:
+        c->al = 2; // C:
+        break;
+    case 0x2c: {
+        // Use a deterministic clock for replay. Interactive games sample DOS
+        // time for randomness.
+        unsigned ticks = elapsed / 10000;
+        SDL_Time now;
+        if (!headless && SDL_GetCurrentTime(&now))
+            ticks = (now / 10000000) % 8640000;
+        c->dl = ticks % 100;
+        c->dh = ticks / 100 % 60;
+        c->cl = ticks / 6000 % 60;
+        c->ch = ticks / 360000 % 24;
+        break;
+    }
     case 0x25:
         LOG("vector %02x=%04x:%04x\n", c->al, c->ds, c->dx);
         mem_write16(c, 0, c->al * 4, c->dx);
         mem_write16(c, 0, c->al * 4 + 2, c->ds);
         break;
-    case 0x26:
-        break; // GO immediately copies and fixes up the PSP itself.
     case 0x30:
         c->ax = 6;
         break;
@@ -175,16 +180,17 @@ static void dos(CPU *c) {
             h++;
         if (h == 64)
             return dos_error(c, 4);
-        if (strnlen(path, SDL_min(64, MEM_SIZE - addr)) >= SDL_min(64, MEM_SIZE - addr) ||
-            strpbrk(path, "\\/:") || strstr(path, ".."))
+        if (strnlen(path, SDL_min(64, MEM_SIZE - addr)) >= SDL_min(64, MEM_SIZE - addr))
+            return dos_error(c, 5);
+        char name[64];
+        SDL_strlcpy(name, path, sizeof name);
+        path = name;
+        if (strstr(path, "..") || !allow_path(path) || !*path)
             return dos_error(c, 5);
         const char *mode = c->ah == 0x3c ? "wb+" : (c->al & 3) ? "rb+" : "rb";
         writable[h] = strchr(mode, '+') != NULL;
-        if (writable[h]) {
-            const char *ext = strrchr(path, '.');
-            if (!ext || SDL_strcasecmp(ext, ".TST"))
-                return dos_error(c, 5);
-        }
+        if (writable[h] && !save_file(path))
+            return dos_error(c, 5);
         handles[h] = game_file(path, mode);
         LOG("%s %s %s\n", mode, path, handles[h] ? "" : "failed");
         if (!handles[h])
@@ -230,26 +236,20 @@ static void dos(CPU *c) {
         LOG("alloc %04x -> %04x\n", c->bx, c->ax);
         break;
     case 0x49:
-        break; // transient arena reclaimed together on child exit
+        // These ports release transient arenas together on child exit.
+        break;
     case 0x4a:
         heap = c->es + c->bx + 1;
         mem_write16(c, c->es - 1, 1, c->es);
         mem_write16(c, c->es - 1, 3, c->bx);
         break;
     case 0x4b:
-        parent[0] = *c;
-        load(1);
+        if (strnlen(path, MEM_SIZE - addr) == MEM_SIZE - addr)
+            return dos_error(c, 5);
+        execute(c, path);
         break;
     case 0x4c:
-        if (module > 1) {
-            *c = parent[1];
-            module = 1;
-            heap = child_heap;
-            mouse_mask = 0;
-        } else {
-            *c = parent[0];
-            module = 0;
-        }
+        terminate(c);
         break;
     case 0x50:
         psp = c->bx;
@@ -259,7 +259,8 @@ static void dos(CPU *c) {
         c->bx = psp;
         break;
     default:
-        fail("Unimplemented DOS %04x at %04x:%04x", c->ax, c->cs, c->ip);
+        if (!game_dos(c))
+            fail("Unimplemented DOS %04x at %04x:%04x", c->ax, c->cs, c->ip);
     }
 }
 
@@ -300,11 +301,9 @@ void interrupt(CPU *c, unsigned n) {
             break;
         }
         break;
-    case 0x67:
-        c->ah = 0x80;
-        break; // select GO's file-backed, non-EMS resource path
     default:
-        fail("Unimplemented INT %02x (%04x) at %04x:%04x", n, c->ax, c->cs, c->ip);
+        if (!game_interrupt(c, n))
+            fail("Unimplemented INT %02x (%04x) at %04x:%04x", n, c->ax, c->cs, c->ip);
     }
 }
 
@@ -339,7 +338,7 @@ static void tick(unsigned us) {
 
 static void run_ms(void) {
     // Bound guest work between IRQ polls, including the driver's busy waits.
-    for (int j = 0; j < 1800 && !quit; j++)
+    for (int j = 0; j < BLOCKS_PER_MS && !quit; j++)
         step(&cpu);
     tick(1000);
 }
@@ -380,7 +379,7 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
     extern const char notices[];
     if (argc == 2 && !strcmp(argv[1], "--licenses")) {
 #ifdef _WIN32
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Angel II", notices, NULL);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, GAME_TITLE, notices, NULL);
 #else
         puts(notices);
 #endif
@@ -400,9 +399,9 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
             return SDL_APP_FAILURE;
         setvbuf(trace, NULL, _IONBF, 0);
     }
-    SDL_IOStream *archive = game_file("UN.SWF", "rb");
+    SDL_IOStream *archive = game_file(GAME_ARCHIVE, "rb");
     if (!archive)
-        fail("Cannot open UN.SWF. Check the original ANGEL2 files.");
+        fail("Cannot open %s. Check the original %s files.", GAME_ARCHIVE, GAME_ID);
     SDL_CloseIO(archive);
     audio_open();
     cpu_init(&cpu);

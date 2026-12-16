@@ -1,28 +1,4 @@
-if(ANDROID)
-    set(shared ON)
-    set(static OFF)
-else()
-    set(shared OFF)
-    set(static ON)
-endif()
-CPMAddPackage(NAME SDL3 SOURCE_DIR "${CMAKE_SOURCE_DIR}/.work/deps/SDL-3.2.30"
-    OPTIONS "SDL_SHARED ${shared}" "SDL_STATIC ${static}" "SDL_TEST_LIBRARY OFF"
-            "SDL_TESTS OFF" "SDL_EXAMPLES OFF" "SDL_INSTALL OFF" "SDL_INSTALL_DOCS OFF")
-
-add_library(angel2_core OBJECT src/host.c "${GENERATED}/images.c" "${GENERATED}/notices.c")
-foreach(module IN ITEMS 0 1 21 23 25 27 29 33 35 37 44 46)
-    target_sources(angel2_core PRIVATE "${GENERATED}/m${module}.c")
-endforeach()
-target_include_directories(angel2_core PUBLIC src)
-target_link_libraries(angel2_core PUBLIC recomp16 opl3 SDL3::SDL3)
-
-if(ANDROID)
-    add_library(Angel2 SHARED src/main.c)
-    set_target_properties(Angel2 PROPERTIES OUTPUT_NAME main)
-else()
-    add_executable(Angel2 WIN32 src/main.c)
-endif()
-target_link_libraries(Angel2 PRIVATE angel2_core)
+add_dos_port(Angel2 0 1 21 23 25 27 29 33 35 37 44 46)
 
 set(assets "${GENERATED}/assets")
 if(EMSCRIPTEN OR IOS OR ANDROID)

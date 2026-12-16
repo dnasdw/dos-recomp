@@ -3,9 +3,9 @@
 import hashlib
 import re
 import shutil
-import subprocess
-import tempfile
 from pathlib import Path
+
+from common.replay import directory, replay
 
 # Golden frames for the Y13 sound configuration. No game bytes are stored here.
 FRAMES = {
@@ -60,19 +60,14 @@ def replay_text():
 
 def check(exe: Path, game: Path, work: Path, *, fresh=False):
     # Never replay over a user's actual save slots, even after interrupted tests.
-    run = Path(tempfile.mkdtemp(prefix="smoke-", dir=work))
-    print(f"Replay and frames: {run}", flush=True)
+    run = directory(work)
     extensions = {".SWF"} if fresh else {".SWF", ".TST"}
     for src in game.iterdir():
         if src.suffix.upper() in extensions:
             shutil.copyfile(src, run / src.name.upper())
     # Keep timing independent of the user's sound card selection.
     (run / "SET.TXT").write_bytes(b"Y13\r\n\x1a")
-    binary = run / exe.name
-    shutil.copy(exe, binary)
-    (run / "replay.txt").write_text(replay_text())
-    subprocess.run([binary, "--replay"], check=True, cwd=work, timeout=90)
-    log = (run / "trace.txt").read_text(errors="replace")
+    log = replay(exe, run, replay_text())
     for m in (0, 1, 23, 25, 27, 29):
         if not re.search(rf"^\d+ load {m}$", log, re.MULTILINE):
             raise RuntimeError(f"Missing module {m}")

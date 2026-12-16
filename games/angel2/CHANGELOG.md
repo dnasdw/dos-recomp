@@ -19,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Share MZ relocation, static translation, the SDL host and replay infrastructure with SWDA.
+
 - Replaced Win32 windowing and waveOut with SDL3 callbacks, logical rendering and audio streams.
 - Moved Python version and dependency management to uv. Native dependencies use CPM.cmake and native builds have separate directories per host.
 

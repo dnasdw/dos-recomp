@@ -1,6 +1,5 @@
 """Recover the relocated images at build time. Unicorn is never shipped."""
 
-import hashlib
 import struct
 
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
@@ -12,6 +11,8 @@ from unicorn.x86_const import (
     UC_X86_REG_SP,
     UC_X86_REG_SS,
 )
+
+from common.dos import checked_file, load_mz
 
 PLAY, GO, BASE = 0x100, 0x200, 0x960
 MODULES = (21, 23, 25, 27, 29, 33, 35, 37, 44, 46)
@@ -41,30 +42,14 @@ def run(image, cs, ip, ds, es, stop, source=b""):
     return u
 
 
-def dos_file(game, name):
-    path = game / name
-    if path.exists():
-        return path
-    return next((p for p in game.iterdir() if p.name.upper() == name), path)
-
-
 def images(game):
-    def read(name):
-        data = dos_file(game, name).read_bytes()
-        if hashlib.sha256(data).hexdigest() != HASHES[name]:
-            raise ValueError(f"Unsupported game version: {name}")
-        return data
-
-    play = read("PLAY.COM")
-    exe = read("GO.EXE")
-    archive = read("UN.SWF")
-    go = bytearray(exe[512:21440])
-    for off, seg in struct.iter_unpack("<HH", exe[62 : 62 + 36 * 4]):
-        at = seg * 16 + off
-        (value,) = struct.unpack_from("<H", go, at)
-        struct.pack_into("<H", go, at, value + GO)
+    play = checked_file(game, "PLAY.COM", HASHES)
+    exe = checked_file(game, "GO.EXE", HASHES)
+    archive = checked_file(game, "UN.SWF", HASHES)
+    go, ss, sp, cs, ip = load_mz(exe, GO)
+    assert (cs, ip) == (GO, 0)
     yield 0, PLAY, bytes(256) + play, PLAY, 0xFFFE
-    yield 1, GO, bytes(go), GO + 0x4FC, 0x400
+    yield 1, GO, go, ss, sp
 
     def record(index):
         offset, size = struct.unpack_from("<IH", archive, 6 * index)
