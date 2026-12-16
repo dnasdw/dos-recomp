@@ -1,0 +1,13 @@
+#define GAME_TITLE "銀河英雄傳說 IV EX"
+#define GAME_ID "GIN4EX"
+#define GAME_ARCHIVE "G4X.iso"
+#define IMAGE_COUNT 12
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 400
+#define VGA_TOP_MARGIN 40
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1600
+#define BIOS_KEYBOARD 1
+#define DOS_REUSE_MEMORY 1
+#define DOS_READONLY_ASSETS 1
+#define DOS_CDROM 1

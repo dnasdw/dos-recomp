@@ -58,6 +58,14 @@ For EMS, include [dos_ems.h](../common/dos_ems.h) in the port and route INT 67h 
 
 Resolve original resources relative to the executable. Restrict game writes to the expected save and configuration files. Include the generated notices and document how to view them.
 
+### CD-ROM games
+
+For a single ISO 9660 data disc, set `GAME_ARCHIVE` to the image filename and define `DOS_CDROM` in the port's `game.h`. The [shared reader](../common/cdrom.h) exposes the image as a read-only DOS drive D. Drive C keeps the port's local file and save policy. An explicit drive prefix takes precedence over the current DOS drive. DOS opens use independent SDL streams for reads and seeks. The host provides drive selection, the root working directory, free space and MSCDEX drive detection through INT 2Fh functions 1500h and 150Bh.
+
+The host loads the image into memory once. It supports the primary volume with 2048-byte sectors and single, contiguous file extents. Paths may include subdirectories. Lookup ignores ASCII case and the ISO version suffix. Parent traversal and writes to the disc are rejected. This reader does not implement raw tracks, CD audio, Joliet or disc changes.
+
+During generation, validate the disc hash with `checked_file` and pass the resulting bytes and a relative path to [`common.iso9660.iso_file`](../common/iso9660.py). The port decides which programs to recompile and how to handle EXEC. See the [GIN4EX generator](../games/gin4ex/generate.py) for an example.
+
 ## 4. Verify and document
 
 Start with [generation and a clean build](build.md). Exercise startup, input, audio, save and reload. Use deterministic replays with isolated game files. Construct paired saves around important thresholds and compare selected DOS routines with their compiled counterparts. Record any original quirks separately from translation errors. Inspect a new frame baseline before adopting its hash.

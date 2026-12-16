@@ -1,0 +1,15 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+
+- Desktop static recompilation of the Traditional Chinese CD edition, including the launcher, original FM drivers and the strategy and tactical overlays.
+- Direct read-only ISO 9660 access, a 640 × 400 game viewport, mouse and keyboard input and local DOS save slots.
+- DOS mouse comparisons, file and cursor tests, and replays covering startup, saving, loading and a tactical encounter.
+- Twelve named checkpoint saves built from the supplied game, with seeded scenario, strategy and tactical samples, three story events and four faction outcomes.
+
+### Fixed
+
+- Translate the indirect constant-table callbacks in both result programs and the launcher's near termination callback after the credits.
+- Supply the lowercase program name expected by the result programs. A full path selected their demonstration branches and could show an unrelated winner or date.
