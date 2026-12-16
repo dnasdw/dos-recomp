@@ -1,0 +1,33 @@
+# Adding a game
+
+Follow the [repository guidelines](../AGENTS.md). Use [Empire of the Angel II](../games/angel2/README.md) as a working example. Its addresses, file formats and helper routines apply only to that game.
+
+## 1. Identify the input
+
+Choose a short ID using lowercase ASCII letters, digits and underscores. Record which DOS launcher starts the game, which program it loads, and which files contain executable overlays or assets. Verify the hashes of version-sensitive inputs before using any hard-coded offsets. Keep extracted bytes, maps and disassembly in `.work/<id>/`.
+
+## 2. Generate sources
+
+Create `games/<id>/generate.py`. The shared CLI discovers it automatically and imports it after preparing the pinned dependency. Use relative imports for port modules.
+
+| Python entry | Contract |
+| --- | --- |
+| `TARGET` | CMake game target name without the executable suffix. |
+| `VERIFY_TARGETS` | Tuple of additional CMake targets for the full suite. Use `()` when none are needed. |
+| `generate(game, out)` | Read the supplied game directory and write deterministic, flat source files into the supplied staging directory. The shared builder adds `notices.c`. |
+| `package_assets(game, out)` | Optional hook for `--package-assets`. Copy only required resources into the isolated staging directory. |
+| `tests/smoke.py` and `tests/verify.py` | Export `check(exe, game, work)`. Use the supplied paths and raise on failure. |
+
+Reconstruct the loader's memory layout, relocation records, register state and overlay switches. Use Unicorn during generation when necessary to reproduce the original unpacker. Start static discovery at verified entry points, interrupt vectors and indirect call tables. Track writable code operands. Fail with the module and guest address for unresolved control flow.
+
+## 3. Integrate the host
+
+Put native code in `games/<id>/src/` and CMake targets in `games/<id>/CMakeLists.txt`. Reference generated files through `GENERATED`. Link the shared `recomp16` and `opl3` targets as needed. Reuse game object files in diagnostic targets when comparing compiled behaviour. Keep game-specific DOS services, timing and graphics assumptions local.
+
+Resolve original resources relative to the executable. Restrict game writes to the expected save and configuration files. Include the generated notices and document how to view them.
+
+## 4. Verify and document
+
+Start with [generation and a clean build](build.md). Exercise startup, input, audio, save and reload. Use deterministic replays with isolated game files. Construct paired saves around important thresholds and compare selected DOS routines with their compiled counterparts. Record any original quirks separately from translation errors. Inspect a new frame baseline before adopting its hash.
+
+Link the game README and changelog from the root README. Start the game's [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) file with an Unreleased section. Put controls, revision details and coverage in the game's `docs/` directory. Confirm that Git lists only intended source, build definitions and documentation.

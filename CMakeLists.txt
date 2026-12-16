@@ -1,0 +1,52 @@
+cmake_minimum_required(VERSION 3.24)
+
+# Use the same local checkout for generation and compilation. Never search
+# system include paths for a separately installed pcrecomp.
+set(PCRECOMP "${CMAKE_CURRENT_SOURCE_DIR}/.work/deps/pcrecomp")
+file(REAL_PATH "${PCRECOMP}" pc_real)
+cmake_path(IS_PREFIX CMAKE_CURRENT_SOURCE_DIR "${pc_real}" NORMALIZE local_pc)
+if(NOT local_pc OR NOT EXISTS "${PCRECOMP}/runtime/recomp16/cpu.h")
+    message(FATAL_ERROR "Run build.py with a game ID and --game first (local pcrecomp missing).")
+endif()
+if(NOT DOS_GAME MATCHES "^[a-z0-9_]+$" OR NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/games/${DOS_GAME}/CMakeLists.txt")
+    message(FATAL_ERROR "Select a port with -DDOS_GAME=<game ID>.")
+endif()
+set(GENERATED "${CMAKE_CURRENT_SOURCE_DIR}/.work/${DOS_GAME}/generated")
+if(NOT EXISTS "${GENERATED}/notices.c")
+    message(FATAL_ERROR "Generate sources with python build.py ${DOS_GAME} --game <directory> --generate-only")
+endif()
+
+if(CMAKE_HOST_WIN32 AND NOT CMAKE_TOOLCHAIN_FILE)
+    set(CMAKE_C_COMPILER clang-cl)
+    set(CMAKE_CXX_COMPILER clang-cl)
+    find_program(CMAKE_LINKER lld-link REQUIRED)
+    find_program(CMAKE_MT NAMES llvm-mt mt REQUIRED)
+    find_program(CMAKE_RC_COMPILER NAMES llvm-rc rc REQUIRED)
+endif()
+project(DOSPorts LANGUAGES C CXX)
+if(NOT CMAKE_C_BYTE_ORDER STREQUAL "LITTLE_ENDIAN")
+    message(FATAL_ERROR "recomp16 requires little-endian registers")
+endif()
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    add_compile_options(/utf-8)
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+    add_link_options(/Brepro)
+endif()
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+include("${CMAKE_SOURCE_DIR}/.work/deps/CPM-0.42.0.cmake")
+CPMAddPackage(NAME pcrecomp SOURCE_DIR "${PCRECOMP}" DOWNLOAD_ONLY YES)
+CPMAddPackage(NAME ymfm SOURCE_DIR "${PCRECOMP}/third_party/ymfm" DOWNLOAD_ONLY YES)
+add_library(recomp16 INTERFACE)
+target_include_directories(recomp16 INTERFACE "${PCRECOMP}/runtime/recomp16")
+set(ymfm "${ymfm_SOURCE_DIR}")
+add_library(opl3 STATIC EXCLUDE_FROM_ALL
+    "${PCRECOMP}/runtime/dos32/opl3.cpp"
+    "${ymfm}/ymfm_adpcm.cpp"
+    "${ymfm}/ymfm_opl.cpp"
+    "${ymfm}/ymfm_pcm.cpp")
+target_include_directories(opl3 PUBLIC "${PCRECOMP}/runtime/dos32" PRIVATE "${ymfm}")
+target_compile_features(opl3 PRIVATE cxx_std_17)
+
+add_subdirectory("games/${DOS_GAME}")

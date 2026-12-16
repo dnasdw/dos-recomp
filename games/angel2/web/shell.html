@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>天使帝國 II</title>
+<style>
+  body { margin:0; background:#080912; color:#e0d7b8; text-align:center; font:16px system-ui }
+  canvas { width:min(100vw, 133.33vh); aspect-ratio:4/3; display:block; margin:auto;
+           touch-action:none; outline:none; image-rendering:pixelated }
+  #status { position:fixed; top:40%; width:100%; pointer-events:none }
+</style>
+<canvas id="canvas" tabindex="0" oncontextmenu="return false"></canvas>
+<div id="status">載入中…</div>
+<script>
+const canvas = document.querySelector('canvas');
+const notice = document.querySelector('#status');
+var Module = {
+  canvas,
+  preRun: [function () {
+    const {FS, IDBFS, addRunDependency, removeRunDependency} = Module;
+    FS.mkdir('/saves');
+    FS.mount(IDBFS, {autoPersist: true}, '/saves');
+    addRunDependency('saves');
+    FS.syncfs(true, function (err) {
+      if (err) alert('無法讀取瀏覽器存檔，進度可能無法保存。');
+      removeRunDependency('saves');
+    });
+  }],
+  onRuntimeInitialized() {
+    notice.hidden = true;
+    canvas.focus();
+  },
+  onAbort(reason) {
+    notice.hidden = false;
+    notice.textContent = String(reason);
+  }
+};
+</script>
+{{{ SCRIPT }}}
+</html>

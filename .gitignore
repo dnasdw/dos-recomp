@@ -1,0 +1,61 @@
+# Local dependencies, generated sources, builds and replay evidence
+/.work/
+
+# DOS files and saves, including uppercase names on case-sensitive hosts
+*.[Ee][Xx][Ee]
+*.[Cc][Oo][Mm]
+*.[Ss][Ww][Ff]
+*.[Tt][Ss][Tt]
+*.[Jj][Ss]3
+[Ss][Ee][Tt].[Tt][Xx][Tt]
+*.raw
+
+# Python
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.venv/
+
+# CMake, Ninja and compiler output
+/build/
+/cmake-build-*/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+_deps/
+build.ninja
+.ninja_deps
+.ninja_log
+compile_commands.json
+*.obj
+*.o
+*.pdb
+*.so
+*.dll
+*.dylib
+*.wasm
+
+# Android Studio and local signing files
+/games/*/android/.gradle/
+/games/*/android/.cxx/
+/games/*/android/build/
+/games/*/android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Apple build products and machine-specific settings
+DerivedData/
+xcuserdata/
+*.app/
+*.dSYM/
+*.ipa
+*.mobileprovision
+*.p12
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
