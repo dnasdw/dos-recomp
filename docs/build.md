@@ -32,9 +32,17 @@ Use `uv add` or `uv remove` to change Python dependencies and commit the updated
 
 The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30 from a hash-pinned archive and checks out the pcrecomp fork with DOS basic-block support. The runtime gets ymfm and the generator imports the MZ loader, decoder and lifter from that same checkout.
 
-Before importing a game generator, `build.py` checks `.work/deps/pcrecomp/`. If absent, it fetches [the pinned commit](https://github.com/soarqin/pcrecomp/commit/c8bb40cf73ec80c1b04eef2269397df553e19844) from GitHub into a temporary directory and moves the completed checkout into place. A different revision causes a diagnostic. Preserve any local work by moving the mismatched directory aside before retrying. The script never searches a sibling checkout.
+On first use, CMake clones [soarqin/pcrecomp](https://github.com/soarqin/pcrecomp/tree/dos-recomp) into a staging directory. It uses SSH when the DOS Ports origin uses GitHub SSH and HTTPS otherwise. The local `dos-recomp` branch tracks `origin/dos-recomp` and starts at the commit in [`cmake/pcrecomp.rev`](../cmake/pcrecomp.rev), even if the remote branch has advanced. CMake moves the prepared checkout into `.work/deps/pcrecomp/`.
 
-Subsequent builds reuse cached dependencies. The generator stages its output before replacing changed files, so rerunning it on unchanged inputs avoids recompiling the large generated C files.
+Later builds reuse that checkout without pulling, switching branches or discarding edits. Before importing a generator, `build.py` checks that HEAD matches the pin. If the revision differs, preserve local work by moving the checkout aside before retrying. The script never searches a sibling checkout.
+
+The generator stages its output before replacing changed files, so rerunning it on unchanged inputs avoids recompiling the large generated C files.
+
+### Maintaining the fork
+
+Make shared toolchain changes on `dos-recomp` in `.work/deps/pcrecomp/`. Check `git status -sb` and `git remote -v` there first. To switch an existing HTTPS checkout to SSH, run `git remote set-url origin git@github.com:soarqin/pcrecomp.git` inside that checkout.
+
+You can test uncommitted changes while HEAD matches the pin. After committing in the fork, update `cmake/pcrecomp.rev` to the full commit ID and verify both ports. Publish the fork commit on `dos-recomp` before committing the pin in DOS Ports so a fresh clone can fetch it.
 
 ## Separate generation and CMake steps
 

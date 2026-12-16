@@ -20,7 +20,7 @@ Create `games/<id>/generate.py`. The shared CLI discovers it automatically and i
 
 Reconstruct the loader's memory layout, relocation records, register state and overlay switches. Use Unicorn during generation when necessary to reproduce the original unpacker. Start static discovery at verified entry points, interrupt vectors and indirect call tables. Track writable code operands. Fail with the module and guest address for unresolved control flow.
 
-Use [DOS helpers](../common/dos.py) to validate inputs. The [pinned pcrecomp fork](https://github.com/soarqin/pcrecomp/blob/c8bb40cf73ec80c1b04eef2269397df553e19844/docs/PIPELINE.md#dos-basic-blocks-with-guest-return-addresses) provides `analyze.load_mz` for relocation and `blocks16.discover` for basic-block discovery. Keep table locations, instruction replacements and interrupt roots in the game's analysis function. Use `blocks16.near_table` to read near pointers. See [SWDA](../games/swda/generate.py) for a multi-EXE loader.
+Use [DOS helpers](../common/dos.py) to validate inputs. The [pcrecomp fork](https://github.com/soarqin/pcrecomp/blob/dos-recomp/docs/PIPELINE.md#dos-basic-blocks-with-guest-return-addresses) provides `analyze.load_mz` for relocation and `blocks16.discover` for basic-block discovery. Keep table locations, instruction replacements and interrupt roots in the game's analysis function. Use `blocks16.near_table` to read near pointers. See [SWDA](../games/swda/generate.py) for a multi-EXE loader.
 
 Pass the relocated images and the analysis function to [`generate_images`](../common/translate.py). It wraps the C statements from `step16.lift_blocks` in the host's paged dispatcher and writes the module table.
 

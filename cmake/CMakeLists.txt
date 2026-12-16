@@ -18,8 +18,27 @@ function(local_package name dest)
     endif()
 endfunction()
 
-local_package(pcrecomp pcrecomp GITHUB_REPOSITORY soarqin/pcrecomp
-    GIT_TAG c8bb40cf73ec80c1b04eef2269397df553e19844)
+find_package(Git REQUIRED)
+set(pc_branch dos-recomp)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/pcrecomp.rev" pc_revision LIMIT_COUNT 1)
+set(pc_url https://github.com/soarqin/pcrecomp.git)
+if(NOT EXISTS "${deps}/pcrecomp" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../.git")
+    # Match an SSH checkout of DOS Ports. Public builds need no SSH key.
+    execute_process(COMMAND "${GIT_EXECUTABLE}" remote get-url origin
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+        OUTPUT_VARIABLE origin ERROR_QUIET)
+    if(origin MATCHES "^(git@github[.]com:|ssh://git@github[.]com/)")
+        set(pc_url git@github.com:soarqin/pcrecomp.git)
+    endif()
+endif()
+
+# Only the staged clone runs these commands. The branch may have advanced
+# since this revision of DOS Ports, so keep its history and build the pin.
+local_package(pcrecomp pcrecomp GIT_REPOSITORY "${pc_url}"
+    GIT_TAG "${pc_branch}" GIT_SHALLOW FALSE
+    PATCH_COMMAND "${GIT_EXECUTABLE}" merge-base --is-ancestor "${pc_revision}" "origin/${pc_branch}"
+    COMMAND "${GIT_EXECUTABLE}" checkout -B "${pc_branch}" "${pc_revision}"
+    COMMAND "${GIT_EXECUTABLE}" branch --set-upstream-to=origin/${pc_branch})
 local_package(SDL3 SDL-3.2.30
     URL https://codeload.github.com/libsdl-org/SDL/tar.gz/refs/tags/release-3.2.30
     URL_HASH SHA256=8bfb8f70a72f216dff66cde64b9d7b863d5e8aa46be7f2fd400d7f1f9baafe76)

@@ -17,7 +17,7 @@ WORK = ROOT / ".work"
 PC = WORK / "deps" / "pcrecomp"
 HOST = f"{sys.platform}-{platform.machine().lower()}".replace("win32-", "win-")
 SDL = WORK / "deps" / "SDL-3.2.30"
-REVISION = "c8bb40cf73ec80c1b04eef2269397df553e19844"
+REVISION = (ROOT / "cmake/pcrecomp.rev").read_text(encoding="ascii").strip()
 
 
 def arguments():
@@ -60,7 +60,8 @@ def pcrecomp():
         raise SystemExit(f"External pcrecomp is unsupported: {PC.resolve()}")
     if not (PC / ".git").is_dir() or git(PC, "rev-parse", "HEAD") != REVISION:
         raise SystemExit(
-            f"Expected {REVISION} in {PC}. Move the existing checkout aside to refetch."
+            f"Expected {REVISION} in {PC}. Check cmake/pcrecomp.rev or move the "
+            "existing checkout aside to refetch. See docs/build.md."
         )
     for rel in (
         "tools/disasm/analyze.py",
