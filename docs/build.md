@@ -20,6 +20,12 @@ uv run --locked build.py angel2 --game "$game" --verify
 | `--verify` | Build the port's extra test targets and run the full suite. Choose this or `--test`. |
 | `--install` | Copy the executable to the supplied game directory after any requested tests pass. This replaces a same-named executable. |
 
+## Desktop window size
+
+Pass `--scale N` or `--scale=N` to the game executable after placing it beside the original game files. For example, `.\Angel2.exe --scale 2` opens a 1280 × 700 window. The multiplier must be a positive integer. An explicit scale overrides the automatic height limit and can produce a window larger than the desktop.
+
+Without this option, the game chooses the largest integer scale that fits the primary display's usable area, allowing for the window borders and title bar. The initial game image is at most 1080 pixels high. On a desktop smaller than the original resolution, the game scales down to fit. You can still resize the window or switch to fullscreen.
+
 ## Python environment
 
 Run uv from the repository root. The [Python version file](../.python-version) selects the 3.12 series. [pyproject.toml](../pyproject.toml) declares Python dependencies and [uv.lock](../uv.lock) records the resolved packages and hashes. `uv run --locked` synchronizes the environment before running a command and fails if the lockfile needs updating. To prepare the environment separately, use `uv sync --locked`. The old `--bootstrap` flag is no longer needed.

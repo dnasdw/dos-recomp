@@ -62,8 +62,8 @@ static void deliver(int state) {
 static void point(float x, float y) {
     float u, v;
     if (SDL_RenderCoordinatesFromWindow(renderer, x, y, &u, &v))
-        mouse_input(SDL_clamp((int)(u * SCREEN_WIDTH / 640), 0, SCREEN_WIDTH - 1),
-                    SDL_clamp((int)(v * SCREEN_HEIGHT / 480), 0, SCREEN_HEIGHT - 1), buttons);
+        mouse_input(SDL_clamp((int)u, 0, SCREEN_WIDTH - 1),
+                    SDL_clamp((int)v, 0, SCREEN_HEIGHT - 1), buttons);
 }
 
 SDL_AppResult SDL_AppEvent(void *state, SDL_Event *e) {
@@ -159,14 +159,28 @@ SDL_AppResult SDL_AppEvent(void *state, SDL_Event *e) {
     return SDL_APP_CONTINUE;
 }
 
-static void open_window(void) {
+static void open_window(int scale) {
+    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
+    int width = SCREEN_WIDTH, height = SCREEN_HEIGHT;
 #if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
-    SDL_WindowFlags flags = SDL_WINDOW_FULLSCREEN;
-#else
-    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
+    flags = SDL_WINDOW_FULLSCREEN;
+#elif !defined(__EMSCRIPTEN__)
+    SDL_Rect area;
+    if (!scale && SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &area)) {
+        // Reserve space for window decorations before capping the client height.
+        int max_height = SDL_min(1080, area.h - 48);
+        scale = SDL_min((area.w - 16) / width, max_height / height);
+        if (scale < 1) {
+            // Let SDL letterbox the image if even the native size won't fit.
+            width = SDL_min(width, area.w);
+            height = SDL_min(height, area.h);
+        }
+    }
 #endif
-    if (!SDL_CreateWindowAndRenderer(GAME_TITLE, 960, 720, flags, &window, &renderer))
+    scale = SDL_max(1, scale);
+    if (!SDL_CreateWindowAndRenderer(GAME_TITLE, width * scale, height * scale, flags,
+                                     &window, &renderer))
         fail("Window creation failed: %s", SDL_GetError());
 #ifdef SETUP_WINDOW
     extern void SETUP_WINDOW(SDL_Window *window);
@@ -174,10 +188,10 @@ static void open_window(void) {
 #endif
     texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING,
                                 SCREEN_WIDTH, SCREEN_HEIGHT);
-    if (!texture ||
-        !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX))
+    if (!texture || !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST) ||
+        !SDL_SetRenderLogicalPresentation(renderer, SCREEN_WIDTH, SCREEN_HEIGHT,
+                                          SDL_LOGICAL_PRESENTATION_LETTERBOX))
         fail("Renderer setup failed: %s", SDL_GetError());
-    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
     SDL_HideCursor();
     previous = SDL_GetTicks();
 }

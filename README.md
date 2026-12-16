@@ -26,7 +26,7 @@ uv run --locked build.py angel2 --game "$game" --test
 
 uv selects Python 3.12 and installs Unicorn from `uv.lock`. CPM.cmake prepares pcrecomp, its bundled ymfm and SDL3. Generation and compilation take place under `.work/`. Add `--install` to copy the executable to the supplied directory after the requested tests pass.
 
-See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
+Use [`--scale N`](docs/build.md#desktop-window-size) on the desktop game executable to choose the initial window size. See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
 
 ## CREDIT
 

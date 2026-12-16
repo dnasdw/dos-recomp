@@ -1,4 +1,5 @@
 #include <SDL3/SDL.h>
+#include <limits.h>
 #ifdef _WIN32
 #include <direct.h>
 #else
@@ -492,6 +493,23 @@ static void replay(void) {
     LOG("OPL %u PCM %u peak %u\n", opl_count, pcm_count, peak);
 }
 
+static int parse_window_scale(int argc, char **argv) {
+    if (argc <= 1 || strncmp(argv[1], "--scale", 7))
+        return 0;
+    const char *value = "";
+    if (argc == 3 && !strcmp(argv[1], "--scale"))
+        value = argv[2];
+    else if (argc == 2 && !strncmp(argv[1], "--scale=", 8))
+        value = argv[1] + 8;
+
+    char *end;
+    long scale = strtol(value, &end, 10);
+    if (!SDL_isdigit(*value) || *end || scale < 1 ||
+        scale > INT_MAX / SDL_max(SCREEN_WIDTH, SCREEN_HEIGHT))
+        fail("Use --scale N with a positive integer, for example --scale 2.");
+    return (int)scale;
+}
+
 SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
     extern const char notices[];
     if (argc == 2 && !strcmp(argv[1], "--licenses")) {
@@ -503,7 +521,9 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
         return SDL_APP_SUCCESS;
     }
     headless = argc == 2 && !strcmp(argv[1], "--replay");
+    int scale = 0;
     if (!headless) {
+        scale = parse_window_scale(argc, argv);
         SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
         SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
         if (!SDL_Init(SDL_INIT_VIDEO))
@@ -533,7 +553,7 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
         replay();
         return SDL_APP_SUCCESS;
     }
-    open_window();
+    open_window(scale);
     return SDL_APP_CONTINUE;
 }
 

@@ -13,7 +13,7 @@ Put the Release build of `Angel2.exe` (Windows) or `Angel2` (Linux and macOS) in
 
 On touchscreens, tap to select, hold for at least half a second and release for a right-click, or touch with two fingers for Esc. Android Back also sends Esc.
 
-The host displays the original 640 × 350 image at a 4:3 aspect ratio. The game uses the original sound configuration in `SET.TXT`.
+The desktop window opens at up to 3× the original 640 × 350 resolution by default. Run `Angel2.exe --scale 2` for a 1280 × 700 window. See [desktop window size](../../../docs/build.md#desktop-window-size) for other scales. Resizing the window or switching to fullscreen preserves the image proportions and may add black bars. The game uses the original sound configuration in `SET.TXT`.
 
 ## Saves
 
