@@ -65,6 +65,13 @@ static void step(CPU *c) {
     if (c->cs == 0xf000) {
         // A resident timer can chain to BIOS IRQ0, which invokes INT 1Ch.
         if (c->ip == 8 && mem_read16(c, 0, 4 * 0x1c + 2) != 0xf000) {
+            // IRQ0 saves DS and AX around INT 1Ch. Some handlers rely on
+            // the BIOS restoring DS after using it as their data segment.
+            push16(c, c->ds);
+            push16(c, c->ax);
+            push16(c, c->flags);
+            push16(c, c->cs);
+            push16(c, 0x108);
             c->cs = mem_read16(c, 0, 4 * 0x1c + 2);
             c->ip = mem_read16(c, 0, 4 * 0x1c);
             return;
@@ -74,6 +81,17 @@ static void step(CPU *c) {
         c->flags = pop16(c);
     } else
         images[code_module(c)].step(c);
+
+    // Complete the BIOS tail in the same step as the INT 1Ch return.
+    // Charging an extra block here changes timing even for handlers that
+    // preserve all registers and chain to the original BIOS IRET.
+    if (c->cs == 0xf000 && c->ip == 0x108) {
+        c->ax = pop16(c);
+        c->ds = pop16(c);
+        c->ip = pop16(c);
+        c->cs = pop16(c);
+        c->flags = pop16(c);
+    }
 }
 
 void far_slot(CPU *c, unsigned at) {

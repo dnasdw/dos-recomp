@@ -10,6 +10,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Xuan-Yuan Sword Gaiden: Dance of the Maple Leaves (轩辕剑外传：枫之舞)](games/swda/README.md) | `swda` | [Changelog](games/swda/CHANGELOG.md) |
 | [Uncharted Waters II: New Horizons (大航海时代 II)](games/koukai2/README.md) | `koukai2` | [Changelog](games/koukai2/CHANGELOG.md) |
 | [First Queen IV (魔域传说 IV)](games/fq4/README.md) | `fq4` | [Changelog](games/fq4/CHANGELOG.md) |
+| [Sangokushi Eiketsuden (三国志英杰传)](games/reko3/README.md) | `reko3` | [Changelog](games/reko3/CHANGELOG.md) |
 
 ## Build
 

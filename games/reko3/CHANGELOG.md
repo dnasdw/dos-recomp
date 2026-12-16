@@ -1,0 +1,12 @@
+# Changelog
+
+Changes to [Sangokushi Eiketsuden](README.md) follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- A static desktop build of the Traditional Chinese DOS shell, three resident drivers, introduction, main game and ending.
+- Planar 640 × 480 graphics, mouse and keyboard input, OPL music and five DOS save slots.
+- Isolated replays through the first battle and a DOS comparison of the map drawing routines.
+- Eleven synthetic save pairs covering four story scenes, four battles and three ending paths, with a DOS check of the ending flags.

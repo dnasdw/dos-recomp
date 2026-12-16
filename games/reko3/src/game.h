@@ -1,0 +1,9 @@
+#define GAME_TITLE "三國志英傑傳"
+#define GAME_ID "REKO3"
+#define GAME_ARCHIVE "FACEDAT.R3"
+#define IMAGE_COUNT 7
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 480
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1200
+#define BIOS_KEYBOARD 1

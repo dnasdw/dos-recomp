@@ -1,6 +1,6 @@
 // Planar EGA and unchained VGA share the same latches and graphics controller.
 static uint8_t planes[4][65536], latch[4], gc[256], seq[256], crtc[256];
-static unsigned gi, si, ci, dac_index;
+static unsigned gi, si, ci, dac_index, dac_read;
 static uint8_t attr[16], dac[256][3];
 static uint32_t pixels[SCREEN_HEIGHT][SCREEN_WIDTH];
 static bool indexed;
@@ -130,6 +130,9 @@ void port_out8(CPU *c, uint16_t port, uint8_t v) {
     case 0x3d5:
         crtc[ci] = v;
         break;
+    case 0x3c7:
+        dac_read = 3 * v;
+        break;
     case 0x3c8:
         dac_index = 3 * v;
         break;
@@ -162,6 +165,8 @@ void port_out16(CPU *c, uint16_t p, uint16_t v) {
 uint8_t port_in8(CPU *c, uint16_t port) {
     static unsigned vsync;
     switch (port) {
+    case 0x3c9:
+        return ((uint8_t *)dac)[dac_read++ % 768];
     case 0x3da:
         return (++vsync & 16) ? 9 : 0;
     case 0x3c4:
