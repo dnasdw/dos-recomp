@@ -34,11 +34,15 @@ For a far CALL or JMP whose pointer changes at runtime, call `blocks16.writable_
 
 Use `analyze.mz_pushed_far_pointers(raw, image, callees)` for callbacks passed by pushing the relocated segment and offset immediately before a far call. Supply the loaded CS:IP pairs of known callees.
 
+For contiguous page-aligned MZ overlays, `analyze.load_mz_overlays(raw, base)` yields each relocated image and its relocation sites after the resident program. Use `analyze.relocated_far_tables` and `analyze.relocated_far_immediates` to find callback candidates. Keep the minimum table length, pointer filters and overlay mapping in the game.
+
 For an unpacked image, pass the image-relative offsets of relocated segment words to `analyze.relocated_far_pointers(image, sites, start, end)` or `analyze.relocated_far_calls(image, sites, start, end)`. Each returns pairs of an image offset and a CS:IP target. The offset identifies the pointer or the 9Ah call opcode respectively. Choose separate ranges for known callback data and code.
 
 For a linked 8087 software emulator, use `discover(..., emu87_ints=True)` and provide the guest interrupt roots. The host must pass the saved IP to the emulator so it can read inline operands. The next compiled block starts after those operands. The option applies only to the current discovery run.
 
 For a guarded word jump through `CS:[BX+disp]`, `ax_switch_count` recognizes doubling with SHL or ADD. It also recognizes a TEST mask and right shift that yield an even byte offset when both guards lead to the same default. Use the returned entry count with `near_table`. Mask the table displacement with `0xffff` before adding the segment's image offset.
+
+Alternatively, `blocks16.bx_switch_targets` reads the guarded table directly. Pass `default_count` only for known unguarded tables. In overlays outside guest RAM, enqueue the targets and use `step16.static_bx_jump` for immutable tables. For inline 8087 operands, reserve writable space before a compiled RETF and pass its address to `step16.staged_emu87`.
 
 Inside the replacement hook, call `blocks16.writable_disp16(inst)` when a direct memory operand's trailing offset changes at runtime. For a whole instruction that changes, return `step16.opcode_variants(inst.address, encodings, invalid="missing")`. Supply every allowed encoding, including the original bytes and any segment prefixes. They must be one to four bytes long, have equal lengths and contain no control transfers. The host reports any unexpected encoding at its guest address. See the [KOUKAI2 glyph renderer](../games/koukai2/generate.py).
 
