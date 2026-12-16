@@ -1,12 +1,9 @@
 """Translate the KOUKAI2 launcher, resident AdLib driver and DOS children."""
 
-import re
-import struct
+from analyze import load_com, load_mz, mz_far_pointers
+from blocks16 import ax_switch_count, discover, near_table
 
-from analyze import load_mz
-from blocks16 import discover, near_table
-
-from common.dos import checked_file, word
+from common.dos import checked_file
 from common.translate import generate_images
 
 TARGET = "Koukai2Native"
@@ -24,28 +21,12 @@ ENTRY = (0x100, 0x100, 0x2D1E, 0x3374, 0x6734)
 def images(inputs):
     for module, raw in enumerate(inputs):
         if module < 2:
-            base = (0x200, 0x300)[module]
-            yield module, base, bytes(256) + raw, base, 0xFFFE
+            load, base = load_com, (0x200, 0x300)[module]
         else:
-            base = 0x500
-            data, ss, sp, cs, ip = load_mz(raw, base)
-            assert (cs, ip) == (base, ENTRY[module])
-            yield module, base, data, ss, sp
-
-
-def callbacks(module, raw, data):
-    # Far function pointers in DGROUP have relocation entries on the
-    # segment half. Exclude the CRT and the code segment's own far calls.
-    lo, hi = {
-        2: (0xA194, 0xAC78),
-        3: (0x40BCA, 0x43A2C),
-        4: (0x9BD2, 0x9BEE),
-    }[module]
-    start = word(raw, 24)
-    for off, seg in struct.iter_unpack("<HH", raw[start : start + 4 * word(raw, 6)]):
-        pos = seg * 16 + off
-        if lo <= pos <= hi:
-            yield word(data, pos), word(data, pos - 2)
+            load, base = load_mz, 0x500
+        data, ss, sp, cs, ip = load(raw, base)
+        assert (cs, ip) == (base, ENTRY[module])
+        yield module, base, data, ss, sp
 
 
 def analyze(module, base, data, raw):
@@ -60,7 +41,13 @@ def analyze(module, base, data, raw):
         for offset, count in ((0x245, 14), (0xB44, 21), (0xE8C, 21), (0x100C, 5)):
             roots.extend(near_table(data, base, offset, count))
     else:
-        roots.extend(callbacks(module, raw, data))
+        # DGROUP callback regions, excluding the CRT and direct far calls.
+        callbacks = {
+            2: (0xA192, 0xAC7A),
+            3: (0x40BC8, 0x43A2E),
+            4: (0x9BD0, 0x9BF0),
+        }
+        roots.extend(mz_far_pointers(raw, data, *callbacks[module]))
         # DOS break/error vectors, CRT exits, mouse, timer and decompression.
         entries = {
             2: (0x3792, 0x37F1, 0x2EE2, 0x2DE0),
@@ -84,23 +71,15 @@ def analyze(module, base, data, raw):
         elif module == 4 and at == 0x26E:
             count = 8
         else:
-            # CMP AX,max / JA default (or JBE over JMP) / SHL AX,1 / XCHG AX,BX
-            match = re.search(
-                rb"\x3d(.)\x00(?:\x77.|\x76\x03\xe9..)\xd1\xe0\x93$",
-                data[at - 11 : at],
-                re.DOTALL,
-            )
-            count = match[1][0] + 1 if match else None
+            count = ax_switch_count(data, base, inst)
         if not count:
             raise ValueError(f"{module}: unknown switch at {cs:04x}:{inst.address:04x}")
         for target in near_table(data, cs, start, count):
             add(*target)
 
-    # INT 21h/31h and the C runtime exit call never return. Stop discovery
-    # before the inline strings and DGROUP words. Leave the loaded image intact.
-    if module:
-        stop = (0, 0x1456, 0x2E13, 0x3469, 0x6829)[module]
-        data = data[:stop] + b"\xc3" + data[stop + 1 :]
+    # Each EXE calls the CRT exit routine indirectly just before inline data.
+    exit_call = {2: 0x2E0F, 3: 0x3465, 4: 0x6825}
+    noreturn = {(base, exit_call[module])} if module in exit_call else set()
 
     first = (0, 0, 0x70A, 0x6F1, 0x430A)[module]
     sites = {2: (0x2FE8, 0x3072), 3: (0x363E, 0x36C8), 4: (0x69FE, 0x6A88)}
@@ -124,7 +103,9 @@ def analyze(module, base, data, raw):
                 "interrupt(cpu,mem_read8(cpu,cpu->ss,cpu->bp+6));"
             )
 
-    return discover(module, base, data, roots, indirect=indirect, replace=replace)
+    return discover(
+        module, base, data, roots, indirect=indirect, replace=replace, noreturn_calls=noreturn
+    )
 
 
 def generate(game, out):

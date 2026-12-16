@@ -2,6 +2,7 @@
 
 import struct
 
+from analyze import load_com, load_mz
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
 from unicorn.x86_const import (
     UC_X86_REG_CS,
@@ -11,8 +12,6 @@ from unicorn.x86_const import (
     UC_X86_REG_SP,
     UC_X86_REG_SS,
 )
-
-from analyze import load_mz
 
 from common.dos import checked_file
 
@@ -48,9 +47,11 @@ def images(game):
     play = checked_file(game, "PLAY.COM", HASHES)
     exe = checked_file(game, "GO.EXE", HASHES)
     archive = checked_file(game, "UN.SWF", HASHES)
+    image, ss, sp, cs, ip = load_com(play, PLAY)
+    assert (cs, ip) == (PLAY, 0x100)
+    yield 0, PLAY, image, ss, sp
     go, ss, sp, cs, ip = load_mz(exe, GO)
     assert (cs, ip) == (GO, 0)
-    yield 0, PLAY, bytes(256) + play, PLAY, 0xFFFE
     yield 1, GO, go, ss, sp
 
     def record(index):
