@@ -1,0 +1,12 @@
+#define GAME_TITLE "大富翁 3"
+#define GAME_ID "RICH3"
+#define GAME_ARCHIVE "SCREEN.MKF"
+#define IMAGE_COUNT 1
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 400
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 2000
+#define DOS_READONLY_ASSETS 1
+#define DOS_DMA_24BIT 1
+
+void xms(CPU *);

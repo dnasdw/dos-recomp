@@ -58,7 +58,7 @@ static void video_bios(CPU *c) {
     }
     if (c->ah == 0) {
         mode = c->al;
-        if (c->al != 0x10 && c->al != 0x12 && c->al != 0x13)
+        if (c->al != 0x0e && c->al != 0x10 && c->al != 0x12 && c->al != 0x13)
             return;
         indexed = c->al == 0x13;
         seq[4] = indexed ? 0x0e : 0x06;

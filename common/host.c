@@ -251,6 +251,11 @@ static void dos(CPU *c) {
         if (strstr(path, "..") || !allow_path(path) || !*path)
             return dos_error(c, 5);
         const char *mode = c->ah == 0x3c ? "wb+" : (c->al & 3) ? "rb+" : "rb";
+        // Some DOS libraries request read/write access even for game assets.
+#ifdef DOS_READONLY_ASSETS
+        if (c->ah == 0x3d && !save_file(path))
+            mode = "rb";
+#endif
         writable[h] = strchr(mode, '+') != NULL;
         if (writable[h] && !save_file(path))
             return dos_error(c, 5);
@@ -272,6 +277,8 @@ static void dos(CPU *c) {
     case 0x40:
         if (!f || addr + c->cx > MEM_SIZE)
             return dos_error(c, 6);
+        if (c->ah == 0x40 && !writable[c->bx])
+            return dos_error(c, 5);
         c->ax = c->ah == 0x3f ? SDL_ReadIO(f, path, c->cx) : SDL_WriteIO(f, path, c->cx);
         if (SDL_GetIOStatus(f) == SDL_IO_STATUS_ERROR)
             dos_error(c, 5);
@@ -313,6 +320,11 @@ static void dos(CPU *c) {
 #endif
         break;
     case 0x4a:
+        // A resize beyond conventional memory queries the maximum block size.
+        if (c->es + c->bx > 0xa000) {
+            c->bx = c->es < 0xa000 ? 0xa000 - c->es : 0;
+            return dos_error(c, 8);
+        }
 #ifdef DOS_REUSE_MEMORY
         block_count = 0;
 #endif

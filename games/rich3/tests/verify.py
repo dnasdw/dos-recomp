@@ -1,0 +1,132 @@
+"""Compare the DOS currency routine and replay both sides of a land purchase."""
+
+import re
+import struct
+import subprocess
+
+from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
+from unicorn.x86_const import (
+    UC_X86_REG_CS,
+    UC_X86_REG_EFLAGS,
+    UC_X86_REG_SP,
+    UC_X86_REG_SS,
+)
+
+from common.dos import checked_file
+
+from ..generate import BASE, HASHES, unpack
+from . import smoke
+
+DAY_TWO = "9d784bd237653d6d47de3efc7745fc25e68fd917505b124bd11e59d3085444c1"
+
+
+def compare_prices(exe, game):
+    data, *_ = unpack(checked_file(game, "RICH3.DAT", HASHES))
+    machine = Uc(UC_ARCH_X86, UC_MODE_16)
+    machine.mem_map(0, 0x100000)
+    machine.mem_write(BASE * 16, data)
+    cs, ss = 0x2A7E, 0x3A35
+    values = (
+        0,
+        1599,
+        1600,
+        1601,
+        65535,
+        65536,
+        100000,
+        0x7FFFFFFF,
+        0x80000000,
+        0xFFFFFFFF,
+    )
+    cases = [(a, b) for a in values for b in values]
+    lines = subprocess.check_output(
+        [exe.with_name("rich3_rules" + exe.suffix)],
+        input="".join(f"{a} {b}\n" for a, b in cases),
+        text=True,
+    ).splitlines()
+    for (a, b), line in zip(cases, lines, strict=True):
+        machine.reg_write(UC_X86_REG_CS, cs)
+        machine.reg_write(UC_X86_REG_SS, ss)
+        machine.reg_write(UC_X86_REG_SP, 0xEFF4)
+        machine.mem_write(ss * 16 + 0xEFF4, struct.pack("<HHII", 0xFFFF, cs, b, a))
+        machine.emu_start(cs * 16 + 0x95, cs * 16 + 0xFFFF, count=32)
+        flags = machine.reg_read(UC_X86_REG_EFLAGS) & 0x8C1
+        sp = machine.reg_read(UC_X86_REG_SP)
+        assert sp == 0xF000 and line == f"{flags} {sp}", (a, b, line, flags, sp)
+    print(f"{len(cases)} DOS/native long comparison results matched")
+
+
+def check(exe, game, work):
+    compare_prices(exe, game)
+    run = smoke.check(exe, game, work)
+    trace = smoke.play(
+        exe,
+        run,
+        smoke.START
+        + [
+            (3000, 290, 30),
+            (9900, 241, 253),
+            (32500, 600, 29),
+            (33000, 485, 166),
+            (33500, 228, 251),
+        ],
+        {
+            9000: "d1e5e81b194872e725afb39726835db3ff9c77e8183f0c7770ba51caa0afdc16",
+            10050: "f9a0b0335da231a6ed3d43d056812f6aa726cd37be6c07d3009f0c37dc0a84fa",
+            32000: DAY_TWO,
+        },
+        34500,
+    )
+    assert "wb+ 2.SAV" in trace, trace
+    saved = (run / "2.SAV").read_bytes()
+    assert struct.unpack_from("<3H", saved, 4) == (1995, 1, 2)
+    assert struct.unpack_from("<II", saved, 0x4C) == (98400, 100700)
+    trace = smoke.play(
+        exe, run, [(600, 375, 295), (1400, 228, 251)], {2500: DAY_TWO}, 2500
+    )
+    assert "rb+ 2.SAV" in trace and (run / "2.SAV").read_bytes() == saved
+
+    # Move the opening player along the starting road. On reload the next
+    # roll lands on Jianguo South Road. Only the cash field differs.
+    opening = bytearray((run / "1.SAV").read_bytes())
+    struct.pack_into("<H", opening, 0x2A, 30)
+    for cash, digest in (
+        (1599, "d4089d53d62f344fc856d48dd04763d04732eb7c0905edb3c1c7fa0841b967cd"),
+        (1600, "59ea4330578d04619b897605042edc9eae0f77519dc040694a606cb5ae70d2df"),
+    ):
+        struct.pack_into("<I", opening, 0x4C, cash)
+        (run / "3.SAV").write_bytes(opening)
+        smoke.play(
+            exe,
+            run,
+            [(600, 375, 295), (1400, 291, 251), (3000, 290, 30)],
+            {8500: digest},
+            8500,
+        )
+
+    # Choose two local human players on the other maps.
+    for x, time, digest in (
+        (306, 5500, "b3dcaa982a5f4708a36dd35c5e41a4d73892ded207676bbfa6142d834a948737"),
+        (432, 6000, "0d9f4003a9c064492cf4a9b2b563be46149b2a0432f5bcd889fb21bb5719cc55"),
+    ):
+        clicks = [
+            (600, 252, 287),
+            (1400, x, 240),
+            (2200, 71, 120),
+            (2500, 173, 120),
+            (2900, 450, 350),
+        ]
+        smoke.play(exe, run, clicks, {time: digest}, time)
+
+    # Computer control triggers a voice sample in locked extended memory.
+    trace = smoke.play(
+        exe, run, smoke.START + [(3100, 600, 29), (4000, 506, 99)], {}, 60000
+    )
+    assert re.search(r"^PCM [1-9a-f][0-9a-f]{5} [1-9]\d{3,}$", trace, re.MULTILINE), (
+        trace
+    )
+    trace = smoke.play(exe, run, [(650, 501, 281)], {}, 1500)
+    assert "vector 08=f000:0008" in trace and "exit 4c00" in trace, trace
+    print(
+        "Verified purchase threshold, next day, reload, multiplayer boards, computer control, PCM and exit"
+    )

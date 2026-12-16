@@ -87,7 +87,11 @@ static void sound_write(unsigned p, uint8_t v) {
         dsp.flip = 0;
         break;
     case 0x83:
+#ifdef DOS_DMA_24BIT
+        dsp.page = v << 16;
+#else
         dsp.page = (v & 15) << 16;
+#endif
         break;
     case 0x388:
     case 0x38a:
@@ -139,7 +143,11 @@ static void audio_advance(unsigned us) {
         int mix = (l + r) / 4;
         if (dsp.remaining) {
             if (!dsp.silent) {
+#ifdef DOS_DMA_24BIT
+                mix += (dma_read(dsp.page + dsp.addr) - 128) * 92;
+#else
                 mix += (memory[dsp.page + dsp.addr] - 128) * 92;
+#endif
                 pcm_count++;
             }
             dsp.fraction += 1000000.0 / (rate * (256 - dsp.time_constant));

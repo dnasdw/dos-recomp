@@ -1,0 +1,26 @@
+# Running Richman 3
+
+## Controls and files
+
+Use the mouse to choose a mode, select a character and confirm with **OK**. In local multiplayer, choose a map first and select the human players in turn order. On the board, click **GO** to roll. The **PC** menu at the upper right includes computer control, save, load, audio settings, speed and exit. F11 or Alt+Enter toggles full screen.
+
+Keep the resources beside the executable. The game can write `SETUP.DAT` and `1.SAV` through `6.SAV` there. Each save in this revision is 21,786 bytes. Asset staging omits saved games. Back up any existing saves before using a slot.
+
+## Supported revision
+
+The generator checks the SHA-256 digest of `RICH3.DAT` against `be14be5baba6123922952e5f1b649491cd544fc1a3a03b38a25bb881e41d189e`. Other releases can have different code addresses and file layouts.
+
+The supplied `PLAY.BAT` sets up drive A:, starts the mouse driver, runs `SS.EXE` and invokes `RICH3.EXE`. The launcher starts `CDROM.SIM` and `RICH3.DAT`. The desktop executable starts at the unpacked game's entry point. The host maps A: to the asset folder and supplies the launcher's MSCDEX responses. The separate splash program and DOS utilities are omitted.
+
+During generation, Unicorn runs the PKLITE stub at load segment `0500h`. The generator reads its relocation groups and stops before the QuickBASIC entry at `2E15:042C`. pcrecomp translates the six BASIC modules, runtime, MSEM87 software floating-point routines and drivers into C. At runtime the original interrupt handlers execute as compiled blocks. The host supplies an 8 MiB XMS arena and supports DMA from the locked speech buffer. The game programs VGA mode 0Eh for 400 lines and alternates between two 32,000-byte pages in each plane.
+
+The generator passes the unpacker's relocation sites to pcrecomp to find DGROUP callbacks and direct far calls in the six BASIC modules. It supplies the module boundaries, the inline `ON ... GOTO` table layout and the interrupt roots. With `emu87_ints=True`, pcrecomp leaves the saved IP at the first operand byte for the linked MSEM87 handler. The next compiled block begins after the operands.
+
+## Verification
+
+- `--test` stages assets in a new directory, sets FM and Sound Blaster options in that copy, checks the title, player selection and Taipei board frames, then replays Alt+Tab press and release scan codes before saving with the mouse.
+- `--verify` also compares the signed long comparison routine at `2A7E:0095` with the DOS instructions in Unicorn for 100 pairs. It checks the returned flags and stack pointer.
+- The purchase replay buys land for 1,600, advances through the computer turns, and checks January 2, cash of 98,400 and savings of 100,700. A fresh process reloads slot two and must reproduce the same board frame. Paired copies of slot one check the purchase prompt at 1,599 and 1,600 cash.
+- Further replays open the Taiwan and mainland boards with two local players, check DMA playback under computer control and verify clean exit from the title.
+
+These tests cover selected paths. Full matches, every card and event, all combinations of players, audio fidelity and platforms beyond Windows x64 remain unverified.
