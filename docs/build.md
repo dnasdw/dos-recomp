@@ -30,9 +30,9 @@ Use `uv add` or `uv remove` to change Python dependencies and commit the updated
 
 ## Native dependencies
 
-The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30 from a hash-pinned archive and checks out pcrecomp. The runtime gets ymfm and the generator imports the decoder and lifter from that same checkout.
+The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30 from a hash-pinned archive and checks out the pcrecomp fork with DOS basic-block support. The runtime gets ymfm and the generator imports the MZ loader, decoder and lifter from that same checkout.
 
-Before importing a game generator, `build.py` checks `.work/deps/pcrecomp/`. If absent, it fetches [the pinned commit](https://github.com/sp00nznet/pcrecomp/commit/f7aa4db1528c87ef63e4877f619307913e577944) from GitHub into a temporary directory and moves the completed checkout into place. A different revision causes a diagnostic. Preserve any local work by moving the mismatched directory aside before retrying. The script never searches a sibling checkout.
+Before importing a game generator, `build.py` checks `.work/deps/pcrecomp/`. If absent, it fetches [the pinned commit](https://github.com/soarqin/pcrecomp/commit/c8bb40cf73ec80c1b04eef2269397df553e19844) from GitHub into a temporary directory and moves the completed checkout into place. A different revision causes a diagnostic. Preserve any local work by moving the mismatched directory aside before retrying. The script never searches a sibling checkout.
 
 Subsequent builds reuse cached dependencies. The generator stages its output before replacing changed files, so rerunning it on unchanged inputs avoids recompiling the large generated C files.
 

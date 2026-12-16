@@ -18,8 +18,8 @@ function(local_package name dest)
     endif()
 endfunction()
 
-local_package(pcrecomp pcrecomp GITHUB_REPOSITORY sp00nznet/pcrecomp
-    GIT_TAG f7aa4db1528c87ef63e4877f619307913e577944)
+local_package(pcrecomp pcrecomp GITHUB_REPOSITORY soarqin/pcrecomp
+    GIT_TAG c8bb40cf73ec80c1b04eef2269397df553e19844)
 local_package(SDL3 SDL-3.2.30
     URL https://codeload.github.com/libsdl-org/SDL/tar.gz/refs/tags/release-3.2.30
     URL_HASH SHA256=8bfb8f70a72f216dff66cde64b9d7b863d5e8aa46be7f2fd400d7f1f9baafe76)

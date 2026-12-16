@@ -1,7 +1,10 @@
 """Build SWDA's resident launcher and its child DOS programs."""
 
-from common.dos import checked_file, load_mz, word
-from common.translate import discover, generate_images
+from analyze import load_mz
+from blocks16 import discover, near_table
+
+from common.dos import checked_file
+from common.translate import generate_images
 
 TARGET = "SwdaNative"
 VERIFY_TARGETS = ("swda_rules",)
@@ -25,7 +28,7 @@ def analyze(module, base, data):
     roots = [(base, 0)]
     if module == 0:
         roots.append((base, 0x434))
-        roots.extend((base, word(data, 0x4BD + 2 * n)) for n in range(8))
+        roots.extend(near_table(data, base, 0x4BD, 8))
     else:
         timer, keyboard = {1: (0x33A, 0x175C), 2: (0x6CE4, 0x7E07), 3: (0x5D12, 0x6E35)}[module]
         roots.extend([(base, timer), (base, keyboard)])
@@ -56,7 +59,7 @@ def analyze(module, base, data):
         ],
     }
     for segment, offset, count in tables.get(module, ()):
-        roots.extend((base + segment, word(data, offset + 2 * n)) for n in range(count))
+        roots.extend(near_table(data, base + segment, offset, count))
     return discover(module, base, data, roots)
 
 

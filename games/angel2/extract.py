@@ -12,7 +12,9 @@ from unicorn.x86_const import (
     UC_X86_REG_SS,
 )
 
-from common.dos import checked_file, load_mz
+from analyze import load_mz
+
+from common.dos import checked_file
 
 PLAY, GO, BASE = 0x100, 0x200, 0x960
 MODULES = (21, 23, 25, 27, 29, 33, 35, 37, 44, 46)

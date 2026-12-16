@@ -3,8 +3,11 @@
 import re
 import struct
 
+from blocks16 import discover, near_table
+from decode16 import OpType
+
 from common.dos import dos_file, word
-from common.translate import T, discover, generate_images
+from common.translate import generate_images
 
 from .extract import images
 
@@ -71,8 +74,7 @@ def analyze(module, base, data):
                 if stride == 10:
                     heads.add((0x1AA7, word(data, offset + 6)))
                 offset += stride
-        for k in range(17):
-            heads.add((base, word(data, ds + 0x806C + 4 * k)))
+        heads.update(near_table(data, base, ds + 0x806C, 17, stride=4))
         for seg, slot in [(0x19D0, 0x42C), (0x1CFD, 0x1F0B), (0x1CFD, 0x1F1A), (0x1AA7, 0xA79)]:
             for st in re.finditer(
                 b"\xc7\x06" + re.escape(struct.pack("<H", slot)) + b"(..)", data[:ds], re.DOTALL
@@ -91,18 +93,18 @@ def analyze(module, base, data):
 
     def indirect(cs, i, add):
         op = i.op1
-        if op.type != T.MEM or op.base != "bx":
+        if op.type != OpType.MEM or op.base != "bx":
             return
         if op.seg == "cs" and i.mnemonic == "jmp" and i.address - op.disp == 0x8B:
             # OPL driver: five secondary and nineteen primary commands.
             start = (cs - base) * 16
             irq = data.index(bytes.fromhex("26c7062000"), start)
             add(cs, word(data, irq + 5))
-            for k in range(-5, 19):
-                add(cs, word(data, start + op.disp + k * 2))
+            for target in near_table(data, cs, start + op.disp - 5 * 2, 24):
+                add(*target)
         elif i.mnemonic == "call":
-            for k in range(8):
-                add(cs, word(data, ds + (op.disp & 65535) + k * 2))
+            for target in near_table(data, cs, ds + (op.disp & 65535), 8):
+                add(*target)
 
     def replace(cs, i):
         ip = i.address

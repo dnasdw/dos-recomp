@@ -21,7 +21,7 @@ Keep the DOS resources and the `BA`, `RX`, `VC` and `SAVE` directories beside th
 
 The [port hooks](../src/port.h) restore the resident DOS context at child exit. The original launcher reads the word at 6000h:0000h to choose the next EXEC. MEO returns 544Dh for RPG, RPG returns 4649h for FIG and FIG returns 434Fh for RPG. The launcher uses its disk-backed archive path with XMS unavailable. Files such as MAPA.EXE, CHNA1.EXE and ORC.EXE are read as data. The native process never invokes these executables.
 
-The shared [translator](../../../common/translate.py) follows direct branches from entry points supplied by the port. Additional roots cover timer, keyboard and DSP interrupts, the resource service and near-pointer tables. Unknown destinations report the active module and CS:IP. The [VGA host](../../../common/video.h) switches between linear mode 13h and unchained 256-color planes. Timing and sound hardware are approximate.
+The port uses pcrecomp's `analyze.load_mz` to relocate each program and `blocks16.discover` to follow direct branches. Additional roots cover timer, keyboard and DSP interrupts, the resource service and near-pointer tables. The [shared generator](../../../common/translate.py) wraps the lifted blocks in a dispatcher. Unknown destinations report the active module and CS:IP. The [VGA host](../../../common/video.h) switches between linear mode 13h and unchained 256-color planes. Timing and sound hardware are approximate.
 
 ## Coverage
 

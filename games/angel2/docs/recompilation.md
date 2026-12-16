@@ -10,7 +10,7 @@ The COM launcher starts GO, which loads ten overlays from UN. At build time Unic
 
 ## Static translation
 
-[`generate.py`](../generate.py) feeds the recovered images through the [shared translator](../../../common/translate.py) to pcrecomp's `decode16` and `lift16`. Entry points, vectors, callbacks and dispatch tables seed basic block discovery. The generator handles writable immediate operands and runtime far-call slots. The generated dispatchers select compiled code by module and CS:IP. An unknown destination produces a diagnostic with the guest address.
+[`generate.py`](../generate.py) supplies entry points, vectors, callbacks and dispatch tables to pcrecomp's `blocks16.discover`. The port handles runtime far-call slots. The `step16` lifter handles writable immediate operands. The [shared generator](../../../common/translate.py) dispatches compiled blocks by module and CS:IP. An unknown destination produces a diagnostic with the guest address.
 
 The game's CMake object library compiles the launcher, GO, all overlays, image tables, license notices and SDL3 host once per configuration. Both the game and the console comparison driver use that library.
 

@@ -17,7 +17,7 @@ WORK = ROOT / ".work"
 PC = WORK / "deps" / "pcrecomp"
 HOST = f"{sys.platform}-{platform.machine().lower()}".replace("win32-", "win-")
 SDL = WORK / "deps" / "SDL-3.2.30"
-REVISION = "f7aa4db1528c87ef63e4877f619307913e577944"
+REVISION = "c8bb40cf73ec80c1b04eef2269397df553e19844"
 
 
 def arguments():
@@ -62,7 +62,14 @@ def pcrecomp():
         raise SystemExit(
             f"Expected {REVISION} in {PC}. Move the existing checkout aside to refetch."
         )
-    for rel in ("tools/disasm/decode16.py", "tools/lift/lift16.py", "runtime/recomp16/cpu.h"):
+    for rel in (
+        "tools/disasm/analyze.py",
+        "tools/disasm/blocks16.py",
+        "tools/disasm/decode16.py",
+        "tools/lift/lift16.py",
+        "tools/lift/step16.py",
+        "runtime/recomp16/cpu.h",
+    ):
         if not (PC / rel).is_file() or not (PC / rel).resolve().is_relative_to(PC.resolve()):
             raise SystemExit(f"Invalid project dependency: {PC / rel}")
     print(f"pcrecomp {REVISION} in {PC}", flush=True)
