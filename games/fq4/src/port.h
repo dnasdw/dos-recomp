@@ -1,3 +1,8 @@
+#define EMS_FRAME 0xd000
+#define EMS_PAGES 16
+#define EMS_HANDLES 3 // Two eight-page allocations and the reserved handle.
+#include "dos_ems.h"
+
 // PLAY.BAT reuses the same conventional memory for each program.
 static int stage;
 static const struct {
@@ -36,9 +41,7 @@ static bool save_file(const char *path) {
     return !SDL_strncasecmp(path, "FQ4GD.", 6) && path[6] >= '0' && path[6] <= '3' && !path[7];
 }
 
-enum { PAGE_SIZE = 16384, PAGE_COUNT = 16, FRAME = 0xd000 };
-static uint8_t pages[PAGE_COUNT][PAGE_SIZE], extended[512 * 1024];
-static int mapping[4], allocated;
+static uint8_t extended[512 * 1024];
 
 static void start_image(int id) {
     static const unsigned entry[] = {0x200, 0x45f, 0xa59};
@@ -58,8 +61,6 @@ static void start_image(int id) {
     if (id == 2) {
         // MAIN checks the device name at offset 10 of the INT 67h segment.
         memcpy(memory + 0xf000a, "EMMXXXX0", 8);
-        for (int i = 0; i < 4; i++)
-            mapping[i] = -1;
     }
 }
 
@@ -142,54 +143,6 @@ void xms(CPU *c) {
     c->ax = 1;
 }
 
-// MAIN allocates two eight-page handles and maps four pages at a time.
-// Write back each displaced page before reusing its conventional address.
-static bool ems(CPU *c) {
-    switch (c->ah) {
-    case 0x40:
-        break;
-    case 0x42:
-        c->bx = PAGE_COUNT - allocated * 8;
-        c->dx = PAGE_COUNT;
-        break;
-    case 0x43:
-        if (c->bx != 8 || allocated >= 2)
-            fail("Unexpected EMS allocation %u", c->bx);
-        c->dx = ++allocated;
-        break;
-    case 0x44: {
-        unsigned slot = c->al;
-        if (slot >= 4 || !c->dx || c->dx > allocated || c->bx >= 8)
-            fail("Invalid EMS mapping %u:%u -> %u", c->dx, c->bx, slot);
-        int page = (c->dx - 1) * 8 + c->bx;
-        uint8_t *frame = memory + FRAME * 16 + slot * PAGE_SIZE;
-        if (mapping[slot] == page)
-            break;
-        if (mapping[slot] >= 0)
-            memcpy(pages[mapping[slot]], frame, PAGE_SIZE);
-        memcpy(frame, pages[page], PAGE_SIZE);
-        mapping[slot] = page;
-        break;
-    }
-    case 0x45:
-        break;
-    case 0x46:
-        c->al = 0x40;
-        break;
-    case 0x58:
-        c->cx = 4;
-        for (int i = 0; i < 4; i++) {
-            mem_write16(c, c->es, c->di + 4 * i, FRAME + i * (PAGE_SIZE / 16));
-            mem_write16(c, c->es, c->di + 4 * i + 2, i);
-        }
-        break;
-    default:
-        return false;
-    }
-    c->ah = 0;
-    return true;
-}
-
 static void bios_key(unsigned scan) {
     // MAIN hooks the BIOS scan-code intercept, including key releases.
     if (mem_read16(&cpu, 0, 0x15 * 4 + 2) == 0xa59) {
@@ -218,7 +171,7 @@ static void bios_key(unsigned scan) {
 
 static bool game_interrupt(CPU *c, unsigned n) {
     if (n == 0x67)
-        return ems(c);
+        return dos_ems(c);
     if (n == 0x1a && !c->ah) {
         c->al = c->cx = 0;
         c->dx = elapsed / 54925;

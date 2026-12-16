@@ -26,9 +26,11 @@ Keep table locations, instruction replacements and interrupt roots in the game's
 
 For a far CALL or JMP whose pointer changes at runtime, call `blocks16.writable_far(inst)` in the `replace` hook and supply any guest targets separately. For a stack-built interrupt stub, use `blocks16.stack_interrupt(inst, vector_offset)` with the vector byte's offset from BP. Both helpers keep the original instruction length. Return `None` to let pcrecomp discover and lift the revised instruction.
 
-Use `analyze.mz_pushed_far_pointers(raw, image, callees)` for callbacks passed by pushing the relocated segment and offset immediately before a far call. Supply the loaded CS:IP pairs of known callees. For guarded switches, `ax_switch_count` recognizes doubling with SHL or ADD. Mask the table displacement with `0xffff` before adding the segment's image offset.
+Use `analyze.mz_pushed_far_pointers(raw, image, callees)` for callbacks passed by pushing the relocated segment and offset immediately before a far call. Supply the loaded CS:IP pairs of known callees.
 
-Inside the replacement hook, call `blocks16.writable_disp16(inst)` when a direct memory operand's trailing offset changes at runtime. For a whole instruction that changes, return `step16.opcode_variants(inst.address, encodings, invalid="missing")`. Include all possible one- or two-byte sequences, including the original bytes. They must have equal lengths and no control transfers. The host reports any unexpected encoding at its guest address. See the [KOUKAI2 glyph renderer](../games/koukai2/generate.py).
+For a guarded word jump through `CS:[BX+disp]`, `ax_switch_count` recognizes doubling with SHL or ADD. It also recognizes a TEST mask and right shift that yield an even byte offset when both guards lead to the same default. Use the returned entry count with `near_table`. Mask the table displacement with `0xffff` before adding the segment's image offset.
+
+Inside the replacement hook, call `blocks16.writable_disp16(inst)` when a direct memory operand's trailing offset changes at runtime. For a whole instruction that changes, return `step16.opcode_variants(inst.address, encodings, invalid="missing")`. Supply every allowed encoding, including the original bytes and any segment prefixes. They must be one to four bytes long, have equal lengths and contain no control transfers. The host reports any unexpected encoding at its guest address. See the [KOUKAI2 glyph renderer](../games/koukai2/generate.py).
 
 Pass the relocated images and the analysis function to [`generate_images`](../common/translate.py). It wraps the C statements from `step16.lift_blocks` in the host's paged dispatcher and writes the module table.
 
@@ -37,6 +39,8 @@ Pass the relocated images and the analysis function to [`generate_images`](../co
 Put native code in `games/<id>/src/` and CMake targets in `games/<id>/CMakeLists.txt`. Reference generated files through `GENERATED`. Link the shared `recomp16` and `opl3` targets as needed. Reuse game object files in diagnostic targets when comparing compiled behaviour. Keep game-specific DOS services, timing and graphics assumptions local.
 
 For the [shared SDL host](../common/host.c), call `add_dos_port(Target 0 1 ...)` with the generated module numbers. The helper creates `<id>_core` and the executable. Provide `src/game.h` for dimensions, titles and constants, and `src/port.h` for image selection, startup, DOS EXEC/exit, interrupt extensions and file policy. The host includes the latter once, with access to its CPU and DOS state. See [SWDA hooks](../games/swda/src/port.h) and [Angel II hooks](../games/angel2/src/port.h).
+
+For EMS, include [dos_ems.h](../common/dos_ems.h) in the port and route INT 67h to `dos_ems(c)`. Define `EMS_FRAME` (segment), `EMS_PAGES` (16 KiB pages) and `EMS_HANDLES` (including handle zero) before inclusion if the program needs a specific layout. The adapter writes the physical page list through the guest memory helpers. The pcrecomp runtime manages allocation and mapping.
 
 Resolve original resources relative to the executable. Restrict game writes to the expected save and configuration files. Include the generated notices and document how to view them.
 

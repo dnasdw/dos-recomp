@@ -13,7 +13,7 @@ Keep the original resources, including `GRBUF.COM` and `HITOBUF.COM`, beside the
 
 [The generator](../generate.py) checks SHA-256 for `SPIC.EXE`, `FQ4OPN.EXE` and `MAIN.EXE`. It uses the executable selected by the batch file. `MAIN.ORI` is a different revision. The original prompt and input handling remain in the translated code.
 
-Each program loads at segment 0200h. The host supplies SPIC's command tails and preserves video memory between the title and its Chinese overlay. The translated drivers program the timer and both OPL3 banks. The host implements the font reader's XMS transfers and MAIN's two eight-page EMS allocations. MAIN installs an INT 15h keyboard intercept and a mouse callback. The game uses planar VGA at 640 × 480.
+Each program loads at segment 0200h. The host supplies SPIC's command tails and preserves video memory between the title and its Chinese overlay. The translated drivers program the timer and both OPL3 banks. The host implements the font reader's XMS transfers. The [EMS adapter](../../../common/dos_ems.h) uses pcrecomp to map MAIN's two eight-page allocations through the frame at D000h. MAIN installs an INT 15h keyboard intercept and a mouse callback. The game uses planar VGA at 640 × 480.
 
 The two font readers request read/write access for read-only assets. The generator changes those open modes in the translation only. It also translates the Borland stack-built interrupt stub and the XMS entry calls through host services. The original files stay untouched.
 

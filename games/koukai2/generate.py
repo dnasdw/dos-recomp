@@ -65,12 +65,9 @@ def analyze(module, base, data, raw):
             return
         at = (cs - base) * 16 + inst.address
         start = (cs - base) * 16 + (op.disp & 0xFFFF)
-        # Graphics and decompression tables precede their jumps. END
-        # dispatches on even values from 0 through 14 without SHL.
+        # Graphics and decompression tables precede their jumps.
         if start < at:
             count = {42: 5, 46: 5, 73: 6, 86: 6}.get(at - start)
-        elif module == 4 and at == 0x26E:
-            count = 8
         else:
             count = ax_switch_count(data, base, inst)
         if not count:
