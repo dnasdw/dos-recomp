@@ -2,6 +2,7 @@
 
 from analyze import load_com, load_mz, mz_far_pointers
 from blocks16 import ax_switch_count, discover, near_table, stack_interrupt
+from step16 import opcode_variants
 
 from common.dos import checked_file
 from common.translate import generate_images
@@ -90,11 +91,7 @@ def analyze(module, base, data, raw):
         ip = inst.address
         if first and cs == base and ip in range(first, first + 60, 15):
             assert data[ip : ip + 2] == b"\x0a\xc6"
-            return 2, (
-                f"if (mem_read16(cpu,cpu->cs,{ip})!=0xd020) cpu->al |= cpu->dh;"
-                "else cpu->al &= cpu->dl;"
-                f"flags_logic8(cpu,cpu->al); cpu->ip={ip + 2};"
-            )
+            return opcode_variants(ip, (inst.raw, b"\x08\xf0", b"\x20\xd0"), invalid="missing")
         # int86 and int86x build INT n / RETF on the stack. Lift the call
         # as a direct host interrupt with the original vector argument.
         if cs == base and inst.address in sites.get(module, ()):

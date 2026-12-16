@@ -26,6 +26,10 @@ Keep table locations, instruction replacements and interrupt roots in the game's
 
 For a far CALL or JMP whose pointer changes at runtime, call `blocks16.writable_far(inst)` in the `replace` hook and supply any guest targets separately. For a stack-built interrupt stub, use `blocks16.stack_interrupt(inst, vector_offset)` with the vector byte's offset from BP. Both helpers keep the original instruction length. Return `None` to let pcrecomp discover and lift the revised instruction.
 
+Use `analyze.mz_pushed_far_pointers(raw, image, callees)` for callbacks passed by pushing the relocated segment and offset immediately before a far call. Supply the loaded CS:IP pairs of known callees. For guarded switches, `ax_switch_count` recognizes doubling with SHL or ADD. Mask the table displacement with `0xffff` before adding the segment's image offset.
+
+Inside the replacement hook, call `blocks16.writable_disp16(inst)` when a direct memory operand's trailing offset changes at runtime. For a whole instruction that changes, return `step16.opcode_variants(inst.address, encodings, invalid="missing")`. Include all possible one- or two-byte sequences, including the original bytes. They must have equal lengths and no control transfers. The host reports any unexpected encoding at its guest address. See the [KOUKAI2 glyph renderer](../games/koukai2/generate.py).
+
 Pass the relocated images and the analysis function to [`generate_images`](../common/translate.py). It wraps the C statements from `step16.lift_blocks` in the host's paged dispatcher and writes the module table.
 
 ## 3. Integrate the host
