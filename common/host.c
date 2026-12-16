@@ -24,6 +24,9 @@ static bool writable[64];
 static int mx = SCREEN_WIDTH / 2 * MOUSE_SCALE, my = SCREEN_HEIGHT / 2 * MOUSE_SCALE;
 static int buttons, mouse_mask, mouse_cs, mouse_ip, events;
 static int mouse_dx, mouse_dy;
+static struct {
+    uint16_t count, x, y;
+} mouse_changes[2][2];
 #ifdef DOS_MOUSE_CURSOR
 static bool mouse_visible;
 static int mouse_left, mouse_top, mouse_right = SCREEN_WIDTH - 1, mouse_bottom = SCREEN_HEIGHT - 1;
@@ -62,12 +65,22 @@ void missing(CPU *c) {
 void recomp_div0(const char *op) { fail("Module %d: %s at %04x:%04x", module, op, cpu.cs, cpu.ip); }
 
 static void load(int id);
+#ifdef DOS_CDROM
+#include "cdrom.h"
+#endif
 #include "port.h"
+#ifdef DOS_IRQ0_EOI
+static bool timer_active;
+#endif
 
 static void step(CPU *c) {
     if (trace)
         history[cursor++ & 31] = (unsigned)c->cs << 16 | c->ip;
     if (c->cs == 0xf000) {
+#ifdef DOS_IRQ0_EOI
+        if (c->ip == 8)
+            timer_active = false;
+#endif
         // A resident timer can chain to BIOS IRQ0, which invokes INT 1Ch.
         if (c->ip == 8 && mem_read16(c, 0, 4 * 0x1c + 2) != 0xf000) {
             // IRQ0 saves DS and AX around INT 1Ch. Some handlers rely on
@@ -115,6 +128,13 @@ static void callback(int irq) {
         // A resident driver can precede the current DOS child.
         if (cs < images[0].base || cs >= 0xa000)
             return;
+#ifdef DOS_IRQ0_EOI
+        if (irq == 8) {
+            if (timer_active)
+                return;
+            timer_active = true;
+        }
+#endif
         push16(&cpu, cpu.flags);
         cpu.flags &= ~FLAG_IF;
         push16(&cpu, cpu.cs);
@@ -201,6 +221,10 @@ static void dos(CPU *c) {
     char *path = (char *)memory + addr;
     SDL_IOStream *f = c->bx < 64 ? handles[c->bx] : NULL;
     c->flags &= ~FLAG_CF;
+#ifdef DOS_CDROM
+    if (cd_dos(c))
+        return;
+#endif
     switch (c->ah) {
     case 0x09:
         break; // DOS text emitted before graphics mode
@@ -249,6 +273,32 @@ static void dos(CPU *c) {
         char name[64];
         SDL_strlcpy(name, path, sizeof name);
         path = name;
+#ifdef DOS_EMS_DEVICE
+        if (c->ax == 0x3d00 && !SDL_strcasecmp(path, "EMMXXXX0")) {
+            handles[h] = SDL_IOFromConstMem("", 1);
+            if (!handles[h])
+                return dos_error(c, 4);
+            writable[h] = false;
+            c->ax = h;
+            break;
+        }
+#endif
+#ifdef DOS_CDROM
+        unsigned drive = cd_path(&path);
+        if (drive == 3) {
+            if (c->ah != 0x3d || (c->al & 3) || strstr(path, ".."))
+                return dos_error(c, 5);
+            handles[h] = cd_open(path);
+            LOG("cd %s %s\n", path, handles[h] ? "" : "failed");
+            if (!handles[h])
+                return dos_error(c, 2);
+            writable[h] = false;
+            c->ax = h;
+            break;
+        }
+        if (drive != 2)
+            return dos_error(c, 15);
+#endif
         if (strstr(path, "..") || !allow_path(path) || !*path)
             return dos_error(c, 5);
         const char *mode = c->ah == 0x3c ? "wb+" : (c->al & 3) ? "rb+" : "rb";
@@ -276,6 +326,11 @@ static void dos(CPU *c) {
         break;
     case 0x3f:
     case 0x40:
+        if (c->ah == 0x40 && (c->bx == 1 || c->bx == 2) && addr + c->cx <= MEM_SIZE) {
+            LOG("console %.*s\n", c->cx, path);
+            c->ax = c->cx;
+            break;
+        }
         if (!f || addr + c->cx > MEM_SIZE)
             return dos_error(c, 6);
         if (c->ah == 0x40 && !writable[c->bx])
@@ -327,6 +382,23 @@ static void dos(CPU *c) {
             return dos_error(c, 8);
         }
 #ifdef DOS_REUSE_MEMORY
+        // Resizing an allocation must preserve its neighbours. Only a new
+        // process shrinking its initial PSP block starts a fresh arena.
+        if (c->es != psp) {
+            for (unsigned i = 0; i < block_count; ++i) {
+                if (blocks[i].start != c->es)
+                    continue;
+                unsigned limit = i + 1 == block_count ? 0xa000 : blocks[i + 1].start - 1;
+                if (c->es + c->bx > limit) {
+                    c->bx = limit - c->es;
+                    return dos_error(c, 8);
+                }
+                blocks[i].end = c->es + c->bx;
+                mem_write16(c, c->es - 1, 3, c->bx);
+                return;
+            }
+            return dos_error(c, 9);
+        }
         block_count = 0;
 #endif
         heap = c->es + c->bx + 1;
@@ -374,6 +446,7 @@ void interrupt(CPU *c, unsigned n) {
             c->bx = 2;
             mouse_mask = 0;
             mouse_dx = mouse_dy = 0;
+            memset(mouse_changes, 0, sizeof mouse_changes);
 #ifdef DOS_MOUSE_CURSOR
             mouse_visible = false;
             mouse_left = mouse_top = 0;
@@ -402,6 +475,16 @@ void interrupt(CPU *c, unsigned n) {
             mx = c->cx;
             my = c->dx;
             break;
+        case 5:
+        case 6: {
+            unsigned edge = c->ax - 5, button = c->bx & 1;
+            c->ax = buttons;
+            c->bx = mouse_changes[edge][button].count;
+            c->cx = mouse_changes[edge][button].x;
+            c->dx = mouse_changes[edge][button].y;
+            mouse_changes[edge][button].count = 0;
+            break;
+        }
         case 12:
             mouse_mask = c->cx;
             mouse_cs = c->es;
@@ -411,6 +494,10 @@ void interrupt(CPU *c, unsigned n) {
         }
         break;
     default:
+#ifdef DOS_CDROM
+        if (n == 0x2f && cd_multiplex(c))
+            break;
+#endif
         if (!game_interrupt(c, n))
             fail("Unimplemented INT %02x (%04x) at %04x:%04x", n, c->ax, c->cs, c->ip);
     }
@@ -539,6 +626,10 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
     SDL_IOStream *archive = game_file(GAME_ARCHIVE, "rb");
     if (!archive)
         fail("Cannot open %s. Check the original %s files.", GAME_ARCHIVE, GAME_ID);
+#ifdef DOS_CDROM
+    if (!cd_mount(archive))
+        fail("Cannot read ISO 9660 volume in %s", GAME_ARCHIVE);
+#endif
     SDL_CloseIO(archive);
     audio_open();
     cpu_init(&cpu);
@@ -548,7 +639,11 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
         mem_write16(&cpu, 0, 4 * n + 2, 0xf000);
     }
     memcpy(memory + 0xffa6e, font8x8_cp437, 128 * 8);
+#ifdef FIRST_IMAGE
+    load(FIRST_IMAGE);
+#else
     load(0);
+#endif
     if (headless) {
         replay();
         return SDL_APP_SUCCESS;
@@ -562,6 +657,9 @@ void SDL_AppQuit(void *state, SDL_AppResult result) {
     for (int i = 5; i < 64; ++i)
         if (handles[i])
             SDL_CloseIO(handles[i]);
+#ifdef DOS_CDROM
+    SDL_free(cd_image);
+#endif
     if (trace)
         fclose(trace);
     if (renderer)

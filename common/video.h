@@ -112,6 +112,12 @@ static void video_bios(CPU *c) {
 
 void port_out8(CPU *c, uint16_t port, uint8_t v) {
     switch (port) {
+#ifdef DOS_IRQ0_EOI
+    case 0x20:
+        if (v == 0x20)
+            timer_active = false;
+        break;
+#endif
     case 0x3c4:
         si = v;
         break;
@@ -202,6 +208,9 @@ static void render_screen(void) {
             rgb[i] = (rgb[i] << 8) | ((v[j] & 63) * 255 / 63);
     }
     uint16_t at = (crtc[12] << 8) | crtc[13];
+#ifdef VGA_TOP_MARGIN
+    at += VGA_TOP_MARGIN * (SCREEN_WIDTH / 8);
+#endif
     if (indexed) {
         for (int y = 0; y < SCREEN_HEIGHT; y++)
             for (int x = 0; x < SCREEN_WIDTH; x++) {

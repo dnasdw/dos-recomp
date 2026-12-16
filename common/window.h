@@ -13,6 +13,14 @@ static void mouse_input(int x, int y, int state) {
     mouse_dy += y * MOUSE_SCALE - my;
     mx = x * MOUSE_SCALE;
     my = y * MOUSE_SCALE;
+    for (int i = 0; i < 2; ++i) {
+        if ((buttons ^ state) & (1 << i)) {
+            unsigned edge = !(state & (1 << i));
+            mouse_changes[edge][i].count++;
+            mouse_changes[edge][i].x = mx;
+            mouse_changes[edge][i].y = my;
+        }
+    }
     if ((buttons ^ state) & 1)
         events |= (state & 1) ? 2 : 4;
     if ((buttons ^ state) & 2)
