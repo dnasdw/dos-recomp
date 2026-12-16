@@ -24,6 +24,8 @@ Use [DOS helpers](../common/dos.py) to validate inputs. The [pcrecomp fork](http
 
 Keep table locations, instruction replacements and interrupt roots in the game's analysis function. Use `analyze.mz_far_pointers` for known regions of relocated callbacks and `blocks16.near_table` for near pointers. The [KOUKAI2 generator](../games/koukai2/generate.py) uses `blocks16.ax_switch_count` for guarded jump tables and passes `noreturn_calls` to stop discovery at known runtime exit calls.
 
+For a far CALL or JMP whose pointer changes at runtime, call `blocks16.writable_far(inst)` in the `replace` hook and supply any guest targets separately. For a stack-built interrupt stub, use `blocks16.stack_interrupt(inst, vector_offset)` with the vector byte's offset from BP. Both helpers keep the original instruction length. Return `None` to let pcrecomp discover and lift the revised instruction.
+
 Pass the relocated images and the analysis function to [`generate_images`](../common/translate.py). It wraps the C statements from `step16.lift_blocks` in the host's paged dispatcher and writes the module table.
 
 ## 3. Integrate the host

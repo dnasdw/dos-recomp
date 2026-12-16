@@ -1,7 +1,7 @@
 """Translate the KOUKAI2 launcher, resident AdLib driver and DOS children."""
 
 from analyze import load_com, load_mz, mz_far_pointers
-from blocks16 import ax_switch_count, discover, near_table
+from blocks16 import ax_switch_count, discover, near_table, stack_interrupt
 
 from common.dos import checked_file
 from common.translate import generate_images
@@ -98,10 +98,7 @@ def analyze(module, base, data, raw):
         # int86 and int86x build INT n / RETF on the stack. Lift the call
         # as a direct host interrupt with the original vector argument.
         if cs == base and inst.address in sites.get(module, ()):
-            return inst.length, (
-                f"cpu->ip={inst.address + inst.length};"
-                "interrupt(cpu,mem_read8(cpu,cpu->ss,cpu->bp+6));"
-            )
+            stack_interrupt(inst, 6)
 
     return discover(
         module, base, data, roots, indirect=indirect, replace=replace, noreturn_calls=noreturn
