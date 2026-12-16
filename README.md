@@ -8,6 +8,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | --- | --- | --- |
 | [Empire of the Angel II (天使帝国 II)](games/angel2/README.md) | `angel2` | [Changelog](games/angel2/CHANGELOG.md) |
 | [Xuan-Yuan Sword Gaiden: Dance of the Maple Leaves (轩辕剑外传：枫之舞)](games/swda/README.md) | `swda` | [Changelog](games/swda/CHANGELOG.md) |
+| [Uncharted Waters II: New Horizons (大航海时代 II)](games/koukai2/README.md) | `koukai2` | [Changelog](games/koukai2/CHANGELOG.md) |
 
 ## Build
 

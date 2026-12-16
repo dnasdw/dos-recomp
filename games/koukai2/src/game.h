@@ -1,0 +1,9 @@
+#define GAME_TITLE "大航海時代 II"
+#define GAME_ID "KOUKAI2"
+#define GAME_ARCHIVE "GRAPH.DAT"
+#define IMAGE_COUNT 5
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 480
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1200
+#define BIOS_KEYBOARD 1

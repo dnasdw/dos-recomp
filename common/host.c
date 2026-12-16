@@ -62,6 +62,12 @@ static void step(CPU *c) {
     if (trace)
         history[cursor++ & 31] = (unsigned)c->cs << 16 | c->ip;
     if (c->cs == 0xf000) {
+        // A resident timer can chain to BIOS IRQ0, which invokes INT 1Ch.
+        if (c->ip == 8 && mem_read16(c, 0, 4 * 0x1c + 2) != 0xf000) {
+            c->cs = mem_read16(c, 0, 4 * 0x1c + 2);
+            c->ip = mem_read16(c, 0, 4 * 0x1c);
+            return;
+        }
         c->ip = pop16(c);
         c->cs = pop16(c);
         c->flags = pop16(c);
@@ -82,7 +88,8 @@ static void callback(int irq) {
     CPU save = cpu;
     if (irq) {
         uint16_t cs = mem_read16(&cpu, 0, irq * 4 + 2);
-        if (cs < images[module].base || cs >= 0xa000)
+        // A resident driver can precede the current DOS child.
+        if (cs < images[0].base || cs >= 0xa000)
             return;
         push16(&cpu, cpu.flags);
         cpu.flags &= ~FLAG_IF;
@@ -330,7 +337,11 @@ static void tick(unsigned us) {
     }
     if ((cpu.flags & FLAG_IF) && first != last) {
         keycode = keys[first++ & 255];
+#ifdef BIOS_KEYBOARD
+        bios_key(keycode);
+#else
         callback(9);
+#endif
     }
     if ((cpu.flags & FLAG_IF) && (events & mouse_mask))
         callback(0);
@@ -340,6 +351,11 @@ static void run_ms(void) {
     // Bound guest work between IRQ polls, including the driver's busy waits.
     for (int j = 0; j < BLOCKS_PER_MS && !quit; j++)
         step(&cpu);
+#ifdef BIOS_KEYBOARD
+    // Avoid phase-locking the polling interval to a short CLI/STI loop.
+    for (int j = 0; j < 32 && !quit && !(cpu.flags & FLAG_IF); j++)
+        step(&cpu);
+#endif
     tick(1000);
 }
 #include "window.h"

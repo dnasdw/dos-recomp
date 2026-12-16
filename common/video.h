@@ -49,8 +49,16 @@ int recomp_mem_write8(CPU *c, uint32_t addr, uint8_t val) {
 }
 
 static void video_bios(CPU *c) {
+    static uint8_t mode = 3;
+    if (c->ah == 0x0f) {
+        c->al = mode;
+        c->ah = mode == 0x13 ? 40 : 80;
+        c->bh = 0;
+        return;
+    }
     if (c->ah == 0) {
-        if (c->al != 0x10 && c->al != 0x13)
+        mode = c->al;
+        if (c->al != 0x10 && c->al != 0x12 && c->al != 0x13)
             return;
         indexed = c->al == 0x13;
         seq[4] = indexed ? 0x0e : 0x06;
@@ -71,6 +79,9 @@ static void video_bios(CPU *c) {
     }
     uint8_t *buf = c->mem + seg_off(c->es, c->dx);
     switch (c->ax) {
+    case 0x1000:
+        attr[c->bl & 15] = c->bh;
+        break;
     case 0x1002:
         memcpy(attr, buf, 16);
         break;
@@ -145,6 +156,10 @@ uint8_t port_in8(CPU *c, uint16_t port) {
     switch (port) {
     case 0x3da:
         return (++vsync & 16) ? 9 : 0;
+    case 0x3c4:
+        return si;
+    case 0x3ce:
+        return gi;
     case 0x3c5:
         return seq[si];
     case 0x3cf:

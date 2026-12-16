@@ -93,6 +93,10 @@ SDL_AppResult SDL_AppEvent(void *state, SDL_Event *e) {
             if (e->key.down && !e->key.repeat)
                 SDL_SetWindowFullscreen(window,
                                         !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
+#ifdef BIOS_KEYBOARD
+        } else if (code && e->key.down && e->key.repeat) {
+            queue_key(code);
+#endif
         } else if (code && pressed[code] != e->key.down) {
             pressed[code] = e->key.down;
             queue_key(code + (e->key.down ? 0 : 128));
