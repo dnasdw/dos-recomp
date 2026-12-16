@@ -1,0 +1,210 @@
+"""Build every fixture from a new game, then follow the real save and EXEC paths."""
+
+import hashlib
+import re
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from struct import pack, pack_into
+
+from common.dos import checked_file, word
+
+from . import reference, rules, smoke, story
+from .fixtures import FILES, RESOURCES, expect, fields, fixture, play, save_keys, script
+from .frames import FRAMES
+
+
+def make_seed(exe, game, out):
+    run = smoke.prepare(game, out, "seed")
+    checked_file(run, "MAPA.EXE", RESOURCES)
+    # Replace the long opening event with the map-transfer and redraw commands.
+    # All four save components are produced by the game's own save menu.
+    script(run, "CHNA2.EXE", 0x278, [37, 8, 6])
+    smoke.play(exe, run, smoke.new_game() + save_keys(first=True), {**FRAMES["seed"], 40000: None})
+    for stem, size in FILES.items():
+        expect((run / f"SAVE/{stem}1").stat().st_size, size, stem)
+    data = (run / "SAVE/SAVE.ZA1").read_bytes()
+    expect(fields(data, 0x12, 0x11B, 0x518, 0x610), (0x200C, 50, 8, 0), "pier seed")
+    return data
+
+
+def map_record(data):
+    entry = 512 + word(data, 512 + 8)
+    record = 512 + word(data, entry + 26)
+    expect(fields(data, record, record + 2, record + 6 + 18), (0x200C, 0, 0x34), "pier map")
+    return record
+
+
+def leave(exe, game, out, confirm):
+    run = fixture(game, out, "exit" if confirm else "cancel")
+    keys = [(27500, 28, 240), (29000, 72, 200), (30500, 28)]
+    keys.extend((32000 + i * 450, 80) for i in range(7))
+    keys.extend([(35500, 28), (37000, 75 if confirm else 77), (38500, 28)])
+    log = play(exe, run, keys, until=40000)
+    # MEO also restores IRQ 9 during boot. Only inspect the response to this prompt.
+    after = log.partition("frame 36400 module 2 ")[2]
+    restored = re.findall(r"^vector (.*)$", after, re.MULTILINE)
+    vectors = ["08=f000:0008", "09=f000:0009", "61=f000:0061"]
+    expect(restored, vectors if confirm else [], run.name)
+    final = "module 0 0200:00f2" if confirm else "module 2 "
+    expect(f"frame 40000 {final}" in after, True, "launcher exit")
+    return "Restored three vectors and exited through SWDA" if confirm else "Exit cancelled in RPG"
+
+
+def round_trip(exe, game, out):
+    run = fixture(game, out, "reload")
+    log = play(
+        exe,
+        run,
+        save_keys()
+        + [
+            (43000, 28, 240),
+            (44000, 72),
+            (45000, 28),
+            (46000, 80),
+            (46500, 80),
+            (47000, 28),
+            (48500, 75),
+            (49000, 28),
+            (49500, 75),
+            (50000, 28),
+        ],
+    )
+    for stem in FILES:
+        name = f"SAVE/{stem}5"
+        saved = (run / name).read_bytes()
+        original = (run / f"SAVE/{stem}1").read_bytes()
+        if f"rb {name} " not in log.partition(f"wb+ {name} ")[2]:
+            raise RuntimeError(f"Save or reload failed for {name}")
+        # RPG:4DD9 adds the DOS hundredths counter to the random index.
+        if stem == "SAVE.ZA":
+            saved = saved[:0x590] + saved[0x592:]
+            original = original[:0x590] + original[0x592:]
+        if saved != original:
+            raise RuntimeError(f"Unexpected changes in {name}")
+    return "All four slot components preserved across save and reload except the RNG word"
+
+
+def price(exe, game, out, amount):
+    run = fixture(game, out, f"price-{amount}")
+    path = run / "SAVE/SAVE.ZA1"
+    data = bytearray(path.read_bytes())
+    pack_into("<H", data, 0x11B, amount)
+    pack_into("<H", data, 0x610, 2)  # Resume the first actor's event.
+    path.write_bytes(data)
+    # Command 15 debits on success and replaces the active event stream.
+    # Flags 15 and 16 straddle a word. Only the paid branch transfers maps.
+    script(run, "CHNA1.EXE", 0x34, [15, 50, 0x36, 9, 15, 1], [9, 16, 1, 37, 0x16, 6])
+    log = play(exe, run, save_keys(), until=41000)
+    expect(log.count("rb CHNA1.EXE "), 1 if amount == 49 else 2, run.name)
+    saved = (run / "SAVE/SAVE.ZA5").read_bytes()
+    expected = (0x200C, 49, 1, 0, 0) if amount == 49 else (0x2012, 0, 0, 0x8000, 0)
+    expect(fields(saved, 0x12, 0x11B, 0x596, 0x598, 0x610), expected, run.name)
+    return f"{amount} silver: balance {expected[1]}, map {expected[0]:04x}"
+
+
+def encounter(exe, game, out, enabled):
+    run = fixture(game, out, "encounter" if enabled else "safe")
+    path = run / "SAVE/MAPZ.ZA1"
+    data = bytearray(path.read_bytes())
+    pack_into("<H", data, map_record(data) + 2, int(enabled))
+    path.write_bytes(data)
+    keys = [(31500 + 2100 * n, 80 if n % 2 else 72, 1890) for n in range(8)]
+    if enabled:
+        keys.extend((t, 28) for t in range(55000, 73001, 750))
+    play(exe, run, keys, battle=enabled)
+    result = run / "SAVE/SAVE.ZAQ"
+    expect(result.exists(), enabled, run.name)
+    if not enabled:
+        return "Encounter switch off: same walk, no battle"
+    expect(fields(result.read_bytes(), 0x11B, 0x156, 0x1E9, 0x610), (60, 55, 82, 0), run.name)
+    return "Encounter switch on: victory, 60 silver, second party member at 82 HP"
+
+
+def resume(exe, game, out):
+    run = fixture(game, out, "resume")
+    path = run / "SAVE/SAVE.ZA1"
+    data = bytearray(path.read_bytes())
+    pack_into("<H", data, 0x610, 2)
+    path.write_bytes(data)
+    path = run / "SAVE/MAPZ.ZA1"
+    data = bytearray(path.read_bytes())
+    pack_into("<H", data, map_record(data) + 6 + 24 + 18, 0x36)
+    path.write_bytes(data)
+    # Command 48 abandons the RPG stack. The next EXEC must dispatch actor
+    # two, clear the pending event and persist its flag and destination.
+    script(run, "CHNA1.EXE", 0x34, [48, 4, 0], [9, 16, 1, 37, 0x16, 6])
+    keys = [(t, 28) for t in range(30500, 44800, 750)]
+    log = play(exe, run, keys + save_keys(24000), battle=True)
+    expect(log.partition("return 3 434f")[2].count("rb CHNA1.EXE "), 1, run.name)
+    result = (run / "SAVE/SAVE.ZAQ").read_bytes()
+    saved = (run / "SAVE/SAVE.ZA5").read_bytes()
+    expect(fields(result, 0x12, 0x11B, 0x14A, 0x598, 0x610), (0x200C, 60, 64, 0, 4), "FIG")
+    expect(fields(saved, 0x12, 0x11B, 0x14A, 0x598, 0x610), (0x2012, 60, 64, 0x8000, 0), "RPG")
+    return "Scripted battle: actor two resumed once, flag 16 set, 64 HP retained"
+
+
+def report(out, results):
+    page = [
+        """<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>SWDA verification</title><style>
+        body{font:16px/1.5 system-ui;max-width:1080px;margin:auto;padding:20px}
+        section{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+        img{display:block;max-width:100%}nav{display:flex;gap:12px;flex-wrap:wrap}
+        </style><h1>SWDA verification</h1>
+        <a href="rules.csv">DOS comparisons</a> · <a href="passed.txt">Results</a>"""
+    ]
+    scenes = {"opening": smoke.FRAMES, **FRAMES}
+    page.append("<nav>" + "".join(f'<a href="#{name}">{name}</a>' for name in scenes) + "</nav>")
+    page.extend(f"<p>{result}</p>" for result in results[1:])
+    for name, frames in scenes.items():
+        page.append(
+            f'<h2 id="{name}">{name}</h2><a href="{name}/trace.txt">Trace</a> · '
+            f'<a href="{name}/replay.txt">Replay</a>'
+        )
+        if (out / f"prepare-{name}").is_dir():
+            page.append(
+                f' · <a href="prepare-{name}/trace.txt">Checkpoint trace</a>'
+                f' · <a href="{name}/SAVE/">Test saves</a>'
+            )
+        page.append("<section>")
+        for t in frames:
+            stem = f"{name}/frame{t}"
+            pixels = (out / f"{stem}.raw").read_bytes()
+            header = pack("<2sIII", b"BM", 54 + len(pixels), 0, 54)
+            header += pack("<IiiHH", 40, 320, -200, 1, 32) + bytes(24)
+            (out / f"{stem}.bmp").write_bytes(header + pixels)
+            page.append(f'<div><img src="{stem}.bmp" alt="{name}">{t} ms</div>')
+        page.append("</section>")
+    (out / "index.html").write_text("\n".join(page) + "</html>", encoding="utf-8")
+    (out / "passed.txt").write_text("\n".join(results) + "\n", encoding="utf-8")
+
+
+def check(exe, game, work):
+    out = Path(tempfile.mkdtemp(prefix="verify-", dir=work))
+    print(f"Evidence: {out}", flush=True)
+    opening = smoke.check(exe, game, out, name="opening")
+    if (opening / "frame55.raw").read_bytes() != reference.first_frame(game):
+        raise RuntimeError("Native MEO board differs from DOS")
+    seed = make_seed(exe, game, out)
+    driver = exe.with_name("swda_rules" + exe.suffix)
+    results = [hashlib.sha256(exe.read_bytes()).hexdigest(), "DOS and native MEO boards match"]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        jobs = [
+            pool.submit(story.ending, exe, game, out),
+            pool.submit(rules.check, driver, game, out, seed),
+            pool.submit(round_trip, exe, game, out),
+            pool.submit(resume, exe, game, out),
+        ]
+        jobs.extend(
+            pool.submit(case, exe, game, out) for case in (story.passage, story.inn, story.chamber)
+        )
+        jobs.extend(pool.submit(leave, exe, game, out, flag) for flag in (False, True))
+        jobs.extend(pool.submit(price, exe, game, out, n) for n in (49, 50))
+        jobs.extend(pool.submit(encounter, exe, game, out, flag) for flag in (False, True))
+        results.extend(job.result() for job in jobs)
+    results.append(f"{len(smoke.FRAMES) + sum(map(len, FRAMES.values()))} verified frames")
+    report(out, results)
+    print(*results, sep="\n")
+    print(f"Verified in {out}")

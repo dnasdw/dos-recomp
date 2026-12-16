@@ -20,9 +20,13 @@ Create `games/<id>/generate.py`. The shared CLI discovers it automatically and i
 
 Reconstruct the loader's memory layout, relocation records, register state and overlay switches. Use Unicorn during generation when necessary to reproduce the original unpacker. Start static discovery at verified entry points, interrupt vectors and indirect call tables. Track writable code operands. Fail with the module and guest address for unresolved control flow.
 
+The [common generator](../common/translate.py) provides `discover` and `generate_images`. Give it relocated images and a per-game analysis function. Keep dispatch tables, instruction replacements and interrupt roots in that function. Use [DOS helpers](../common/dos.py) to validate inputs and relocate MZ files. See [SWDA](../games/swda/generate.py) for a multi-EXE loader.
+
 ## 3. Integrate the host
 
 Put native code in `games/<id>/src/` and CMake targets in `games/<id>/CMakeLists.txt`. Reference generated files through `GENERATED`. Link the shared `recomp16` and `opl3` targets as needed. Reuse game object files in diagnostic targets when comparing compiled behaviour. Keep game-specific DOS services, timing and graphics assumptions local.
+
+For the [shared SDL host](../common/host.c), call `add_dos_port(Target 0 1 ...)` with the generated module numbers. The helper creates `<id>_core` and the executable. Provide `src/game.h` for dimensions, titles and constants, and `src/port.h` for image selection, startup, DOS EXEC/exit, interrupt extensions and file policy. The host includes the latter once, with access to its CPU and DOS state. See [SWDA hooks](../games/swda/src/port.h) and [Angel II hooks](../games/angel2/src/port.h).
 
 Resolve original resources relative to the executable. Restrict game writes to the expected save and configuration files. Include the generated notices and document how to view them.
 
