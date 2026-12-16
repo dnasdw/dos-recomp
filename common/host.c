@@ -22,6 +22,7 @@ static SDL_IOStream *handles[64];
 static bool writable[64];
 static int mx = SCREEN_WIDTH / 2 * MOUSE_SCALE, my = SCREEN_HEIGHT / 2 * MOUSE_SCALE;
 static int buttons, mouse_mask, mouse_cs, mouse_ip, events;
+static int mouse_dx, mouse_dy;
 static unsigned char keys[256], keycode;
 static unsigned first, last;
 static int pit_low = -1, period = 65536;
@@ -105,6 +106,9 @@ static void callback(int irq) {
         cpu.bx = buttons;
         cpu.cx = mx;
         cpu.dx = my;
+        cpu.si = mouse_dx;
+        cpu.di = mouse_dy;
+        mouse_dx = mouse_dy = 0;
         events = 0;
     }
     push16(&cpu, 0xffff);
@@ -290,6 +294,7 @@ void interrupt(CPU *c, unsigned n) {
             c->ax = 0xffff;
             c->bx = 2;
             mouse_mask = 0;
+            mouse_dx = mouse_dy = 0;
             break;
         case 3:
             c->cx = mx;

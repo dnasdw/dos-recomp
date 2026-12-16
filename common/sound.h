@@ -75,6 +75,9 @@ static void dsp_command(unsigned v) {
 }
 
 static void sound_write(unsigned p, uint8_t v) {
+    // Sound Blaster exposes both OPL3 banks at the configured card base.
+    if (p >= 0x220 && p <= 0x283 && (p & 31) < 4)
+        p = 0x388 + (p & 3);
     switch (p) {
     case 2:
         dsp.addr = dsp.flip ? (dsp.addr & 255) + (v << 8) : v;
@@ -87,9 +90,11 @@ static void sound_write(unsigned p, uint8_t v) {
         dsp.page = (v & 15) << 16;
         break;
     case 0x388:
-        opl_index = v;
+    case 0x38a:
+        opl_index = v | ((p & 2) << 7);
         break;
     case 0x389:
+    case 0x38b:
         if (opl_index == 4)
             opl_status = (v & 1) ? 0xc0 : 0;
         opl3_write(opl_index, v);

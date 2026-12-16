@@ -69,9 +69,17 @@ static void video_bios(CPU *c) {
         gc[8] = 255;
         gc[7] = seq[2] = 15;
         crtc[12] = crtc[13] = 0;
+        for (int i = 0; i < 16; i++)
+            attr[i] = i;
+#ifdef VGA_EGA_PALETTE
+        // Mode 12h uses EGA brown and bright DAC entries until INT 10h/1000h.
+        if (mode == 0x12) {
+            attr[6] = 20;
+            for (int i = 8; i < 16; i++)
+                attr[i] = 48 + i;
+        }
+#endif
         for (int i = 0; i < 64; i++) {
-            if (i < 16)
-                attr[i] = i;
             for (int j = 0; j < 3; j++)
                 dac[i][j] = ((i >> (2 - j)) & 1) * 42 + ((i >> (5 - j)) & 1) * 21;
         }

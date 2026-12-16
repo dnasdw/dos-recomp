@@ -5,6 +5,8 @@ static void queue_key(int code) {
 static void mouse_input(int x, int y, int state) {
     if (mx != x * MOUSE_SCALE || my != y * MOUSE_SCALE)
         events |= 1;
+    mouse_dx += x * MOUSE_SCALE - mx;
+    mouse_dy += y * MOUSE_SCALE - my;
     mx = x * MOUSE_SCALE;
     my = y * MOUSE_SCALE;
     if ((buttons ^ state) & 1)
