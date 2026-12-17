@@ -1,5 +1,6 @@
 """Compare DOS and native RNG results, then create and reload a fresh voyage."""
 
+import hashlib
 import struct
 import subprocess
 
@@ -13,6 +14,7 @@ from unicorn.x86_const import (
     UC_X86_REG_SS,
 )
 
+from common import replay
 from common.dos import checked_file
 
 from ..generate import HASHES
@@ -100,3 +102,30 @@ def check(exe, game, work):
     assert path.read_bytes() == saved
     print("Verified captain selection, Lisbon, save, restart, movement and harbour dialogue")
     scenes.check(exe, game, work, saved)
+    if replay.coverage_dir is not None:
+        endings(exe, game, work)
+
+
+def endings(exe, game, work):
+    # Pass each captain to the resident launcher, then let END check
+    # the encoded record, play the credits and return to DOS.
+    # At 141 seconds all six endings have distinct frames.
+    frames = (
+        "acadcfa4c669c27dcdd8795dec315583cfdde98ea246a3d43d8e2525b99583a1",
+        "ff414c050469e9c65f232bda1e6b770b45ab109e3cdb2b2ac4e822bff425abbc",
+        "21abd50c0c6596c69c8c036c8f73fa0dad25eaa11d2336b624ea6ab5e4591d8c",
+        "8007b31cbbad58f258617dd3a347ea17dc2995f5b4c198e293ea0590ca7b769f",
+        "c52cd03e6f996970bb29ce33f5d335bdb36da7f269e5fecdec72d80d2f04083d",
+        "2910dae5e9f22df8377fd3a5268b5bf170caa978bfb3fe9a1347ebfb4f0a9b4c",
+    )
+    for captain, expected in enumerate(frames):
+        run = smoke.prepare(game, work)
+        events = f"0 e 0 0 {captain + 1}\n6000 k 0 0 28\n6080 k 0 0 156\n"
+        for t in range(15000, 540000, 1500):
+            if t in (21000, 51000, 141000):
+                events += f"{t} f 0 0 {t}\n"
+            events += f"{t} k 0 0 28\n{t + 80} k 0 0 156\n"
+        trace = replay.replay(exe, run, events, timeout=180)
+        assert "frame 141000 module 4 " in trace and "failed" not in trace
+        assert "exit 0 4c00" in trace.partition("exit 4 4c00")[2]
+        assert hashlib.sha256((run / "frame141000.raw").read_bytes()).hexdigest() == expected

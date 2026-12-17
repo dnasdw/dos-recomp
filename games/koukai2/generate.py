@@ -7,6 +7,16 @@ from step16 import opcode_variants
 from common.dos import checked_file
 from common.translate import generate_images
 
+# EXEC returns with carry clear and 4Dh returns the child's AL with AH clear.
+# File errors go directly to the caller, never to the INT 24h handler.
+DEAD_BLOCKS = {
+    f"0 0200:{ip}"
+    for ip in (
+        "0231 0238 023F 0244 025F 0260 0266 026A 026D 0272 "
+        "0278 029F 02AA 02AB 02C4 02C9 02CD 02D1 02DA 038A"
+    ).split()
+}
+
 TARGET = "Koukai2Native"
 VERIFY_TARGETS = ("koukai2_rules",)
 HASHES = {

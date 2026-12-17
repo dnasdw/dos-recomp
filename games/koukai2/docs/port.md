@@ -45,4 +45,17 @@ The numbers after each port are zero-based chapter and step indices in the capta
 
 The [scene suite](../tests/scenes.py) compares 74 frames against [reviewed native hashes](../tests/scenes.sha256). It also plays the B2 dialogue on a separate copy, saves through the menu, checks that 7.1 became 7.2 in the file and reloads that save. The playable packs stay unchanged. Scenario subdirectories contain the input events, trace and 640 × 480 BGRX frames.
 
-Separate Windows checks included an unattended opening and a copy of a pre-existing Lisbon save. DOSBox-X comparisons covered the town and status panels, Lisbon and Aden dialogue, overnight sailing, the battle menu and the movement grid. The BIOS font, animation phase and fleet positions can produce pixel differences. A diagnostic run supplied a synthetic launcher state to END and reached its return to DOS. Full campaigns, other endings, long voyages and complete battles remain unverified.
+Separate Windows checks included an unattended opening and a copy of a pre-existing Lisbon save. DOSBox-X comparisons covered the town and status panels, Lisbon and Aden dialogue, overnight sailing, the battle menu and the movement grid. The BIOS font, animation phase and fleet positions can produce pixel differences. Full campaigns, natural progression into the endings, long voyages and complete battles remain unverified.
+
+## Ending coverage
+
+With `--verify --coverage`, the launcher takes the successful MAIN exit
+path for all six captains. The fixture supplies the name field and three
+result words in the resident INT 65h data. END reads the record. Each run
+checks a distinct frame at 141 seconds and the return through the launcher
+to DOS.
+
+The 48 Windows x64 replays reached 10,450 of 26,667 blocks (39.19%), up
+from 8,541. END contributed 1,720 blocks. The [coverage report](../../../docs/build.md#guest-block-coverage)
+excludes 20 launcher blocks for EXEC failures and DOS critical errors
+that this host cannot deliver.
