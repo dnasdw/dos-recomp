@@ -4,6 +4,9 @@ static unsigned gi, si, ci, dac_index, dac_read;
 static uint8_t attr[16], dac[256][3];
 static uint32_t pixels[SCREEN_HEIGHT][SCREEN_WIDTH];
 static bool indexed;
+#ifdef DOS_VBE_102
+static bool vbe_102;
+#endif
 
 int recomp_mem_read8(CPU *c, uint32_t addr, uint8_t *out) {
     if ((addr >> 16) != 10 || (indexed && (seq[4] & 8)))
@@ -50,6 +53,32 @@ int recomp_mem_write8(CPU *c, uint32_t addr, uint8_t val) {
 
 static void video_bios(CPU *c) {
     static uint8_t mode = 3;
+#ifdef DOS_VBE_102
+    // Planar 800x600x4 fits entirely in the four VGA planes.
+    if (c->ah == 0x4f) {
+        uint16_t at = c->di;
+        if (c->al == 0) {
+            mem_write32(c, c->es, at, 0x41534556); // VESA
+            mem_write16(c, c->es, at + 4, 0x100);
+            mem_write16(c, c->es, at + 14, at + 0x20);
+            mem_write16(c, c->es, at + 16, c->es);
+            mem_write16(c, c->es, at + 0x20, 0x102);
+            mem_write16(c, c->es, at + 0x22, 0xffff);
+        } else if (c->al == 1 && c->cx == 0x102) {
+            mem_write16(c, c->es, at, 0x1b);
+            mem_write16(c, c->es, at + 16, 100);
+        } else if (c->al == 2 && c->bx == 0x102) {
+            c->ax = 0x12;
+            video_bios(c);
+            vbe_102 = true;
+        } else {
+            c->ax = 0x014f;
+            return;
+        }
+        c->ax = 0x004f;
+        return;
+    }
+#endif
     if (c->ah == 0x0f) {
         c->al = mode;
         c->ah = mode == 0x13 ? 40 : 80;
@@ -57,6 +86,9 @@ static void video_bios(CPU *c) {
         return;
     }
     if (c->ah == 0) {
+#ifdef DOS_VBE_102
+        vbe_102 = false;
+#endif
         mode = c->al;
         if (c->al != 0x0e && c->al != 0x10 && c->al != 0x12 && c->al != 0x13)
             return;
@@ -221,8 +253,17 @@ static void render_screen(void) {
             }
         return;
     }
-    for (int y = 0; y < SCREEN_HEIGHT; y++)
-        for (int x = 0; x < SCREEN_WIDTH; x += 8, at++) {
+    int left = 0, top = 0;
+#ifdef DOS_VBE_102
+    if (!vbe_102) {
+        // Centre the shell's 640x480 mode 12h within the VBE window.
+        left = (SCREEN_WIDTH - 640) / 2;
+        top = (SCREEN_HEIGHT - 480) / 2;
+        memset(pixels, 0, sizeof pixels);
+    }
+#endif
+    for (int y = top; y < SCREEN_HEIGHT - top; y++)
+        for (int x = left; x < SCREEN_WIDTH - left; x += 8, at++) {
             for (int k = 0; k < 8; k++) {
                 int color = 0;
                 for (int p = 0; p < 4; p++)

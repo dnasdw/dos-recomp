@@ -78,6 +78,10 @@ static void step(CPU *c) {
     if (trace)
         history[cursor++ & 31] = (unsigned)c->cs << 16 | c->ip;
     if (c->cs == 0xf000) {
+#ifdef DOS_MOUSE_CHAIN
+        if (c->ip == 0x33)
+            interrupt(c, 0x33);
+#endif
 #ifdef DOS_IRQ0_EOI
         if (c->ip == 8)
             timer_active = false;
@@ -441,6 +445,19 @@ void interrupt(CPU *c, unsigned n) {
         video_bios(c);
         break;
     case 0x33:
+#ifdef DOS_MOUSE_CHAIN
+        // The resident handler forwards calls to the original driver via
+        // PUSHF / CALL FAR or a tail jump to the saved BIOS vector.
+        if (c->cs != 0xf000 && mem_read16(c, 0, 0xce) != 0xf000) {
+            push16(c, c->flags);
+            c->flags &= ~FLAG_IF;
+            push16(c, c->cs);
+            push16(c, c->ip);
+            c->cs = mem_read16(c, 0, 0xce);
+            c->ip = mem_read16(c, 0, 0xcc);
+            break;
+        }
+#endif
         switch (c->ax) {
         case 0:
             c->ax = 0xffff;

@@ -1,4 +1,4 @@
-// The KOEI shell and FMDRV stay below the arena shared by OPEN, MAIN and END.
+// The KOEI shell and resident drivers stay below the arena shared by OPEN, MAIN and END.
 static CPU launcher;
 static uint16_t result, parent_heap;
 
@@ -7,6 +7,10 @@ static int code_module(const CPU *c) {
         return 0;
     if (c->cs == images[1].base)
         return 1;
+#ifdef KOEI_GRAPHICS_DRIVER
+    if (c->cs == images[2].base)
+        return 2;
+#endif
     return module;
 }
 
@@ -35,8 +39,13 @@ static void koei_start(int id, uint16_t ip) {
 }
 
 static void execute(CPU *c, const char *path) {
-    static const char *children[] = {"FMDRV.COM", "OPEN.EXE", "MAIN.EXE", "END.EXE"};
-    for (int i = 0; !module && i < 4; i++) {
+    static const char *children[] = {
+        "FMDRV.COM",
+#ifdef KOEI_GRAPHICS_DRIVER
+        KOEI_GRAPHICS_DRIVER,
+#endif
+        "OPEN.EXE", "MAIN.EXE", "END.EXE"};
+    for (int i = 0; !module && i < SDL_arraysize(children); i++) {
         if (!SDL_strcasecmp(path, children[i])) {
             launcher = *c;
             parent_heap = heap;
