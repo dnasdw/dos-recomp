@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+coverage_dir = None
+
 
 def directory(work: Path, prefix="smoke-"):
     run = Path(tempfile.mkdtemp(prefix=prefix, dir=work))
@@ -32,5 +34,11 @@ def stage_binary(exe: Path, dest: Path, *, verify=False) -> Path:
 def replay(exe: Path, run: Path, events: str, *, timeout=90):
     binary = stage_binary(exe, run)
     (run / "replay.txt").write_text(events, encoding="ascii")
+    # Several suites reuse a directory to test a save followed by a cold restart.
+    if coverage_dir is not None:
+        (run / "blocks.bin").unlink(missing_ok=True)
     subprocess.run([binary, "--replay"], check=True, cwd=run.parent, timeout=timeout)
+    if coverage_dir is not None:
+        with tempfile.NamedTemporaryFile(dir=coverage_dir, suffix=".bin", delete=False) as out:
+            out.write((run / "blocks.bin").read_bytes())
     return (run / "trace.txt").read_text(errors="replace")

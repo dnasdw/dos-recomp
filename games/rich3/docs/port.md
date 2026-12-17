@@ -24,3 +24,16 @@ The generator passes the unpacker's relocation sites to pcrecomp to find DGROUP 
 - Further replays open the Taiwan and mainland boards with two local players, check DMA playback under computer control and verify clean exit from the title.
 
 These tests cover selected paths. Full matches, every card and event, all combinations of players, audio fidelity and platforms beyond Windows x64 remain unverified.
+
+### Extended replay coverage
+
+With `--verify --coverage`, the suite also loads eight road positions and
+runs three 12-minute computer-controlled matches. The reference assets have
+`DATE.BLK` SHA-256 `71e82558769cd1004fca8b0c77de45c190be71d524d2da2582d3411603df1b3c`.
+The tests check the precise missing PVS probes and the resulting board frames.
+A second resource set with the same executable produces different events.
+
+On Windows x64 the 20 replays reached 8,057 of 14,508 blocks (55.53%), up
+from 5,435. The count excludes 15 x87-only entries in MSEM87 because the BIOS
+reports no coprocessor. The [coverage report](../../../docs/build.md#guest-block-coverage)
+lists individual addresses for this build.

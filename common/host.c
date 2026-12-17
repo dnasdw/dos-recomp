@@ -17,6 +17,9 @@
 static CPU cpu;
 static uint8_t memory[MEM_SIZE];
 static int module, quit, headless;
+#ifdef DOS_COVERAGE
+static int replay_entry;
+#endif
 static uint16_t psp, heap;
 static SDL_Window *window;
 static FILE *trace;
@@ -591,6 +594,12 @@ static void replay(void) {
             run_ms();
             ms++;
         }
+#ifdef DOS_COVERAGE
+        if (op == 'e' && when == 0 && ms == 0) {
+            replay_entry = arg;
+            continue;
+        }
+#endif
         if (op == 'k')
             queue_key(arg);
         else if (op == 'm')
@@ -608,6 +617,11 @@ static void replay(void) {
         }
     }
     fclose(in);
+#ifdef DOS_COVERAGE
+    FILE *hits = fopen("blocks.bin", "wb");
+    if (!hits || fwrite(dos_hits, 1, dos_hit_count, hits) != dos_hit_count || fclose(hits))
+        fail("Cannot write replay coverage");
+#endif
     LOG("OPL %u PCM %u peak %u\n", opl_count, pcm_count, peak);
     if (dos_midi_count())
         LOG("MIDI %u\n", dos_midi_count());

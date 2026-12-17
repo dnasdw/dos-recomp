@@ -23,6 +23,12 @@ VERIFY_TARGETS = ("rich3_rules",)
 HASHES = {
     "RICH3.DAT": "be14be5baba6123922952e5f1b649491cd544fc1a3a03b38a25bb881e41d189e"
 }
+# INT 11h reports no x87. These MSEM87 hardware-only blocks end in
+# the fail-fast replacement below. Keep the trap in the executable.
+DEAD_BLOCKS = {
+    f"0 3013:{ip}"
+    for ip in "00EE 00FB 010B 0184 018D 05FF 0617 0637 063C 064E 0651 067C 0681 0693 0698".split()
+}
 BASE = 0x500
 ENTRY = (0x2E15, 0x42C)
 BASIC = (BASE, 0x14A6, 0x1736, 0x1A2B, 0x1AC5, 0x29BA)

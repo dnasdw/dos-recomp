@@ -11,7 +11,7 @@ from ..generate import package_assets
 START = [(600, 135, 292), (1450, 70, 113), (1750, 450, 355)]
 
 
-def play(exe, run, clicks, frames, until, *, keys=()):
+def play(exe, run, clicks, frames, until, *, keys=(), missing=()):
     events = [(t, "f", 0, 0, t) for t in frames]
     events.extend((t, "k", 0, 0, scan) for t, scan in keys)
     for t, x, y in clicks:
@@ -24,7 +24,9 @@ def play(exe, run, clicks, frames, until, *, keys=()):
         run,
         "".join(f"{t} {op} {x} {y} {arg}\n" for t, op, x, y, arg in sorted(events)),
     )
-    assert "failed" not in trace and "exit 4cff" not in trace, trace
+    failures = tuple(line for line in trace.splitlines() if "failed" in line)
+    assert failures == missing, failures
+    assert "exit 4cff" not in trace, trace
     assert re.search(r"OPL [1-9]\d* PCM \d+ peak [1-9]", trace), trace
     for t, digest in frames.items():
         assert f"frame {t} module 0 " in trace, trace

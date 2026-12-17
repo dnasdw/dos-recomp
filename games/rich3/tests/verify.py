@@ -12,6 +12,7 @@ from unicorn.x86_const import (
     UC_X86_REG_SS,
 )
 
+from common import replay
 from common.dos import checked_file
 
 from ..generate import BASE, HASHES, unpack
@@ -57,6 +58,11 @@ def compare_prices(exe, game):
 
 
 def check(exe, game, work):
+    # The same RICH3.DAT ships with different board resources. Identify the
+    # replay revision before relying on pixel hashes and timed clicks.
+    checked_file(game, "DATE.BLK", {
+        "DATE.BLK": "71e82558769cd1004fca8b0c77de45c190be71d524d2da2582d3411603df1b3c",
+    })
     compare_prices(exe, game)
     run = smoke.check(exe, game, work)
     trace = smoke.play(
@@ -104,6 +110,9 @@ def check(exe, game, work):
             8500,
         )
 
+    if replay.coverage_dir is not None:
+        roads(exe, run)
+
     # Choose two local human players on the other maps.
     for x, time, digest in (
         (306, 5500, "b3dcaa982a5f4708a36dd35c5e41a4d73892ded207676bbfa6142d834a948737"),
@@ -130,3 +139,43 @@ def check(exe, game, work):
     print(
         "Verified purchase threshold, next day, reload, multiplayer boards, computer control, PCM and exit"
     )
+
+
+def roads(exe, run):
+    # Change only the first player's road position. Replay the same roll
+    # manually or turn on computer control and let all players act for 12 min.
+    opening = bytearray((run / "1.SAV").read_bytes())
+    load = [(600, 375, 295), (1400, 291, 251)]
+    for auto, position, digest in (
+        (False, 0, "aca6ff59f452fa3914fc36d0e8b06da947c9720617e0f0616d2bc410665f2e8a"),
+        (False, 8, "233fa5dd04f95affe09e97508017bb70c4b04180d754cab6a82bb2d2de70a1d4"),
+        (False, 14, "c02f9150b8c95a198d31d584e7fe470dd279e01b2bdde25684c76c85f4bc0b73"),
+        (False, 18, "aa20610aa13c3be2128ab0eb9542b4ef35508565593e20f76db4168c05830ddb"),
+        (False, 20, "24fd2e5af5c9c9409f742f3b5fceb73e732da80d899fd38b8e90f63620683c2f"),
+        (False, 24, "c4f6a83f6bb56ad8034efcdb05c7dc9613095d728e2c3756c1241b112e70b1b9"),
+        (False, 36, "a0aa4d68ca4ea80e0ac02c319b623f0794f153290fa2526eb0a0d09c7cd6e4be"),
+        (False, 78, "f980ddc1dccf1fb67bb9d654b948025413b1de086c329290d743c29a357bc8ab"),
+        (True, 0, "52c36a8d75ae0df7e0f081f1e748e4ef6fd5f19973c8a8f944253ca23fff7277"),
+        (True, 12, "76f69cdc44e3a2272db5934b5d20dd42f95e156bbfe65efcc38c335c841f07ed"),
+        (True, 30, "7a8dfcbc02b3c94f6b3be3f14bbba1a75ea6b6f21b25d53ecf40a17b26ef531f"),
+    ):
+        struct.pack_into("<H", opening, 0x2A, position)
+        path = run / "3.SAV"
+        path.write_bytes(opening)
+        if auto:
+            actions = [(3100, 600, 29), (4000, 506, 99)]
+            end = 720000
+        else:
+            actions = [(3000, 290, 30), (9900, 241, 253)]
+            end = 15500
+        # The reference installation lacks the optional PVS animations.
+        # Check the exact probes and the board after the fallback.
+        missing = ()
+        if auto:
+            missing = ("rb Msa.PVS failed", "rb Msb.PVS failed")
+            if position == 12:
+                missing = ("rb ACA.PVS failed",) * 2 + missing
+        trace = smoke.play(exe, run, load + actions, {end: digest}, end, missing=missing)
+        assert "rb+ 3.SAV" in trace and path.read_bytes() == opening
+        if auto:
+            assert trace.count("rb DATE.BLK") > 10 and "rb SAYWIN.MKF" in trace

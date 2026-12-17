@@ -44,7 +44,12 @@ def arguments():
     parser.add_argument(
         "--install", action="store_true", help="Copy the executable and libraries to --game"
     )
+    parser.add_argument(
+        "--coverage", action="store_true", help="Measure DOS block coverage during verification"
+    )
     args = parser.parse_args()
+    if args.coverage and (not args.verify or args.install):
+        parser.error("--coverage requires --verify and cannot be installed")
     if args.generate_only and (args.test or args.verify or args.install):
         parser.error("--generate-only cannot be combined with tests or installation")
     args.game = args.game.resolve()
@@ -176,6 +181,7 @@ def compile_game(args, port, work):
             "-G",
             "Ninja",
             f"-DDOS_GAME={args.port}",
+            f"-DDOS_COVERAGE={'ON' if args.coverage else 'OFF'}",
             f"-DCMAKE_BUILD_TYPE={config}",
         ],
         cwd=work,
@@ -219,7 +225,16 @@ def main():
     if args.test or args.verify:
         suite = "verify" if args.verify else "smoke"
         tests = importlib.import_module(f"{package}.tests.{suite}")
+        if args.coverage:
+            from common import replay
+
+            replay.coverage_dir = replay.directory(work, "coverage-")
+            shutil.copyfile(work / "generated/blocks.txt", replay.coverage_dir / "blocks.txt")
         tests.check(exe, args.game, work)
+        if args.coverage:
+            from common.coverage import report
+
+            report(replay.coverage_dir, getattr(port, "DEAD_BLOCKS", ()))
     if args.install:
         from common.replay import stage_binary
 

@@ -81,3 +81,20 @@ CMake selects one game per build tree. The root project sets up common pcrecomp 
 ## Local files
 
 Generated sources live in `.work/<id>/generated/`. Replay directories are unique per run. Keep the reports you need before clearing `.work/`. Removing that directory also removes the local dependencies. The next clean build needs network access to restore dependencies.
+
+## Guest block coverage
+
+Add `--coverage` to `--verify` for an instrumented desktop build. For example,
+`uv run --locked build.py rich3 --game "$game" --verify --coverage`.
+The run prints a new `.work/<id>/coverage-*/` directory. Its `uncovered.md`
+lists counts and missing addresses by module. Each successful replay contributes
+a bitmap, even when another replay later uses the same save directory. Only the
+replay process counts. DOS reference runs and standalone rule probes do not.
+
+Each entry in `blocks.txt` identifies one generated switch case by module and
+hexadecimal CS:IP. The generator follows the port's roots and control flow,
+including registered callbacks and indirect targets. Unvisited entries stay in
+the denominator unless the port documents them in `DEAD_BLOCKS`. Unknown or
+executed exclusions fail the report. This conservative approach leaves any
+unproven dead paths among the gaps. A coverage build cannot be installed by
+`build.py`. Run a regular build to disable the counters.

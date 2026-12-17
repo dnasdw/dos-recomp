@@ -16,11 +16,15 @@ def generate_images(out, images, analyze):
     """Emit one translation unit per image and a sparse module table."""
     table = ['#include "host.h"']
     entries = []
+    addresses = []
     for module, base, data, ss, sp in images:
         code, heads = analyze(module, base, data)
         chunks = defaultdict(list)
         for cs, ip, body in blocks(module, code, heads):
-            chunks[cs, ip >> 11].extend([f"case {ip}: {{", body, "return; }"])
+            chunks[cs, ip >> 11].extend(
+                [f"case {ip}: {{ DOS_HIT({len(addresses)});", body, "return; }"]
+            )
+            addresses.append(f"{module} {cs:04X}:{ip:04X}\n")
         print(f"{module}: {len(code)} instructions, {len(heads)} blocks")
         lines = ['#include "host.h"']
         dispatch = [f"void step{module}(CPU *cpu) {{ switch ((cpu->cs<<5)|(cpu->ip>>11)) {{"]
@@ -41,6 +45,13 @@ def generate_images(out, images, analyze):
         entries.append(
             f"[{module}]={{{base},{ss},{sp},sizeof(data{module}),data{module},step{module}}},"
         )
+    (out / "blocks.txt").write_text("".join(addresses), encoding="ascii", newline="\n")
+    table.extend([
+        "#ifdef DOS_COVERAGE",
+        f"uint8_t dos_hits[{len(addresses)}];",
+        "const unsigned dos_hit_count = sizeof dos_hits;",
+        "#endif",
+    ])
     (out / "images.c").write_text(
         "\n".join(table + ["const Image images[]={", *entries, "};"]), newline="\n"
     )

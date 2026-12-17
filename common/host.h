@@ -2,6 +2,14 @@
 #define RECOMP_MEM_HOOK
 #include "cpu.h"
 
+#ifdef DOS_COVERAGE
+extern uint8_t dos_hits[];
+extern const unsigned dos_hit_count;
+#define DOS_HIT(i) (dos_hits[i] = 1)
+#else
+#define DOS_HIT(i) ((void)0)
+#endif
+
 typedef struct {
     uint16_t base, ss, sp;
     unsigned size;
