@@ -3,6 +3,7 @@
 import re
 import struct
 
+from common import replay
 from common.dos import dos_file, word
 from common.replay import directory
 
@@ -188,3 +189,28 @@ def check(exe, game, work, image, source):
                 (run / name).rename(evidence / name)
         print(f"Verified all four {group} slots in {run}", flush=True)
     print(f"Verified 20 checkpoint replays, {melee} DOS melee rolls and {count} HP results")
+
+    if replay.coverage_dir is not None:
+        fields(exe, game, root, source, image, bank)
+
+
+def fields(exe, game, root, source, image, bank):
+    # Start with all four party members. The event and every damage roll
+    # are checked against MAIN, including fights between non-player units.
+    cases = {
+        5: ([5], 92), 11: ([11], 37), 21: ([21], 51), 22: ([22], 18),
+        51: ([51, 0x1B8, 0x1EE], 0), 55: ([55], 39), 61: ([61, 0x1B5], 18),
+        63: ([63, 0x2E8], 0), 69: ([69], 10), 80: ([80], 260),
+    }
+    keys = [(t, 28) for t in range(3700, 18200, 350)]
+    for area, (maps, count) in cases.items():
+        run = prepare(game, root, name=f"party-{area}")
+        slot = checkpoint(source, area, 48, 48, party=True)
+        path = run / "DKGD.0"
+        path.write_bytes(slot)
+        trace = play(exe, run, [(800, 211, 214), (2350, 12, 16)] + keys, {}, 19000)
+        assert path.read_bytes() == slot
+        assert [int(x, 16) for x in re.findall(r"^map (\w+)$", trace, re.M)] == maps
+        uc = reference.machine(image)
+        reference.check_event(uc, bank, slot, trace, conditional=False)
+        assert len(reference.check_damage(uc, trace)) == count, area

@@ -43,3 +43,12 @@ The two samples of four maps are fixed draws from separate pools of eight, using
 The [DOS reference](../tests/reference.py) runs MAIN's map lookup and the first conditional jump for each paired story and the castle event. For each landed melee attack it restores both units, equipment fields and random state, then recomputes damage starting at `0746:1d77`. It checks the resulting HP for both melee and special damage, including lethal hits. The reference starts after hit detection and uses the native damage amount for special attacks. Frame hashes are native regression checks.
 
 These saves change the location and selected state without playing the preceding chapters. They are suitable for testing a specific scene. Full campaign continuity, every combat and item interaction, other sound settings and other releases remain unverified.
+
+## Extended coverage
+
+With the identified campaign, `--verify --coverage` starts a four-member
+party on ten more maps. It follows transitions to 01B5h, 01EEh and 02E8h,
+checks the initial event against DOS and verifies 525 damage results.
+The 38 Windows x64 replays reached 6,762 of 11,857 blocks (57.03%), up
+from 6,391. See [replay coverage](../../../docs/build.md#guest-block-coverage)
+for the address list.
