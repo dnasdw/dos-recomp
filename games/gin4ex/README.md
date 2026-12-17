@@ -14,12 +14,12 @@ $game = Read-Host "Original GIN4EX directory"
 uv run --locked build.py gin4ex --game "$game" --package-assets --verify
 ```
 
-Copy `.work/gin4ex/win-amd64/release/bin/Gin4exNative.exe` and the contents of `.work/gin4ex/generated/assets/` into the same writable folder. Launch the executable there and select FM. Keep this folder separate from build output to preserve your saves. See [build options](../../docs/build.md).
+Copy `.work/gin4ex/win-amd64/release/bin/Gin4exNative.exe`, its two [audio DLLs](../../docs/build.md#audio-and-midi) and the contents of `.work/gin4ex/generated/assets/` into the same writable folder. Launch the executable there and select FM. Keep this folder separate from build output to preserve your saves. See [build options](../../docs/build.md).
 
 ## CREDIT
 
 - Original game by Bothtec, based on Yoshiki Tanaka's novels.
-- pcrecomp translates the DOS code. SDL3 provides input, graphics and audio. ymfm synthesizes FM music. The regression tests use Unicorn for DOS comparisons.
+- pcrecomp translates the DOS code. SDL3 provides input, graphics and audio. Nuked-OPL3 synthesizes FM music. The regression tests use Unicorn for DOS comparisons.
 
 ## LICENSE
 

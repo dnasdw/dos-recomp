@@ -50,7 +50,7 @@ Pass the relocated images and the analysis function to [`generate_images`](../co
 
 ## 3. Integrate the host
 
-Put native code in `games/<id>/src/` and CMake targets in `games/<id>/CMakeLists.txt`. Reference generated files through `GENERATED`. Link the shared `recomp16` and `opl3` targets as needed. Reuse game object files in diagnostic targets when comparing compiled behaviour. Keep game-specific DOS services, timing and graphics assumptions local.
+Put native code in `games/<id>/src/` and CMake targets in `games/<id>/CMakeLists.txt`. Reference generated files through `GENERATED`. The common host links `recomp16` and `dos_audio`. Reuse game object files in diagnostic targets when comparing compiled behaviour. Keep game-specific DOS services, timing and graphics assumptions local.
 
 For the [shared SDL host](../common/host.c), call `add_dos_port(Target 0 1 ...)` with the generated module numbers. The helper creates `<id>_core` and the executable. Provide `src/game.h` for dimensions, titles and constants, and `src/port.h` for image selection, startup, DOS EXEC/exit, interrupt extensions and file policy. The host includes the latter once, with access to its CPU and DOS state. See [SWDA hooks](../games/swda/src/port.h) and [Angel II hooks](../games/angel2/src/port.h).
 
@@ -68,6 +68,6 @@ During generation, validate the disc hash with `checked_file` and pass the resul
 
 ## 4. Verify and document
 
-Start with [generation and a clean build](build.md). Exercise startup, input, audio, save and reload. Use deterministic replays with isolated game files. Construct paired saves around important thresholds and compare selected DOS routines with their compiled counterparts. Record any original quirks separately from translation errors. Inspect a new frame baseline before adopting its hash.
+Start with [generation and a clean build](build.md). Exercise startup, input, audio, save and reload. Use [replay](../common/replay.py) to stage the executable and its libraries alongside isolated game files. Construct paired saves around important thresholds and compare selected DOS routines with their compiled counterparts. Record any original quirks separately from translation errors. Inspect a new frame baseline before adopting its hash.
 
 Link the game README and changelog from the root README. Start the game's [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) file with an Unreleased section. Put controls, revision details and coverage in the game's `docs/` directory. Confirm that Git lists only intended source, build definitions and documentation.

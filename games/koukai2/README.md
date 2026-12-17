@@ -14,12 +14,12 @@ $game = Read-Host "KOUKAI2 game directory"
 uv run --locked build.py koukai2 --game "$game" --verify
 ```
 
-Windows builds produce `.work/koukai2/win-amd64/release/bin/Koukai2Native.exe`. Run it beside the original resources in a writable copy of the game directory. The [build options](../../docs/build.md) include an explicit installation step.
+Windows builds produce `.work/koukai2/win-amd64/release/bin/Koukai2Native.exe` and its two [audio DLLs](../../docs/build.md#audio-and-midi). Keep all three files beside the original resources in a writable copy of the game directory. The [build options](../../docs/build.md) include an explicit installation step.
 
 ## CREDIT
 
 - Original game by KOEI.
-- [pcrecomp](https://github.com/sp00nznet/pcrecomp) supplies the 16-bit decoder, lifter and CPU helpers. SDL3 handles desktop input and output. ymfm synthesizes AdLib audio. Unicorn runs the DOS reference routine in tests.
+- [pcrecomp](https://github.com/sp00nznet/pcrecomp) supplies the 16-bit decoder, lifter and CPU helpers. SDL3 handles desktop input and output. Nuked-OPL3 synthesizes AdLib audio. Unicorn runs the DOS reference routine in tests.
 
 ## LICENSE
 

@@ -4,7 +4,7 @@ import random
 import shutil
 from pathlib import Path
 
-from common.replay import directory
+from common.replay import directory, stage_binary
 
 from ..generate import package_assets
 from .smoke import ENTER, ESC, SAVE_SIZE, play
@@ -212,5 +212,5 @@ def check(exe, game, work, saved):
             print(f"Verified {group} slot {slot + 1} ({name})", flush=True)
         # Hand off untouched copies. Each destructive replay used a different directory.
         (pack / "SAVE.DAT").write_bytes(data)
-        shutil.copy(exe, pack)
+        stage_binary(exe, pack)
     print(f"Verified {sum(map(len, frames.values()))} scene frames with sample seed {SAMPLE}")

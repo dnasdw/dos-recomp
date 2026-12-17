@@ -14,12 +14,12 @@ $game = Read-Host "REKO3 game directory"
 uv run --locked build.py reko3 --game "$game" --verify
 ```
 
-Windows builds produce `.work/reko3/win-amd64/release/bin/Reko3Native.exe`. Run it in a writable copy of the game directory with the original `*.R3` files and `ZIKU.16P`. See [build options](../../docs/build.md) for testing and installation.
+Windows builds produce `.work/reko3/win-amd64/release/bin/Reko3Native.exe` and its two [audio DLLs](../../docs/build.md#audio-and-midi). Keep all three files in a writable copy of the game directory with the original `*.R3` files and `ZIKU.16P`. See [build options](../../docs/build.md) for testing and installation.
 
 ## CREDIT
 
 - Original game by KOEI.
-- [pcrecomp](https://github.com/sp00nznet/pcrecomp) supplies the decoder, lifter and CPU helpers. SDL3 provides desktop input and output. ymfm synthesizes FM audio. The reference tests use Unicorn.
+- [pcrecomp](https://github.com/sp00nznet/pcrecomp) supplies the decoder, lifter and CPU helpers. SDL3 provides desktop input and output. Nuked-OPL3 synthesizes FM audio. The reference tests use Unicorn.
 
 ## LICENSE
 

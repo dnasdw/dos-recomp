@@ -26,16 +26,18 @@ $game = Read-Host "Original DOS game directory"
 uv run --locked build.py angel2 --game "$game" --test
 ```
 
-uv selects Python 3.12 and installs Unicorn from `uv.lock`. CPM.cmake prepares pcrecomp, its bundled ymfm and SDL3. Generation and compilation take place under `.work/`. Add `--install` to copy the executable to the supplied directory after the requested tests pass.
+uv selects Python 3.12 and installs Unicorn from `uv.lock`. CPM.cmake prepares pcrecomp, SDL3, Nuked-OPL3 and FluidLite. Generation and compilation take place under `.work/`. Add `--install` to copy the executable and its runtime shared libraries to the supplied directory after the requested tests pass.
 
-Use [`--scale N`](docs/build.md#desktop-window-size) on the desktop game executable to choose the initial window size. See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
+Use [`--scale N`](docs/build.md#desktop-window-size) on the desktop game executable to choose the initial window size, and [`--soundfont PATH`](docs/build.md#audio-and-midi) for General MIDI SoundFont playback. See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
 
 ## CREDIT
 
 - [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) manages the native dependencies. [SDL3](https://libsdl.org/) provides the platform interfaces.
 - [pcrecomp](https://github.com/sp00nznet/pcrecomp) by sp00nz and contributors provides the x86 lifter and runtime components.
 - [Unicorn](https://www.unicorn-engine.org/) runs selected DOS routines during generation and testing.
-- [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles provides OPL sound synthesis.
+- [Nuked-OPL3](https://github.com/nukeykt/Nuked-OPL3) by Nuke.YKT (LGPL-2.1-or-later, dynamically linked) provides cycle-accurate Yamaha YMF262 (OPL3) synthesis on desktop and Android.
+- [FluidLite](https://github.com/divideconcept/FluidLite) by Robin Lobel and FluidSynth contributors (LGPL-2.1-or-later, dynamically linked) provides SF2/SF3 General MIDI synthesis on desktop and Android.
+- [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles (BSD-3-Clause) provides the static-platform OPL3 fallback for WebAssembly and iOS.
 
 ## LICENSE
 

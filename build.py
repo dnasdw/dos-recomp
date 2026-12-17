@@ -17,6 +17,8 @@ WORK = ROOT / ".work"
 PC = WORK / "deps" / "pcrecomp"
 HOST = f"{sys.platform}-{platform.machine().lower()}".replace("win32-", "win-")
 SDL = WORK / "deps" / "SDL-3.2.30"
+NUKED_OPL3 = WORK / "deps" / "Nuked-OPL3-267ec689"
+FLUIDLITE = WORK / "deps" / "FluidLite-4a01cf1c"
 REVISION = (ROOT / "cmake/pcrecomp.rev").read_text(encoding="ascii").strip()
 
 
@@ -40,7 +42,7 @@ def arguments():
     )
     tests.add_argument("--verify", action="store_true", help="Run the full regression suite")
     parser.add_argument(
-        "--install", action="store_true", help="Copy the built game executable to --game"
+        "--install", action="store_true", help="Copy the executable and libraries to --game"
     )
     args = parser.parse_args()
     if args.generate_only and (args.test or args.verify or args.install):
@@ -114,6 +116,8 @@ def generate(port, game, work):
                 ROOT / "LICENSE",
                 PC / "LICENSE",
                 PC / "third_party/ymfm/LICENSE",
+                NUKED_OPL3 / "LICENSE",
+                FLUIDLITE / "LICENSE",
                 SDL / "LICENSE.txt",
             )
         )
@@ -150,6 +154,7 @@ def compile_game(args, port, work):
     targets = [port.TARGET]
     if args.verify:
         targets.extend(port.VERIFY_TARGETS)
+        targets.append("dos_audio_test")
     subprocess.run(
         ["cmake", "--build", build_dir, "--parallel", "8", "--target", *targets],
         cwd=work,
@@ -173,15 +178,21 @@ def main():
         return
     exe = compile_game(args, port, work)
     print(exe, flush=True)
+    if args.verify:
+        subprocess.run(
+            [exe.with_name("dos_audio_test" + exe.suffix)],
+            cwd=FLUIDLITE / "example/sf_",
+            check=True,
+            timeout=15,
+        )
     if args.test or args.verify:
         suite = "verify" if args.verify else "smoke"
         tests = importlib.import_module(f"{package}.tests.{suite}")
         tests.check(exe, args.game, work)
     if args.install:
-        dest = args.game / exe.name
-        shutil.copy(exe, dest)
-        if dest.read_bytes() != exe.read_bytes():
-            raise RuntimeError("Installed binary differs from build")
+        from common.replay import stage_binary
+
+        dest = stage_binary(exe, args.game, verify=True)
         print(f"Installed {dest}")
 
 

@@ -42,3 +42,9 @@ local_package(pcrecomp pcrecomp GIT_REPOSITORY "${pc_url}"
 local_package(SDL3 SDL-3.2.30
     URL https://codeload.github.com/libsdl-org/SDL/tar.gz/refs/tags/release-3.2.30
     URL_HASH SHA256=8bfb8f70a72f216dff66cde64b9d7b863d5e8aa46be7f2fd400d7f1f9baafe76)
+local_package(NukedOPL3 Nuked-OPL3-267ec689
+    URL https://codeload.github.com/nukeykt/Nuked-OPL3/tar.gz/267ec689abd2792469698a85bec1ebb4d57254ce
+    URL_HASH SHA256=718015e55df5be039a6539c49dc2cbe60285009a4c165ed6cdbb220973f295f7)
+local_package(FluidLite FluidLite-4a01cf1c
+    URL https://codeload.github.com/divideconcept/FluidLite/tar.gz/4a01cf1c67419e71da971d209f2855bbf4f3bab8
+    URL_HASH SHA256=857961774ba3522dd3463def14597b69c60466d27f57ba90710488bc99c52f7f)

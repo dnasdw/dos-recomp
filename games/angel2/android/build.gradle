@@ -25,7 +25,7 @@ android {
             arguments '-DDOS_GAME=angel2', '-DANDROID_STL=c++_static'
             cFlags '-O2'
             cppFlags '-O2'
-            targets 'Angel2', 'SDL3-shared'
+            targets 'Angel2', 'SDL3-shared', 'nuked_opl3', 'fluidlite'
         }
     }
     externalNativeBuild.cmake {

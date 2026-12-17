@@ -1,7 +1,9 @@
-// The lifted RIX sequencer writes OPL registers. The VOC player programs
-// channel 1 of the DMA controller and chains blocks on Sound Blaster IRQs.
+// The lifted FM/RIX sequencers write OPL2/OPL3 registers; MIDI drivers write
+// MPU-401 or Sound Blaster DSP MIDI ports; the VOC player programs DMA channel 1
+// and chains blocks on Sound Blaster IRQs.
 static struct {
-    int command, byte, reply, test, time_constant;
+    int command, byte, test, time_constant;
+    unsigned reply, replies;
     unsigned addr, page, length, remaining, irq, silent, flip;
     double fraction;
 } dsp;
@@ -11,8 +13,12 @@ static SDL_AudioStream *wave;
 enum { BLOCK = 512, BUFFERS = 8 };
 static short samples[BLOCK * 2];
 
+static void dsp_reply(uint8_t value) {
+    dsp.reply = value;
+    dsp.replies = 1;
+}
+
 static void audio_open(void) {
-    rate = opl3_init();
     if (headless)
         return;
     SDL_AudioSpec fmt = {SDL_AUDIO_S16, 2, (int)rate};
@@ -23,8 +29,11 @@ static void audio_open(void) {
 }
 
 static void audio_close(void) {
-    if (wave)
+    dos_midi_close();
+    if (wave) {
         SDL_DestroyAudioStream(wave);
+        wave = NULL;
+    }
 }
 
 static void dsp_command(unsigned v) {
@@ -33,9 +42,14 @@ static void dsp_command(unsigned v) {
         case 0xd0:
             dsp.remaining = 0;
             break;
-        case 0xe8:
-            dsp.reply = dsp.test;
+        case 0xe1:
+            dsp.reply = 0x0504; // DSP version 4.05, major byte first.
+            dsp.replies = 2;
             break;
+        case 0xe8:
+            dsp_reply((uint8_t)dsp.test);
+            break;
+        case 0x38:
         case 0x40:
         case 0x14:
         case 0x80:
@@ -49,8 +63,11 @@ static void dsp_command(unsigned v) {
         return;
     }
     switch (dsp.command) {
+    case 0x38:
+        dos_midi_write_data((uint8_t)v);
+        break;
     case 0xe0:
-        dsp.reply = v ^ 255;
+        dsp_reply((uint8_t)(v ^ 255));
         break;
     case 0xe4:
         dsp.test = v;
@@ -74,10 +91,19 @@ static void dsp_command(unsigned v) {
     dsp.command = 0;
 }
 
+// The Sound Blaster aliases both OPL banks at base+0..3 and AdLib at base+8..9.
+static unsigned sound_port(unsigned p) {
+    if (p >= 0x220 && p <= 0x28f) {
+        if ((p & 31) < 4)
+            return 0x388 + (p & 3);
+        if ((p & 14) == 8)
+            return 0x388 + (p & 1);
+    }
+    return p;
+}
+
 static void sound_write(unsigned p, uint8_t v) {
-    // Sound Blaster exposes both OPL3 banks at the configured card base.
-    if (p >= 0x220 && p <= 0x283 && (p & 31) < 4)
-        p = 0x388 + (p & 3);
+    p = sound_port(p);
     switch (p) {
     case 2:
         dsp.addr = dsp.flip ? (dsp.addr & 255) + (v << 8) : v;
@@ -93,15 +119,28 @@ static void sound_write(unsigned p, uint8_t v) {
         dsp.page = (v & 15) << 16;
 #endif
         break;
+    case 0x330:
+        dos_midi_write_data(v);
+        break;
+    case 0x331:
+        dos_midi_write_cmd(v);
+        break;
     case 0x388:
     case 0x38a:
         opl_index = v | ((p & 2) << 7);
         break;
     case 0x389:
     case 0x38b:
-        if (opl_index == 4)
-            opl_status = (v & 1) ? 0xc0 : 0;
-        opl3_write(opl_index, v);
+        if (opl_index == 4) {
+            opl_status = 0;
+            if (!(v & 0x80)) {
+                if ((v & 1) && !(v & 0x40))
+                    opl_status |= 0xc0;
+                if ((v & 2) && !(v & 0x20))
+                    opl_status |= 0xa0;
+            }
+        }
+        dos_opl_write(opl_index, v);
         opl_count++;
         break;
     default:
@@ -109,16 +148,22 @@ static void sound_write(unsigned p, uint8_t v) {
             break;
         if ((p & 15) == 6) {
             dsp.command = 0;
-            dsp.reply = 0xaa;
+            dsp_reply(0xaa);
             dsp.remaining = dsp.irq = 0;
         }
         if ((p & 15) == 12)
             dsp_command(v);
     }
 }
+
 static int sound_read(unsigned p) {
+    p = sound_port(p);
     if (p == 0x388)
         return opl_status;
+    if (p == 0x330)
+        return dos_midi_read_data();
+    if (p == 0x331)
+        return dos_midi_read_status();
     if (p == 3) {
         unsigned n = (dsp.remaining - 1) >> (dsp.flip * 8);
         dsp.flip ^= 1;
@@ -126,9 +171,13 @@ static int sound_read(unsigned p) {
     }
     if (p >= 0x210 && p <= 0x28f) {
         if ((p & 15) == 14)
-            return 0x80;
-        if ((p & 15) == 10)
-            return dsp.reply;
+            return dsp.replies ? 0x80 : 0;
+        if ((p & 15) == 10 && dsp.replies) {
+            int value = dsp.reply & 255;
+            dsp.reply >>= 8;
+            --dsp.replies;
+            return value;
+        }
     }
     return 0;
 }
@@ -139,15 +188,17 @@ static void audio_advance(unsigned us) {
     while (clock >= 1000000) {
         clock -= 1000000;
         int l, r;
-        opl3_frame(&l, &r);
-        int mix = (l + r) / 4;
+        dos_opl_frame(&l, &r);
+        dos_midi_mix(&l, &r);
         if (dsp.remaining) {
             if (!dsp.silent) {
 #ifdef DOS_DMA_24BIT
-                mix += (dma_read(dsp.page + dsp.addr) - 128) * 92;
+                int pcm = (dma_read(dsp.page + dsp.addr) - 128) * 160;
 #else
-                mix += (memory[dsp.page + dsp.addr] - 128) * 92;
+                int pcm = (memory[dsp.page + dsp.addr] - 128) * 160;
 #endif
+                l += pcm;
+                r += pcm;
                 pcm_count++;
             }
             dsp.fraction += 1000000.0 / (rate * (256 - dsp.time_constant));
@@ -158,12 +209,15 @@ static void audio_advance(unsigned us) {
                     dsp.irq = 1;
             }
         }
-        mix = SDL_max(-32768, SDL_min(32767, mix));
-        if (abs(mix) > peak)
-            peak = abs(mix);
+        l = SDL_clamp(l, -32768, 32767);
+        r = SDL_clamp(r, -32768, 32767);
+        unsigned p = (unsigned)SDL_max(abs(l), abs(r));
+        if (p > peak)
+            peak = p;
         if (!wave)
             continue;
-        samples[frame * 2] = samples[frame * 2 + 1] = (short)mix;
+        samples[frame * 2] = (short)l;
+        samples[frame * 2 + 1] = (short)r;
         if (++frame == BLOCK) {
             if (SDL_GetAudioStreamQueued(wave) < (int)sizeof samples * BUFFERS)
                 SDL_PutAudioStreamData(wave, samples, sizeof samples);

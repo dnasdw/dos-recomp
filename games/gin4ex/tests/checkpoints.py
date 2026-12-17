@@ -9,7 +9,7 @@ import struct
 from pathlib import Path
 
 from common.dos import dos_file, word
-from common.replay import directory, replay
+from common.replay import directory, replay, stage_binary
 
 from ..generate import package_assets
 from . import smoke
@@ -167,7 +167,7 @@ def check(exe, game, work, saved):
     run = smoke.prepare(game, work)
     pack = directory(work, "checkpoints-")
     package_assets(game, pack)
-    shutil.copy(exe, pack)
+    stage_binary(exe, pack)
     sources = {n: capture(exe, run, n) for n in sorted({1, 3, 4, 6, *battles})}
     allied = capture(exe, run, 4, alliance=True)
     slots = {}

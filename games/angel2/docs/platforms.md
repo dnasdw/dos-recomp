@@ -14,7 +14,7 @@ game=/mnt/d/DOS/ANGEL2
 CC=clang CXX=clang++ uv run --locked build.py angel2 --game "$game" --verify
 ```
 
-The x86-64 output is `.work/angel2/linux-x86_64/release/bin/Angel2`. Copy it alongside the original SWF files in a writable play directory. The program looks up DOS filenames without regard to case. Avoid duplicate names that differ only by case. When using WSL, start the program inside Ubuntu.
+The x86-64 output is `.work/angel2/linux-x86_64/release/bin/Angel2`. Copy it and the [audio libraries](../../../docs/build.md#audio-and-midi) alongside the original SWF files in a writable play directory. The program looks up DOS filenames without regard to case. Avoid duplicate names that differ only by case. When using WSL, start the program inside Ubuntu.
 
 ## Prepare packaged resources
 
@@ -40,7 +40,7 @@ Open [Angel2.html](http://127.0.0.1:8000/Angel2.html). Keep the HTML, JS, WASM a
 
 ## Android
 
-Open `games/angel2/android` in Android Studio after staging the resources, or use Gradle 8.13 with JDK 21. Set `ANDROID_HOME` to the SDK directory and `JAVA_HOME` to the JDK. The project uses Android Gradle Plugin 8.9.1, SDK 35, NDK 28.2.13676358 and the SDK's CMake 3.31.6. Gradle may need network access on the first run. Gradle compiles SDL's Java activity from the CPM checkout and packages the CMake targets for SDL and the game.
+Open `games/angel2/android` in Android Studio after staging the resources, or use Gradle 8.13 with JDK 21. Set `ANDROID_HOME` to the SDK directory and `JAVA_HOME` to the JDK. The project uses Android Gradle Plugin 8.9.1, SDK 35, NDK 28.2.13676358 and the SDK's CMake 3.31.6. Gradle may need network access on the first run. Gradle compiles SDL's Java activity from the CPM checkout and packages SDL, Nuked-OPL3, FluidLite and the game.
 
 ```sh
 gradle -p games/angel2/android --project-cache-dir ../../../.work/angel2/android/gradle assembleDebug
@@ -57,7 +57,7 @@ export UV_PROJECT_ENVIRONMENT=.work/venv-macos
 uv run --locked build.py angel2 --game /path/to/ANGEL2 --verify
 ```
 
-The Apple Silicon executable is `.work/angel2/darwin-arm64/release/bin/Angel2`. Run it alongside the SWF files in a writable play directory. As on Linux, the test suite uses private copies.
+The Apple Silicon executable is `.work/angel2/darwin-arm64/release/bin/Angel2`. Keep it and the [audio libraries](../../../docs/build.md#audio-and-midi) alongside the SWF files in a writable play directory. As on Linux, the test suite uses private copies.
 
 ## iOS
 

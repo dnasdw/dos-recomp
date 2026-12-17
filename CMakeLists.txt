@@ -37,17 +37,65 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include("${CMAKE_SOURCE_DIR}/.work/deps/CPM-0.42.0.cmake")
 CPMAddPackage(NAME pcrecomp SOURCE_DIR "${PCRECOMP}" DOWNLOAD_ONLY YES)
-CPMAddPackage(NAME ymfm SOURCE_DIR "${PCRECOMP}/third_party/ymfm" DOWNLOAD_ONLY YES)
 add_library(recomp16 INTERFACE)
 target_include_directories(recomp16 INTERFACE "${PCRECOMP}/runtime/recomp16")
-set(ymfm "${ymfm_SOURCE_DIR}")
-add_library(opl3 STATIC EXCLUDE_FROM_ALL
-    "${PCRECOMP}/runtime/dos32/opl3.cpp"
-    "${ymfm}/ymfm_adpcm.cpp"
-    "${ymfm}/ymfm_opl.cpp"
-    "${ymfm}/ymfm_pcm.cpp")
-target_include_directories(opl3 PUBLIC "${PCRECOMP}/runtime/dos32" PRIVATE "${ymfm}")
-target_compile_features(opl3 PRIVATE cxx_std_17)
+
+add_library(dos_audio INTERFACE)
+if(EMSCRIPTEN OR IOS)
+    set(ymfm "${PCRECOMP}/third_party/ymfm")
+    add_library(dos_opl STATIC EXCLUDE_FROM_ALL
+        common/opl_ymfm.cpp
+        "${PCRECOMP}/runtime/dos32/opl3.cpp"
+        "${ymfm}/ymfm_adpcm.cpp"
+        "${ymfm}/ymfm_opl.cpp"
+        "${ymfm}/ymfm_pcm.cpp")
+    target_include_directories(dos_opl PRIVATE "${PCRECOMP}/runtime/dos32" "${ymfm}")
+    target_compile_features(dos_opl PRIVATE cxx_std_17)
+    target_link_libraries(dos_audio INTERFACE dos_opl)
+else()
+    # Android's Gradle plugin supplies its own library output directory.
+    if(NOT ANDROID)
+        set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+        # A staged game must never fall back to libraries in the build tree.
+        set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
+        if(APPLE)
+            set(CMAKE_INSTALL_RPATH "@loader_path")
+        elseif(UNIX)
+            set(CMAKE_INSTALL_RPATH "$ORIGIN")
+        endif()
+    endif()
+    set(NUKED_OPL3 "${CMAKE_CURRENT_SOURCE_DIR}/.work/deps/Nuked-OPL3-267ec689")
+    set(FLUIDLITE "${CMAKE_CURRENT_SOURCE_DIR}/.work/deps/FluidLite-4a01cf1c")
+    if(NOT EXISTS "${NUKED_OPL3}/opl3.c" OR NOT EXISTS "${FLUIDLITE}/CMakeLists.txt")
+        message(FATAL_ERROR "Prepare dependencies with uv run --locked build.py ${DOS_GAME} --game <directory> --generate-only")
+    endif()
+    add_library(nuked_opl3 SHARED "${NUKED_OPL3}/opl3.c" common/opl_nuked.c)
+    target_include_directories(nuked_opl3 PRIVATE "${NUKED_OPL3}")
+    set_target_properties(nuked_opl3 PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+    CPMAddPackage(NAME fluidlite SOURCE_DIR "${FLUIDLITE}"
+        OPTIONS "FLUIDLITE_BUILD_SHARED ON" "FLUIDLITE_BUILD_STATIC OFF"
+                "ENABLE_SF3 ON" "STB_VORBIS ON")
+    target_link_libraries(dos_audio INTERFACE nuked_opl3 fluidlite)
+    target_compile_definitions(dos_audio INTERFACE DOS_HAVE_FLUIDLITE=1)
+    if(WIN32)
+        target_link_libraries(dos_audio INTERFACE winmm)
+    endif()
+    if(NOT ANDROID)
+        # Copy only the names the loader requests, following versioned links at source.
+        if(WIN32)
+            set(fluid_library "$<TARGET_FILE_NAME:fluidlite>")
+        else()
+            set(fluid_library "$<TARGET_SONAME_FILE_NAME:fluidlite>")
+        endif()
+        file(GENERATE OUTPUT "$<TARGET_FILE_DIR:nuked_opl3>/audio-libraries.txt"
+            CONTENT "$<TARGET_FILE_NAME:nuked_opl3>\n${fluid_library}\n")
+    endif()
+endif()
 
 include(common/port.cmake)
 add_subdirectory("games/${DOS_GAME}")
+
+if(NOT ANDROID AND NOT IOS AND NOT EMSCRIPTEN)
+    add_executable(dos_audio_test EXCLUDE_FROM_ALL common/tests/audio.c)
+    target_link_libraries(dos_audio_test PRIVATE ${DOS_GAME}_core)
+endif()

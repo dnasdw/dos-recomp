@@ -14,12 +14,12 @@ $game = Read-Host "FQ4 game directory"
 uv run --locked build.py fq4 --game "$game" --verify
 ```
 
-Copy `.work/fq4/win-amd64/release/bin/Fq4Native.exe` into a writable copy of the game directory. Keep the four save slots beside the executable. See [build options](../../docs/build.md) for installation and testing.
+Copy `.work/fq4/win-amd64/release/bin/Fq4Native.exe` and its two [audio DLLs](../../docs/build.md#audio-and-midi) into a writable copy of the game directory. Keep the four save slots beside the executable. See [build options](../../docs/build.md) for installation and testing.
 
 ## CREDIT
 
 - Original game by Kure Software Koubou. Traditional Chinese release by Hwaei International.
-- pcrecomp translates the DOS code. SDL3 provides desktop input, graphics and audio. ymfm synthesizes FM music. Tests use Unicorn to run original DOS routines.
+- pcrecomp translates the DOS code. SDL3 provides desktop input, graphics and audio. Nuked-OPL3 synthesizes FM music. Tests use Unicorn to run original DOS routines.
 
 ## LICENSE
 

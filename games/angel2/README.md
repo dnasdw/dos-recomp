@@ -14,7 +14,7 @@ $game = Read-Host "Empire of the Angel II directory"
 uv run --locked build.py angel2 --game "$game" --verify --install
 ```
 
-The build produces `.work/angel2/win-amd64/release/bin/Angel2.exe`. The command runs the regression suite and copies only the game executable into the supplied directory. Omit `--install` to keep it in the build tree.
+The build produces `.work/angel2/win-amd64/release/bin/Angel2.exe`. The command runs the regression suite and copies the game executable and its two [audio DLLs](../../docs/build.md#audio-and-midi) into the supplied directory. Omit `--install` to keep them in the build tree.
 
 See [CMake build steps](../../docs/build.md), [recompilation notes](docs/recompilation.md) and [test coverage](docs/testing.md).
 
@@ -23,8 +23,8 @@ See [CMake build steps](../../docs/build.md), [recompilation notes](docs/recompi
 - Original game by Softstar Entertainment.
 - [SDL3](https://libsdl.org/) handles video, sound, input and file access. [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) manages native dependencies. [uv](https://docs.astral.sh/uv/) manages Python and Unicorn.
 - [pcrecomp](https://github.com/sp00nznet/pcrecomp) supplies the 16-bit decoder, lifter, CPU helpers and OPL interface.
-- [Unicorn](https://www.unicorn-engine.org/) handles unpacking and reference checks. [ymfm](https://github.com/aaronsgiles/ymfm) provides OPL synthesis.
+- [Unicorn](https://www.unicorn-engine.org/) handles unpacking and reference checks. See the [audio credits](../../README.md#credit) for Nuked-OPL3, FluidLite and ymfm.
 
 ## LICENSE
 
-The port code uses the project [MIT License](../../LICENSE). The game and its resources remain the property of their rights holders. Run `Angel2.exe --licenses` for the project, pcrecomp, ymfm and SDL notices. Use `./Angel2 --licenses` on Linux and macOS.
+The port code uses the project [MIT License](../../LICENSE). The game and its resources remain the property of their rights holders. Run `Angel2.exe --licenses` for project and dependency notices. Use `./Angel2 --licenses` on Linux and macOS.

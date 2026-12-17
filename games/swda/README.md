@@ -14,12 +14,12 @@ $game = Read-Host "SWDA game directory"
 uv run --locked build.py swda --game "$game" --verify
 ```
 
-Windows builds produce `.work/swda/win-amd64/release/bin/SwdaNative.exe`. Run it beside the DOS files in a copy with a writable `SAVE` directory. The optional [installation step](../../docs/build.md) copies only `SwdaNative.exe` and preserves `SWDA.EXE`. The native game uses the same slots as DOS. The [verification suite](docs/testing.md) creates separate saves and never uses your existing slots.
+Windows builds produce `.work/swda/win-amd64/release/bin/SwdaNative.exe`. Run it beside the DOS files in a copy with a writable `SAVE` directory. The optional [installation step](../../docs/build.md) copies `SwdaNative.exe` and its two [audio DLLs](../../docs/build.md#audio-and-midi). It preserves `SWDA.EXE`. The native game uses the same slots as DOS. The [verification suite](docs/testing.md) creates separate saves and never uses your existing slots.
 
 ## CREDIT
 
 - Original game by Softstar Entertainment.
-- [pcrecomp](https://github.com/sp00nznet/pcrecomp) provides the 16-bit lifter and runtime. SDL3 supplies desktop services and ymfm synthesizes OPL audio. Unicorn runs the DOS rendering reference in tests.
+- [pcrecomp](https://github.com/sp00nznet/pcrecomp) provides the 16-bit lifter and runtime. SDL3 supplies desktop services and Nuked-OPL3 synthesizes OPL audio. Unicorn runs the DOS rendering reference in tests.
 
 ## LICENSE
 

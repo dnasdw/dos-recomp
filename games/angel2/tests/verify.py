@@ -1,15 +1,15 @@
 """Create endgame, story and skill fixtures from a fresh, isolated playthrough."""
 
 import hashlib
-import os
 import re
 import shutil
-import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from itertools import groupby
 from pathlib import Path
 from struct import pack, pack_into, unpack_from
+
+from common.replay import replay
 
 from . import rules, smoke
 
@@ -140,10 +140,10 @@ class Save:
 
 class Replay:
     def __init__(self, base, name, seed):
-        self.run = base.parent / name
+        self.exe, assets = base
+        self.run = assets.parent / name
         self.run.mkdir()
-        self.binary = self.run / ("Angel2.exe" if os.name == "nt" else "Angel2")
-        for f in [*base.glob("*.SWF"), base / "SET.TXT", base / self.binary.name]:
+        for f in [*assets.glob("*.SWF"), assets / "SET.TXT"]:
             shutil.copy(f, self.run / f.name)
         self.save = Save(seed)
         self.events = []
@@ -185,11 +185,8 @@ class Replay:
         (self.run / "WAR0.TST").write_bytes(self.save.encode())
         for t in frames:
             self.events.append((t, "f", 0, 0, t))
-        (self.run / "replay.txt").write_text(
-            "".join(" ".join(map(str, e)) + "\n" for e in sorted(self.events))
-        )
-        subprocess.run([self.binary, "--replay"], cwd=self.run, timeout=100, check=True)
-        log = (self.run / "trace.txt").read_text(errors="replace")
+        events = "".join(" ".join(map(str, e)) + "\n" for e in sorted(self.events))
+        log = replay(self.exe, self.run, events, timeout=100)
         expect(
             [int(n) for n in re.findall(r"^\d+ load (\d+)$", log, re.MULTILINE)],
             [0, 1, 23, 29, *modules],
@@ -415,8 +412,9 @@ def check(exe: Path, game: Path, work: Path):
     driver = exe.with_name("angel2_rules" + exe.suffix)
     out = Path(tempfile.mkdtemp(prefix="verify-", dir=work))
     print(f"Evidence: {out}", flush=True)
-    base = smoke.check(exe, game, out, fresh=True)
-    seed = (base / "WAR4.TST").read_bytes()
+    run = smoke.check(exe, game, out, fresh=True)
+    base = (exe, run)
+    seed = (run / "WAR4.TST").read_bytes()
     expect(Save(seed).stage(), (0, 1), "fresh seed")
     results = [hashlib.sha256(exe.read_bytes()).hexdigest()]
     with ThreadPoolExecutor(max_workers=4) as pool:

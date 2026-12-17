@@ -10,7 +10,8 @@
 #include <string.h>
 #include <stdarg.h>
 #include "host.h"
-#include "opl3.h"
+#include "opl.h"
+#include "midi.h"
 #include "platform/font8x8.h"
 
 static CPU cpu;
@@ -578,23 +579,30 @@ static void replay(void) {
     }
     fclose(in);
     LOG("OPL %u PCM %u peak %u\n", opl_count, pcm_count, peak);
+    if (dos_midi_count())
+        LOG("MIDI %u\n", dos_midi_count());
 }
 
-static int parse_window_scale(int argc, char **argv) {
-    if (argc <= 1 || strncmp(argv[1], "--scale", 7))
-        return 0;
-    const char *value = "";
-    if (argc == 3 && !strcmp(argv[1], "--scale"))
-        value = argv[2];
-    else if (argc == 2 && !strncmp(argv[1], "--scale=", 8))
-        value = argv[1] + 8;
-
+static int parse_scale_value(const char *value) {
     char *end;
     long scale = strtol(value, &end, 10);
     if (!SDL_isdigit(*value) || *end || scale < 1 ||
         scale > INT_MAX / SDL_max(SCREEN_WIDTH, SCREEN_HEIGHT))
         fail("Use --scale N with a positive integer, for example --scale 2.");
     return (int)scale;
+}
+
+static const char *option_value(int argc, char **argv, int *i, const char *name) {
+    const char *arg = argv[*i];
+    size_t n = strlen(name);
+    if (strncmp(arg, name, n))
+        return NULL;
+    if (arg[n] == '=' && arg[n + 1])
+        return arg + n + 1;
+    if (!arg[n] && *i + 1 < argc && *argv[*i + 1] && strncmp(argv[*i + 1], "--", 2))
+        return argv[++*i];
+    fail("Expected a value for %s.", name);
+    return NULL;
 }
 
 SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
@@ -607,15 +615,35 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
 #endif
         return SDL_APP_SUCCESS;
     }
-    headless = argc == 2 && !strcmp(argv[1], "--replay");
     int scale = 0;
+    bool midi_enabled = true;
+    const char *soundfont = NULL;
+    for (int i = 1; i < argc; ++i)
+        if (!strcmp(argv[i], "--replay"))
+            headless = 1;
+    for (int i = 1; i < argc; ++i) {
+        const char *value;
+        if ((value = option_value(argc, argv, &i, "--scale")))
+            scale = parse_scale_value(value);
+        else if ((value = option_value(argc, argv, &i, "--soundfont"))) {
+            soundfont = value;
+            midi_enabled = true;
+        } else if (!strcmp(argv[i], "--no-midi")) {
+            midi_enabled = false;
+            soundfont = NULL;
+        } else if (!strcmp(argv[i], "--midi"))
+            midi_enabled = true;
+    }
     if (!headless) {
-        scale = parse_window_scale(argc, argv);
         SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
         SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
         if (!SDL_Init(SDL_INIT_VIDEO))
             fail("Video initialization failed: %s", SDL_GetError());
     }
+    // Resolve explicit and environment paths in the caller's working directory.
+    rate = dos_opl_init();
+    if (midi_enabled && !dos_midi_init(rate, soundfont, headless))
+        fail("Cannot load SoundFont %s.", soundfont);
     open_directory();
     if (headless) {
         trace = fopen("trace.txt", "w");
