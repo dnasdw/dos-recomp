@@ -16,7 +16,7 @@ from common.replay import replay, stage_binary
 
 from ..generate import HASHES
 from . import checkpoints, extended, machine
-from .smoke import BOOT, check_frame, frame, key, opening, prepare
+from .smoke import BOOT, MENU, check_frame, frame, key, opening, prepare
 
 
 def msf(sector):
@@ -53,9 +53,29 @@ def compare(exe, game, run):
     print("Verified all 67 track positions, 66 Vorbis streams, seeking and the DOS lead-out calculation")
 
 
+def check_title_error(exe, run):
+    # TITLE reports both open and read errors through an indirect stream writer.
+    # Only change the isolated replay copy. The normal opening runs afterwards.
+    movie = run / "TANDON.TTN"
+    original = movie.read_bytes()
+    try:
+        movie.unlink()
+        for missing in (True, False):
+            if not missing:
+                movie.write_bytes(b"")
+            trace = replay(exe, run, frame(6800))
+            assert ("rb TANDON.TTN failed" in trace) == missing
+            assert "exit 7 4c00" in trace and "CD play 3 " in trace
+            check_frame(run, trace, 6800, 4, MENU)
+    finally:
+        movie.write_bytes(original)
+    print("Verified the title menu with a missing or empty publisher animation")
+
+
 def check(exe, game, work):
     run = prepare(game, work)
     compare(exe, game, run)
+    check_title_error(exe, run)
     # Let both opening tracks finish, advance the prologue and select Other > Save.
     events = BOOT + frame(384000) + frame(450000)
     events += "".join(key(451000 + i * 400, 0x1C) for i in range(285))

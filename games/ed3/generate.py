@@ -48,7 +48,9 @@ ROOTS = {
         0x2AC8, 0x2D0C, 0x5ECE, 0x5F0E, 0x59A9, 0x5986,  # Drawing callbacks
         0x6F69, 0x6F6F, 0x6F7B, 0x6F8F, 0x6FA0,  # Dialogue glyph sizes
     ],
-    7: [0, 0x265A, 0x261D, 0x657, 0x2FF],
+    # TITLE passes its stream writer at 2041h to the formatter at 1E64h.
+    # A missing or empty TANDON.TTN reaches the indirect call at 0788h.
+    7: [0, 0x265A, 0x261D, 0x657, 0x2FF, 0x2041],
 }
 TABLES = {
     3: [(0x1630, 27)],

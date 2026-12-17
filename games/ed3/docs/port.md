@@ -34,6 +34,7 @@ The ISO has 35 sectors. A two-second pregap puts track 2 at sector 185 and track
 
 - Run [selected DOS routines](../tests/machine.py) in Unicorn and the compiled dispatcher with identical input registers, stack frames and synthetic RAM. Compare registers, architecturally defined flags and a CRC of the data, extra and stack memory regions.
 - Compare all track addresses against Ogg granule positions and the compiled driver's lead-out calculation against the original DOS code in Unicorn.
+- Remove and then empty `TANDON.TTN` in the replay copy. Check that both errors lead to the normal menu frame and music. Restore the movie before testing the opening.
 - Decode the first two seconds of each audio track, check for nonzero samples, query the position, stop, seek and cross a track boundary.
 - Play the full opening, advance the prologue and save in the village. Decode the new save with the original DOS routine and check its signature and checksum.
 - Restart, continue, walk and exercise the driver's track repeat path.

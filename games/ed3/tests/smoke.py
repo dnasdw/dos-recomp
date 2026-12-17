@@ -29,6 +29,7 @@ def check_frame(run, trace, time, module, digest):
 
 
 BOOT = frame(3000) + frame(15100) + key(15500, 0x1C) + frame(45000)
+MENU = "5a11842ff0dc77e5f07fb65c1c5074787d58ef566b83370151b3981e824685ff"
 
 
 def opening(run, trace):
@@ -38,7 +39,7 @@ def opening(run, trace):
     assert "CD play 64 at 283992 length 24580" in trace
     assert re.search(r"PCM [1-9]\d* peak [1-9]", trace)
     check_frame(run, trace, 3000, 7, "386e01d49027f4538d611a6aef9fe2a7b7eca053449047f6ccda4a8f549ff8c0")
-    check_frame(run, trace, 15100, 4, "5a11842ff0dc77e5f07fb65c1c5074787d58ef566b83370151b3981e824685ff")
+    check_frame(run, trace, 15100, 4, MENU)
     check_frame(run, trace, 45000, 5, "200ffa59bf4c5744d62aef489a691b90b4efc1969fb31ce3cdab62176827e734")
 
 
