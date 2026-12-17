@@ -35,6 +35,9 @@ The character roll repeats. Hold the number-row keys **1 + 3 + 5** together duri
 
 These checks cover selected scenes and casts and one ending branch. They do not establish full campaign progression, every spell's damage and duration, alternate outcomes, other DOS revisions or other sound configurations.
 
-The 29 Windows x64 replays reached 6,693 of 14,814 blocks (45.18%), up
-from 6,407. The [coverage report](../../../docs/build.md#guest-block-coverage)
-lists unvisited addresses by program.
+The 29 gameplay replays reach 6,693 of 14,814 blocks (45.18%). With 5,724
+DOS comparison paths, total coverage is 14,814 of 14,814 (100%). The paths
+exercise the music dispatch, input waits, XMS calls and exit through SPIC.
+The font readers use the port's read-only mode in both images. The
+[coverage report](../../../docs/build.md#guest-block-coverage) lists
+gameplay gaps by program.
