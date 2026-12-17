@@ -18,3 +18,4 @@
 - Stop title code discovery at the DOS exit wrappers to keep startup data out of the generated dispatcher.
 - Compile the auxiliary callback at 296D:001Ah so entering chapter 8 map 8002h no longer stops with an unmapped address.
 - Compile the publisher title's error output callback so a missing or empty `TANDON.TTN` in a packaged copy still leads to the menu.
+- Discard battle routes that exceed 127 steps before they overwrite adjacent memory. Battle 2087h on map 2011h could corrupt a return address and stop the game.

@@ -46,6 +46,7 @@ ROOTS = {
         0, 0xDC, 0xD02, 0x9B2, 0x5410, 0x605D,  # Entry, exit and interrupt vectors
         0x18D, 0x1A7, 0x1AD, 0x4F80, 0x5012, 0x6EB1,  # Stack-built returns and formatting
         0x2AC8, 0x2D0C, 0x5ECE, 0x5F0E, 0x59A9, 0x5986,  # Drawing callbacks
+        0x33D8,  # Battle route completion, also used by the length guard below
         0x6F69, 0x6F6F, 0x6F7B, 0x6F8F, 0x6FA0,  # Dialogue glyph sizes
     ],
     # TITLE passes its stream writer at 2041h to the formatter at 1E64h.
@@ -138,6 +139,17 @@ def member(data, index):
 
 
 def analyze(module, base, data, scripts):
+    def replace(cs, inst):
+        if module == 6 and cs == SHELL and inst.address == 0x33B6:
+            # The route walker packs two bits per step backwards into 32 bytes.
+            # A cycle in battle 2087h wraps CH and overwrites other actors' routes,
+            # then the animation count. Leave a full 127-step route intact when
+            # AL is zero. Otherwise discard the overflow using the idle cursor.
+            return inst.length, (
+                "cpu->ip = cpu->al && cpu->ch ? 0x33b8 : 0x33d8;\n"
+                "if (cpu->al && !cpu->ch) cpu->ch = 0x7f;"
+            )
+
     roots = [(base, ip) for ip in ROOTS.get(module, ())]
     ds = base + {5: 0x52D, 6: 0xA2D}.get(module, 0)
     roots.extend(near_tables(data, base, ((base, ds, *t) for t in TABLES.get(module, ()))))
@@ -154,7 +166,7 @@ def analyze(module, base, data, scripts):
     # TITLE's exit wrappers never return. The word following CALL 0366h
     # at 028Eh is the startup data segment, written at 0003h.
     exits = [(base, ip) for ip in (0x154, 0x28E, 0x34E)] if module == 7 else ()
-    return discover_parts(module, parts, noreturn_calls=exits)
+    return discover_parts(module, parts, noreturn_calls=exits, replace=replace)
 
 
 def programs(game):

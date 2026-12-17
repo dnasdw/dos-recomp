@@ -46,6 +46,8 @@ The ISO has 35 sectors. A two-second pregap puts track 2 at sector 185 and track
 - Return to the village save, open Other > Load and load the last numbered slot.
 - Generate a separate set of ten [additional records](../tests/extended.py) in `extra/SAVE`. Run each via Continue and check the ordered frames and CD track changes. Keep the first set of numbered slots intact.
 
+The DOS route walker stores four steps per byte in a 32-byte buffer. Its cursor starts at 127 and counts down. In the test on map 2011h, the original code follows two cells in a loop, wraps the cursor and eventually overwrites the animation count at DS:7334h. The ED3 generator guards the loop at 11F0:33B6h. A route ending at step 127 remains valid. If another step follows, the actor discards that route and can try again on the next update.
+
 The machine tests cover decimal and hexadecimal conversion, signed palette arithmetic, carry rotations, string operations in both directions, saved interrupt flags, overlapping map routines and the final battle callback. The `LES DI,SS:[DI]` cases at 0400h:0A00h force the source pointer across offset FFFFh. They check the flat memory model used by the DOS runtime and Unicorn. The replays have not established that normal play supplies those offsets.
 
 ## Playing the checkpoints

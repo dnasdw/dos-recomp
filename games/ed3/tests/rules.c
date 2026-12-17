@@ -82,9 +82,38 @@ static int machine(void) {
     return 0;
 }
 
+// Exercise the exact limit and a nonterminating chain in the same route buffer.
+static void check_route(int cycle) {
+    cpu_init(&c);
+    c.mem = ram;
+    c.cs = images[6].base;
+    c.ip = 0x3397;
+    c.ds = 0x3000;
+    c.ss = 0x7000;
+    c.sp = 0x8000;
+    c.di = 0x400;
+    c.bx = 0x1000;
+    mem_write16(&c, c.ss, c.sp, 0xff00);
+    mem_write8(&c, c.ds, c.di, 0x10);
+    // Direction 1 selects delta 3. Stay on the same node for the cycle.
+    mem_write16(&c, c.ds, 0xa84, cycle ? 0 : 2);
+    for (int i = 0; i < 127; ++i)
+        mem_write16(&c, c.ds, 0x1500 + i * 2, 0x101);
+    mem_write16(&c, c.ds, 0x1500 + 127 * 2, 0);
+    mem_write8(&c, c.ds, 0x7975, 0xab);
+    for (int steps = 0; c.ip != 0xff00; ++steps) {
+        CHECK(steps < 512);
+        images[6].step(&c);
+    }
+    CHECK(mem_read8(&c, c.ds, 0x7975) == 0xab);
+    CHECK(mem_read8(&c, c.ds, 0x430) == (cycle ? 127 : 0));
+}
+
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--machine"))
         return machine();
+    check_route(0);
+    check_route(1);
     SDL_IOStream *cue = game_file(GAME_ARCHIVE, "rb");
     CHECK(cue);
     cd_mount_cue(cue, GAME_ARCHIVE);

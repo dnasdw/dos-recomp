@@ -109,6 +109,29 @@ def scenarios(game, village):
     yield "observatory", d, enter(23000, 14, 450) + enter(45500, 28), (31000, 36000, 48000, 61000)
 
 
+def check_route(exe, run, village):
+    # On map 2011h, approach encounter 2087h from the north. The first enemy
+    # encounters a cycle in its route before the party opens the retreat menu.
+    d = record_data(run, village, 7, 0x2011, resume=True)
+    d[:6] = bytes.fromhex("11 21 00 20 00 3c")
+    d[0x20:0x2B] = bytes((33, 43, 3, 6, 6, 1, 3, 3, 3, 3, 6))
+    d[0x230:0x280] = bytes(80)
+    d[0x2D0:0x2D4] = bytes([2] * 4)
+    struct.pack_into("<II", d, 0x2F0, 9999, 999)
+    party(d)
+    for i, mask in enumerate((0x400, 8, 0x200, 0x400)):
+        at = 0x340 + i * 32
+        struct.pack_into("<H", d, at + 2, 926)
+        struct.pack_into("<7BH", d, at + 7, 18, 14, 10, 42, 54, 26, 63, mask)
+        d[at + 20] = 0x10
+    keys = key(22000, 80, 300) + enter(75000, 96)
+    keys += key(132000, 1, 240) + key(133000, 80) + key(134000, 28) + key(135700, 28)
+    keys += enter(137200, 10)
+    times = (30500, 96000, 132800, 135100, 144000, 158000)
+    digest = "e33216ba410f2b7dbadf8670e2cab006474cbf52507a1d272ea236bcaa0770da"
+    run_case(exe, run, encode_record(run, d), "route-cycle", keys, times, ((3, 4, 8, 8, 8, 4), digest))
+
+
 def check(exe, run, save):
     village = save_image(run, save)
     bank = run / "extra" / "SAVE"
@@ -119,5 +142,6 @@ def check(exe, run, save):
         record = encode_record(run, data)
         (bank / f"ED3_S00{slot}.DAT").write_bytes(record)
         run_case(exe, run, record, name, keys, times, EXPECTED[name])
+    check_route(exe, run, village)
     (run / "SAVE/ED3_S00@.DAT").write_bytes(save)
     print(f"Verified {len(EXPECTED)} extra slots in {bank}")
