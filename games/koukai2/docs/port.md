@@ -55,7 +55,10 @@ result words in the resident INT 65h data. END reads the record. Each run
 checks a distinct frame at 141 seconds and the return through the launcher
 to DOS.
 
-The 48 Windows x64 replays reached 10,450 of 26,667 blocks (39.19%), up
-from 8,541. END contributed 1,720 blocks. The [coverage report](../../../docs/build.md#guest-block-coverage)
+The 42 gameplay replays reach 8,541 of 26,667 eligible blocks (32.03%).
+The six special entries add 1,909 blocks, including 1,720 in END. With
+12,519 DOS comparison paths, total coverage is 26,667 of 26,667 (100%).
+These include MAIN's relocated callbacks and the error handlers' return
+paths after closing files. The [coverage report](../../../docs/build.md#guest-block-coverage)
 excludes 20 launcher blocks for EXEC failures and DOS critical errors
 that this host cannot deliver.
