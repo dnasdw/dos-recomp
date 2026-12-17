@@ -154,13 +154,17 @@ def analyze(module, base, data, roots):
     )
 
 
+def programs(game):
+    return [prepare(i, checked_file(game, name, HASHES)) for i, name in enumerate(HASHES)]
+
+
 def generate(game, out):
-    programs = [prepare(i, checked_file(game, name, HASHES)) for i, name in enumerate(HASHES)]
+    prepared = programs(game)
 
     def translate(module, base, data):
-        return analyze(module, base, *programs[module][1:])
+        return analyze(module, base, *prepared[module][1:])
 
-    generate_images(out, (p[0] for p in programs), translate)
+    generate_images(out, (p[0] for p in prepared), translate)
 
 
 def package_assets(game, out):

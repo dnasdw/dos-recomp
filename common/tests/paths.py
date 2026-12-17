@@ -108,7 +108,10 @@ def stack_slot(ops, state):
     bp = state[BP]
     for op in ops:
         delta = 4 if op.op32 else 2
-        if op.mnemonic == "leave":
+        if op.mnemonic == "enter" and not op.op2.disp:
+            bp = sp - delta
+            sp = bp - op.op1.disp
+        elif op.mnemonic == "leave":
             sp = bp + delta
         elif op.mnemonic == "mov" and str(op.op1) == "sp" and str(op.op2) == "bp":
             sp = bp

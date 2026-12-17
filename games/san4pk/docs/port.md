@@ -48,8 +48,10 @@ The DOS comparison runs MAIN at 1BDE:C65E and the corresponding compiled blocks 
 ## Extended coverage
 
 Use `--verify --coverage` to exercise all six strategy menus, three
-battlefield orders and four event setups in one run. The 23 Windows x64
-replays reached 24,136 of 60,565 blocks (39.85%), up from 22,723. The
+battlefield orders and four event setups in one run. The 23 gameplay
+replays reach 24,136 of 60,565 eligible blocks (39.85%). With 29,988 DOS
+comparison paths, total coverage is 60,565 of 60,565 (100%). The paths
+include the linked overlays, virtual method tables and driver loops. The
 [coverage report](../../../docs/build.md#guest-block-coverage) excludes
 22 launcher blocks for failed memory resize, driver EXEC failure and
 DOS critical errors that cannot occur with this host.
