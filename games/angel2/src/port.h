@@ -32,6 +32,13 @@ void enter_overlay(CPU *c) {
         fail("Unexpected child PSP %04x", c->es);
     parent[1] = *c;
     child_heap = mem_read16(c, c->ds, 0x73c); // GO allocated the child environment first.
+#ifdef DOS_COVERAGE
+    if (replay_entry == 37 || replay_entry == 44) {
+        load(replay_entry);
+        replay_entry = 0;
+        return;
+    }
+#endif
     load(mem_read16(c, c->ds, 0x4a));
 }
 

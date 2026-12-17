@@ -9,11 +9,53 @@ from itertools import groupby
 from pathlib import Path
 from struct import pack, pack_into, unpack_from
 
+from common import replay as runner
 from common.replay import replay
 
 from . import rules, smoke
 
 # Hash the displayed checkpoint, never embed frames, saves or resource data.
+STAGES = {
+    ("stage-0", 86000): "b4501f36acf1d4d91f019302edc14536232c0c755bbed913ce42bf66fd23c4ef",
+    ("stage-1", 86000): "4f17b52475027b81a6211c6f64b32b1523f041c87c068d4e018d1b939724ccdc",
+    ("stage-2", 86000): "4289cba8431bb75570533dbf71bcfa249934d0a78b0c64d2a8cb02219d011d00",
+    ("stage-3", 86000): "4289cba8431bb75570533dbf71bcfa249934d0a78b0c64d2a8cb02219d011d00",
+    ("stage-4", 86000): "f02a7d5c86cc6fdc4e5846cd3e521eae6277c1733cf80016277ca317cc710769",
+    ("stage-5", 86000): "999d1ab9cf22359486146dfadb3a612e51e39ba60ff70179012d60cae1f4361a",
+    ("stage-6", 86000): "f0b02cc87c7bef039cba0d6098c89d201cb7211106660a7264548a29f018b6b5",
+    ("stage-7", 86000): "8bead370e1b818231b97edd80fd21b4a775b5fb99f186c8aba0c2bdbf0f39856",
+    ("stage-8", 86000): "8bff2a3444f83e1e6c77b03091368124f9e9f1924356b835b6128170f87e1c94",
+    ("stage-9", 86000): "cac690eadf9ee3ad204238bf01e0f1ef3a94cebdb9dbd49c2f661b64d142764d",
+    ("stage-10", 86000): "c877c860ef5e6bef540a10bc5ebb14623ae9752b7426ea63e8ced791302d43bc",
+    ("stage-11", 86000): "76818446fd72a1dc3be183f1e17118c6d0ca36b160e402bfb6bdba68820cd428",
+    ("stage-12", 86000): "2eb5c9336b90650d48791899b472a29bc8ad876bef58c8c8b82b6052d1ae9825",
+    ("stage-13", 86000): "9c79484d01fcc19693fe475282ee493befb6952d8037e06e931a4956dc8eafe8",
+    ("stage-14", 86000): "5851ed73ce93dc6227842d0f6a1f4e452458ec4c4e64ebb1ba641bcef57c16a7",
+    ("stage-15", 86000): "8bb9663730f3d5ca8fff3fb4b2f8f037a77d5fe9c9b50f6b2cfb96a0f4917349",
+    ("stage-16", 86000): "947924cafde25248dcb1483b1ca16a7acda622f49b06946ff85a4e14858bd154",
+    ("stage-17", 86000): "ff4226a8f5bc665ba92f35eeb91f1500510179c75e262c2b76eda9f079f673f4",
+    ("stage-18", 86000): "56c3077c5bdeba1647ab573e0a925e8ce92f8809944d54cc8200dd70f50d1bd7",
+    ("stage-19", 86000): "cc0c8e4d1620f5dedcca9868a9f202a41d323bfa6c022d96f045c5648db9913b",
+    ("stage-20", 86000): "cc2d5411bdcac33f715ad43b853857bf628085019a234cb74aa722a70d28d634",
+    ("stage-21", 86000): "ae36532d1422d0ba0ec0f611a0a521ad1a6e681e56476cf26127573d3b1384f6",
+    ("stage-22", 86000): "270fc841adbdb3b958e59b2f1a5053f0483f1e7678239b3fd798f83919da3d08",
+    ("stage-23", 86000): "752fbf76286b97549949fe554f727c771b874307697efa50b742963b591cf369",
+    ("stage-24", 86000): "711fa4f3af6929060c344d969637518f2348c64f16eaa5dc48c603c41fb16aff",
+    ("stage-25", 86000): "8cbf4a461e9a7376cf0947c49d33bdf25fb25bc75d79b8a81e58c618f5b6764e",
+    ("stage-26", 86000): "71761a3cdd62e52e49392c93629a4e1e1d161a8c9580377e1946eb58d4b6a873",
+    ("stage-27", 86000): "4d54ebf62c4f7aa8010a2e3eeb73a163cd3c43473d338a37522078f9fb8831f6",
+    ("stage-28", 86000): "3efa69b3493f88f951228a5f06bdb65f440767f7910eb843747080b3db7b2f85",
+    ("stage-29", 86000): "a57e17e24f76041382b3e1ca3b8ceeb8dbf8453f7600aa8ae3a5c99d32ba3269",
+    ("stage-30", 86000): "05cfe0cd976ba07d5b8bfd57a80d661b359f5be82d838e248a4462d55b70d4f4",
+    ("stage-31", 86000): "94edc518865c57a2d4d5041cd1aadbe2c034d09afb7ccf914d27a984a15c90a2",
+    ("stage-32", 86000): "b061a02ac3c0d2ac9f140a8a94d940a9958c809d2cb93b8c34d5cf696ad41ffe",
+    ("stage-33", 86000): "c90772ca4dc089126aacf6ce688f5044b01f254d7ea16c24ff9e6fae62eacd5a",
+    ("stage-34", 86000): "04a24533b1d0722bed23e96862e0e975d70f931cffa27e2242b78bd5e3520cc3",
+    ("stage-35", 86000): "34263c1633abcb3f0c32596900d0035b42ad144af75307b9d897e1fb1fd09b30",
+    ("stage-36", 86000): "63299eeccb74f1ff7d02691fffdeeeb0b8cf41a783a73f9bac5803c24ccab6f5",
+    ("stage-37", 86000): "c4b60c3285993d0018d099e4f9c370d94d434926ce00d782737f308305109f59",
+    ("stage-38", 86000): "d8888ca852440fdf388be5b1758dd9ca09661fcf3948f145aa9ddf65cb11d701",
+}
 FRAMES = {
     ("both", 21000): "bdc041720ea98f2e299063a5ecca910e1f5ae0924f76c91f0a2c8008b7ecfa95",
     ("only-25", 17000): "70c0ce9460dec41c3fcac1dca562d1d6260d1b1f97ba97d17c6142f6e8a556f1",
@@ -138,13 +180,18 @@ class Save:
         put(self.body, 7810, 605)
 
 
+def copy_assets(assets, name):
+    run = assets.parent / name
+    run.mkdir()
+    for path in [*assets.glob("*.SWF"), assets / "SET.TXT"]:
+        shutil.copyfile(path, run / path.name)
+    return run
+
+
 class Replay:
     def __init__(self, base, name, seed):
         self.exe, assets = base
-        self.run = assets.parent / name
-        self.run.mkdir()
-        for f in [*assets.glob("*.SWF"), assets / "SET.TXT"]:
-            shutil.copy(f, self.run / f.name)
+        self.run = copy_assets(assets, name)
         self.save = Save(seed)
         self.events = []
         self.esc(5200)
@@ -180,7 +227,7 @@ class Replay:
         self.click(t + 1100, 483, 277)
         self.click(t + 3100, 275, 230)
 
-    def play(self, frames, modules=(), *, saved=None):
+    def play(self, frames, modules=(), *, saved=None, expected=FRAMES):
         name = self.run.name
         (self.run / "WAR0.TST").write_bytes(self.save.encode())
         for t in frames:
@@ -198,7 +245,7 @@ class Replay:
             data = (self.run / f"frame{t}.raw").read_bytes()
             digest = hashlib.sha256(data).hexdigest()
             print(name, t, digest, flush=True)
-            expect(digest, FRAMES[name, t], f"{name} frame {t}")
+            expect(digest, expected[name, t], f"{name} frame {t}")
         if saved:
             expect(log.count("wb+ WAR4.TST "), 1, name)
             raw = (self.run / "WAR4.TST").read_bytes()
@@ -444,7 +491,57 @@ def check(exe: Path, game: Path, work: Path):
     results.append(
         f"{len(FRAMES)} verified frames in {len({name for name, _ in FRAMES})} save scenarios"
     )
+    if runner.coverage_dir is not None:
+        extended(base, seed)
+        results.append(f"{len(STAGES)} stage replays and two GO child selections verified")
     report(out)
     (out / "passed.txt").write_text("\n".join(results) + "\n")
     print(*results, sep="\n")
     print(f"Verified in {out}")
+
+
+def extended(base, seed):
+    # Give GO an explicit child selection for the two overlays outside
+    # the normal campaign sample. The parent and resource path stay live.
+    exe, assets = base
+    for child, time, digest in (
+        (37, 50000, "79def0e1543215ca32689514b9b1ef0db3981165deb80adba8a354b716e6306b"),
+        (44, 2000, "ffbb435f344427b19dd2465e5b5888df1ada1d33201fcfede56e24d69410014c"),
+    ):
+        run = copy_assets(assets, f"child-{child}")
+        events = f"0 e 0 0 {child}\n"
+        for t in range(2000, 51500, 1500):
+            if t == time:
+                events += f"{t} f 0 0 {t}\n"
+            events += f"{t} k 0 0 28\n{t + 80} k 0 0 156\n"
+        trace = replay(exe, run, events)
+        assert f"frame {time} module {child} " in trace
+        assert hashlib.sha256((run / f"frame{time}.raw").read_bytes()).hexdigest() == digest
+
+    # Keep the opening terrain, remove enemies and change the stage
+    # predicate. Check the resulting child chain as well as the final frame.
+    # 42, 43 and 49 are predicate probes in rules.py. Keep those
+    # artificial IDs out of the campaign transition tests.
+    transitions = {
+        (21, 25, 27): (0, 10, 12, 19, 22, 28, 30),
+        (21, 27, 29): (1, 2, 3, 5, 8, 11),
+        (21, 27): (4, 9, 13, 14, 15, 16, 18, 21, 31, 32, 33, 35, 36),
+        (): (6, 17, 20, 23, 24, 25, 26, 27, 34),
+        (21, 25, 27, 29): (7, 29),
+        (21, 25, 33): (37,),
+        (21, 46): (38,),
+    }
+    chains = {stage: modules for modules, stages in transitions.items() for stage in stages}
+
+    def play_stage(stage):
+        r = Replay(base, f"stage-{stage}", seed)
+        r.save.scenario(stage)
+        r.dialogue(18500, 38)
+        r.click(40600, 475, 230)
+        r.intermission(44800)
+        r.dialogue(57000, 36)
+        r.esc(80500)
+        r.play([86000], chains[stage], expected=STAGES)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(play_stage, range(39)))

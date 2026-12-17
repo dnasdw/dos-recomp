@@ -25,6 +25,20 @@ The full `--verify` run includes the short replay with empty save slots. It cons
 | Final battle | Proceeding immediately and resuming a between-battle save produce the same decoded save body. The same attack leaves a 109 HP boss at 1 HP and defeats a 108 HP boss. |
 | Ending | The winning route reaches the results, epilogue and cemetery. A modified cemetery save resumes with one enemy left. Defeating it leads to the credits and The End. |
 
+## Extended coverage
+
+Add `--coverage` to `--verify` to replay 39 saves with stage IDs 0 through
+38. The tests keep the opening terrain, remove enemies and check which
+overlays run and what appears at 86 seconds. Several objectives still keep
+the battle active. Stage IDs 42, 43 and 49 remain isolated win/loss probes.
+Two additional runs select children 37 and 44 directly at GO's load point.
+The frame digests come from native runs.
+
+The 61 Windows x64 replays reached 15,093 of 25,314 blocks (59.62%), up
+from 12,920. The [coverage report](../../../docs/build.md#guest-block-coverage)
+excludes 263 blocks. GO always finds a mouse and enough memory. It cannot
+find an EMS driver, so GO and all ten overlays use file-backed resources.
+
 ## Reading the evidence
 
 Open `index.html` under the printed `.work/angel2/verify-*/` directory. `passed.txt` contains the executable hash and results. Each scenario has an input `WAR0.TST`, a `replay.txt` event list, a `trace.txt` log and 640 × 350 top-down BGRX frames. Cases that save a result also have `WAR4.TST`. To inspect a starting position manually, run the executable inside that scenario directory and load the first slot.

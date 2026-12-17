@@ -14,6 +14,39 @@ from .extract import images
 TARGET = "Angel2"
 VERIFY_TARGETS = ("angel2_rules",)
 
+
+# INT 33h always reports a mouse and the initial allocation query
+# returns 98C3h paragraphs, above GO's 8A73h minimum. GO also fails the
+# EMM signature check at F000:000A, so it cannot allocate or free EMS.
+DEAD_BLOCKS = {
+    f"1 0200:{ip}"
+    for ip in (
+        "008A 00BF 0724 0728 0739 0740 074D 0754 0790 0792 "
+        "079A 079E 07A3 07BF 07C2 07D1 07E3 07E6 0806 0809 "
+        "0812 0826 0839 083A 083D 0849 084D 0850 0853 0864 "
+        "0867 086A 0871 0878 087B 088A 0896 08B6 08C3 08D0 "
+        "08D7 08DA 08E9 08EE 08F7 08F8 0908 090D 0914 0917 "
+        "092B 092D 0B40 0B43 0B52 0B55 0B56 0B65 0B6D 0B72 "
+        "0B7A 0B81 0B87"
+    ).split()
+}
+
+# GO:07FD sets every resource handle to FFFFh on this path. The same
+# loader in each overlay branches directly to file I/O for that value.
+EMS_LOADERS = {
+    21: 0x2A94, 23: 0x3A32, 25: 0x3328, 27: 0x31F6, 29: 0xFDB2,
+    33: 0x28C6, 35: 0x2736, 37: 0x30E8, 44: 0x213A, 46: 0x26D6,
+}
+DEAD_BLOCKS.update(
+    f"{module} 0960:{start + offset:04X}"
+    for module, start in EMS_LOADERS.items()
+    for offset in (
+        0, 7, 0x20, 0x4D, 0x64, 0x68, 0x6F, 0x8D, 0x96, 0x9D,
+        0xA0, 0xA3, 0xA4, 0xB5, 0xB6, 0xBE, 0xC4, 0xCD, 0xD0, 0xEF,
+    )
+)
+
+
 def seeds(module, data):
     if module == 0:
         yield 0x100
