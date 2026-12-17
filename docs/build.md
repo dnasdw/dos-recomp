@@ -101,6 +101,10 @@ memory and requests to the interrupt and I/O stubs. It fails on a mismatch or
 any eligible block missing from these paths. See `paths.tsv` for the paths
 and `blocks.tsv` for visit counts and the first path through each block.
 
+[Super](../games/super/docs/port.md#coverage) uses linear 32-bit addresses and
+compares each eligible block independently. Its `probes.tsv` records the input
+fixture, instruction count and next EIP for each comparison.
+
 For an external service replaced with a synchronous host callback, the
 reference executes the DOS CALL, checks its return frame and models the
 service as returning immediately. For a stack-generated interrupt, it
@@ -112,7 +116,7 @@ paths. Standalone rule probes and DOS-only reference runs contribute no hits.
 Full block coverage does not imply that every edge, input or story was played.
 
 Each entry in `blocks.txt` identifies one generated switch case by module and
-hexadecimal CS:IP. The generator follows the port's roots and control flow,
+hexadecimal CS:IP or a linear EIP. The generator follows the port's roots and control flow,
 including registered callbacks and indirect targets. Unvisited entries stay in
 the denominator unless the port documents them in `DEAD_BLOCKS`. Unknown or
 executed exclusions fail the report. This conservative approach leaves any

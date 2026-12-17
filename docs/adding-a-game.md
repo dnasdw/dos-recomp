@@ -22,6 +22,8 @@ Reconstruct the loader's memory layout, relocation records, register state and o
 
 Use [DOS helpers](../common/dos.py) to validate inputs. The [pcrecomp fork](https://github.com/soarqin/pcrecomp/blob/dos-recomp/docs/PIPELINE.md#dos-basic-blocks-with-guest-return-addresses) provides `analyze.load_com` for flat COM programs, `analyze.load_mz` for relocated executables and `blocks16.discover` for basic-block discovery. See [SWDA](../games/swda/generate.py) for a multi-EXE loader.
 
+For a flat DOS/4GW LE image, use `le_parse.LEImage` to relocate the program and `le_parse.code_pointers` to seed its callbacks. Give `blocks32.discover` the image, base, exclusive code end and verified entry points. The statements from `step32.Step32().lift(block)` return the next linear EIP. See [Super](../games/super/generate.py) for the page dispatcher and interrupt handlers. A port can list additional coverage-only CMake targets in `COVERAGE_TARGETS`.
+
 For a verified Microsoft EXEPACK executable, use `analyze.load_mz(unexepack.unpack(raw), base)`. The builder exposes the pinned unpacker in `tools/drm`. Check the resulting entry point and compare the relocated bytes and stack with the original DOS stub in a reference test.
 
 Keep table locations, instruction replacements and interrupt roots in the game's analysis function. Use `analyze.mz_far_pointers` for known regions of relocated callbacks and `blocks16.near_table` for near pointers. For several segmented tables, pass `blocks16.near_tables(data, base, tables)` a sequence of `(target_cs, table_seg, offset[, count[, stride]])` tuples. The defaults describe one pointer and a two-byte stride. See [First Queen IV](../games/fq4/generate.py) for tables shared between code and data segments.

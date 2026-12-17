@@ -105,7 +105,7 @@ def prepare(cd_audio=False):
     )
     pcrecomp()
     # These modules ship only as source in the pinned pcrecomp checkout.
-    sys.path[:0] = [str(PC / "tools" / name) for name in ("disasm", "lift", "drm")]
+    sys.path[:0] = [str(PC / "tools" / name) for name in ("disasm", "lift", "drm", "le")]
 
 
 def midi_bank():
@@ -195,6 +195,8 @@ def compile_game(args, port, work):
     if args.verify:
         targets.extend(port.VERIFY_TARGETS)
         targets.append("dos_audio_test")
+        if args.coverage:
+            targets.extend(getattr(port, "COVERAGE_TARGETS", ()))
         if path_tests(args):
             targets.append("dos_paths")
     subprocess.run(
