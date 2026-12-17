@@ -49,7 +49,9 @@ deployment sample for parts 1/0 and 3/3. Five other slots start parts
 1/0, 1/1, 1/3, 3/3 and 4/1. Each replay checks the loaded chapter, a
 native frame and the absence of save writes.
 
-The 24 Windows x64 replays reached 13,496 of 23,970 blocks (56.30%), up
-from 13,260. The [coverage report](../../../docs/build.md#guest-block-coverage)
+The 24 gameplay replays reach 13,496 of 23,970 eligible blocks (56.30%).
+With 9,601 DOS comparison paths, total coverage is 23,970 of 23,970 (100%).
+The extra states include a TF-DED image width, GRPDRV loop counters and
+the saved TF-SSC return stack. The [coverage report](../../../docs/build.md#guest-block-coverage)
 excludes 27 unreachable shell blocks for low memory, missing mouse,
 driver EXEC failure and DOS critical errors.
