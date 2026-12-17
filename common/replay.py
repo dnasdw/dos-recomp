@@ -25,6 +25,10 @@ def stage_binary(exe: Path, dest: Path, *, verify=False) -> Path:
             raise RuntimeError(f"Refusing to overwrite a symbolic link: {dest / src.name}")
     for src in files:
         target = dest / src.name
+        # Windows may still hold the previous process image open after
+        # wait(). Reuse identical replay files across cold starts.
+        if not verify and target.is_file() and filecmp.cmp(src, target, shallow=False):
+            continue
         shutil.copy(src, target)
         if verify and not filecmp.cmp(src, target, shallow=False):
             raise RuntimeError(f"Installed file differs from build: {target}")

@@ -26,6 +26,23 @@ from common.dos import checked_file, dos_file, word
 from common.iso9660 import iso_file
 from common.translate import generate_images
 
+# MSEM87 hardware-only entries end in the x87 trap below. The startup
+# replacement selects software arithmetic in all four linked copies.
+MATH = {
+    4: (0x1543, 0x5090),
+    5: (0x2A66, 0),
+    6: (0x1E02, 0),
+    9: (0xC5F, 0),
+}
+DEAD_BLOCKS = {
+    f"{module} {cs:04X}:{delta + offset:04X}"
+    for module, (cs, delta) in MATH.items()
+    for offset in (
+        0x1BF, 0x1D6, 0x1E6, 0x25F, 0x268, 0x6FB, 0x713, 0x733,
+        0x738, 0x74A, 0x74D, 0x778, 0x77D, 0x78F, 0x794,
+    )
+}
+
 TARGET = "Gin4exNative"
 VERIFY_TARGETS = ("gin4ex_rules",)
 HASHES = {
@@ -164,12 +181,7 @@ def analyze(module, base, data, roots):
                 return 3, "cpu->flags &= ~FLAG_CF;cpu->ip=0x3c8e;"
 
         return discover(module, base, data, roots, replace=driver)
-    math_cs, delta = {
-        4: (0x1543, 0x5090),
-        5: (0x2A66, 0),
-        6: (0x1E02, 0),
-        9: (0xC5F, 0),
-    }.get(module, (0, 0))
+    math_cs, delta = MATH.get(module, (0, 0))
     if math_cs:
         tables = [(0x20, 13), (0x880, 164), (0xC20, 4), (0xC3D, 4)]
         roots.extend(

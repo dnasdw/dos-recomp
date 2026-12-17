@@ -2,7 +2,6 @@
 
 import hashlib
 import itertools
-import random
 import re
 import shutil
 import struct
@@ -14,8 +13,6 @@ from common.replay import directory, replay, stage_binary
 from ..generate import package_assets
 from . import smoke
 
-# The first random draw is fixed so that the same probes run on every build.
-SAMPLE_SEED = 1379805095
 SIZE = 0x19234
 # The DOS loader rearranges whole tables when copying a disk slot into the
 # transit file. These are transit offsets in disk order, including the backup
@@ -105,7 +102,7 @@ def repeat(start, count, gap, x=454, y=383):
 
 
 def check_roster(exe, run, pack, count):
-    # Exercise the shipped slot order, including the two rows below the fold.
+    # Exercise the shipped slot order, including the four rows below the fold.
     # Stop just after EXEC, before the next turn changes the transit data.
     for i in range(count):
         name = f"G4XUSR{i:02}.DAT"
@@ -159,11 +156,9 @@ TACTICS = [
 
 
 def check(exe, game, work, saved):
-    rng = random.Random(SAMPLE_SEED)
-    battles = rng.sample([2, 5, 7, 9, 10], 3)
-    menus = rng.sample(MENUS, 7)
-    orders = rng.sample(TACTICS, 5)
-    print(f"GIN4EX sample seed {SAMPLE_SEED}, scenarios {battles}", flush=True)
+    # Keep the first twelve roster positions stable and fill the two
+    # remaining slots with the rest of the battle scenarios.
+    battles = (10, 7, 9, 2, 5)
     run = smoke.prepare(game, work)
     pack = directory(work, "checkpoints-")
     package_assets(game, pack)
@@ -243,7 +238,7 @@ def check(exe, game, work, saved):
         data = slot(f"劇本{n:02}會戰", edit(sources[n], player=81))
         tr = play(f"battle{n}", data, [(9200, 455, 383)], [9000, 15500], [5, 6])
         assert "exit 5 4c04" in tr
-    for name, *coords in menus:
+    for name, *coords in MENUS:
         clicks = [
             (t, x, y)
             for t, (x, y) in zip((9200, 10600, 12500, 13700), coords, strict=False)
@@ -252,7 +247,7 @@ def check(exe, game, work, saved):
         if name == "tax":
             frames = [13200, 14600]
         play(name, ordinary, clicks, frames, [5])
-    for name, y in orders:
+    for name, y in TACTICS:
         if name == "withdraw":
             clicks = [(9400, 455, 383), (13000, 589, 23)]
             frames = [14300]
