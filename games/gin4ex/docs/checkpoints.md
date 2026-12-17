@@ -28,7 +28,15 @@ The full suite exercises five opening encounters, thirteen strategy paths and ei
 
 Each probe reloads its checkpoint in slot 1 of a separate test copy. The evidence folder stores the input script, trace and 640 × 400 BGRX frames for each probe. The [SHA-256 baselines](../tests/checkpoints.sha256) describe inspected native frames. They catch changes in the recompiled game and do not constitute independent DOS captures.
 
-The 63 Windows x64 replays reached 37,083 of 87,664 blocks (42.30%), up
-from 36,380. The [coverage report](../../../docs/build.md#guest-block-coverage)
+The 63 Windows x64 gameplay replays reached 37,083 of 87,664 blocks (42.30%).
+With 37,016 DOS comparison paths, total coverage reached 87,664 of 87,664
+(100%). The [coverage report](../../../docs/build.md#guest-block-coverage)
 excludes 60 x87 hardware traps because all four MSEM87 copies select software
 arithmetic at startup.
+
+The [short paths](../tests/path_cases.py) run the DOS coprocessor probe
+with no x87 writes. They check the cleared probe word, saved CX, AX and
+comparison flags before the final XOR. They also check overlay operands
+staged for the resident emulator, the rewritten WAIT instruction and
+indirect calls through constructed objects. The SYNUPS reference models
+a 386 with no MPU-401 and runs the original OPL delay loops.

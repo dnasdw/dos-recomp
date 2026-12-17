@@ -317,6 +317,9 @@ class Runner:
         uc.reg_write(REGS[IP], words[0])
         self.dos[slot:slot+size] = previous
 
+    def math_operand(self, op, cs, ss, sp):
+        return cs, op.emu87_operand_ip, sp
+
     def reference(self, key, block):
         uc = self.uc
         self.ops = block.ops
@@ -367,8 +370,9 @@ class Runner:
             assert self.log[-1] == 0x10000 | n
             assert uc.reg_read(REGS[IP]) == last.emu87_operand_ip
             ss, sp, flags = (uc.reg_read(REGS[r]) for r in (SS, SP, EFLAGS))
+            cs, operand, sp = self.math_operand(last, cs, ss, sp)
             sp = (sp - 6) & 0xFFFF
-            put(self.dos, ss, sp, last.emu87_operand_ip, cs, flags & 0xFFFF)
+            put(self.dos, ss, sp, operand, cs, flags & 0xFFFF)
             target, seg = struct.unpack_from("<HH", self.dos, 4 * n)
             uc.reg_write_batch(((REGS[SP], sp), (REGS[EFLAGS], flags & ~0x200),
                                 (REGS[CS], seg), (REGS[IP], target)))
@@ -449,7 +453,7 @@ def mz_images(port, game):
 
 def check(exe, game, run, port, spec):
     library = exe.with_name("dos_paths.dll" if exe.suffix else "dos_paths.so")
-    runner = Runner(library)
+    runner = getattr(spec, "Runner", Runner)(library)
     runner.setup = getattr(spec, "setup", None)
     runner.services = getattr(spec, "SERVICES", {})
     runner.mutable = getattr(spec, "MUTABLE", {})

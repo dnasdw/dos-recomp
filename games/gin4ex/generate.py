@@ -208,8 +208,15 @@ def analyze(module, base, data, roots):
     def replace(cs, inst):
         if cs == math_cs and delta <= inst.address < delta + 0x2700:
             if inst.address == delta + 0xF0:
-                # Select the linked MSEM87 library on a machine without an x87.
-                return 0x3B, f"cpu->ip={delta + 0x12B};"
+                # With no x87, FNSTCW leaves the cleared probe word intact.
+                # Both waits save CX. The failed comparison leaves AX zero
+                # and falls through to XOR AX,AX via the second branch.
+                return 0x3B, (
+                    "push16(cpu,cpu->cx);cpu->cx=pop16(cpu);"
+                    "mem_write16(cpu,cpu->ds,0x58,0);"
+                    "cpu->ax=0;flags_cmp16(cpu,0,0x33f);"
+                    f"cpu->ip={delta + 0x12B};"
+                )
             if inst.fpu and not inst.emu87_int:
                 return inst.length, "missing(cpu);"
         if cs >= OVERLAY_CS and inst.emu87_operand_ip is not None:
@@ -234,7 +241,7 @@ def analyze(module, base, data, roots):
     )
 
 
-def generate(game, out):
+def programs(game):
     iso = checked_file(game, "G4X.ISO", HASHES)
     programs = []
     for i, n in enumerate(NAMES):
@@ -246,11 +253,16 @@ def generate(game, out):
         programs.append(prepare(i, raw))
     for i, n in enumerate(("SYNUPS.COM", "SYNPLAY.EXE"), 10):
         programs.append(prepare(i, checked_file(game, n, HASHES)))
+    return programs
+
+
+def generate(game, out):
+    prepared = programs(game)
 
     def translate(module, base, data):
-        return analyze(module, base, *programs[module][1:])
+        return analyze(module, base, *prepared[module][1:])
 
-    generate_images(out, (p[0] for p in programs), translate)
+    generate_images(out, (p[0] for p in prepared), translate)
     with (out / "images.c").open("a", encoding="ascii", newline="\n") as f:
         f.write("const uint16_t gin4ex_entry[][2]={\n")
         for cs, ip in ENTRY:
