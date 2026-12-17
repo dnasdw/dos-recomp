@@ -19,6 +19,17 @@ from step16 import static_bx_jump
 from common.dos import checked_file, dos_file
 from common.translate import generate_images
 
+# The initial 4Ah resize preserves ZF from INC BX (0089h).
+# EXEC of either resident driver returns with carry clear.
+# File errors go directly to the caller, never to the INT 24h handler.
+DEAD_BLOCKS = {
+    f"0 0200:{ip}"
+    for ip in (
+        "065D 0660 06A6 06A9 06B0 06B3 06B6 07C5 07C7 07CD 07D1 07D4 "
+        "07DB 07DE 07DF 07EA 07EB 0804 0809 080D 0811 081A"
+    ).split()
+}
+
 TARGET = "San4pkNative"
 VERIFY_TARGETS = ("san4pk_rules",)
 HASHES = {

@@ -3,6 +3,7 @@
 import random
 import struct
 
+from common import replay
 from common.replay import directory
 
 from . import smoke
@@ -92,6 +93,11 @@ def check(exe, game, work, data, *, seed):
         print(f"Verified {name}, frames checked = {len(frames)}", flush=True)
         return trace
 
+    def sample(population, count):
+        if replay.coverage_dir is not None:
+            return population
+        return rng.sample(population, count)
+
     menus = [
         # Send Jian Yong to search the northern provinces.
         ("personnel", 576, [
@@ -104,7 +110,7 @@ def check(exe, game, work, data, *, seed):
         ("plots", 718, []),
         ("advice", 755, [(23500, 741, 212)]),
     ]
-    for name, x, follow in rng.sample(menus, 3):
+    for name, x, follow in sample(menus, 3):
         play(name, data, [PINGYUAN, (22000, x, 146)] + follow)
 
     army = expedition(data)
@@ -113,14 +119,14 @@ def check(exe, game, work, data, *, seed):
         ("inspect-unit", 410, [(60500, 190, 483)]),
         ("delegate", 450, [(60500, 190, 483), (65000, 171, 483)]),
     ]
-    for name, x, follow in rng.sample(orders, 2):
+    for name, x, follow in sample(orders, 2):
         play(name, army, DEPLOY + [(57500, x, 85)] + follow)
     trace = play(
         "attack", army, DEPLOY + [(57500, 190, 483), (59400, 254, 454), (61000, 298, 453)],
     )
     assert "rb HEXMAP.S4" in trace and "rb HUNIT.S4" in trace
 
-    events = rng.sample(["coalition", "locusts", "march", "april"], 3)
+    events = sample(["coalition", "locusts", "march", "april"], 3)
     if "coalition" in events:
         cao = last_turn(data, CAO, 190, 1)
         play("one-city", cao, END_TURN)

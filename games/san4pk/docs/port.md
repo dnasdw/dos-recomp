@@ -33,7 +33,7 @@ The shell uses VGA mode 12h for the keyboard prompt. GRP600C switches to 800×60
 
 [Scenario tests](../tests/scenarios.py) start with the game's own December 189 save. They edit a copy of slot one and leave the other nine slots blank. Each case has its own executable, resources, `SAVEDAT.S4`, `replay.txt`, `trace.txt` and captured frames in the printed `.work/san4pk/scenarios-<seed>-<suffix>/` directory. Launch the executable there and load slot one to inspect a case manually. The files are disposable test fixtures. The ownership changes do not simulate an entire campaign or reconcile every officer's allegiance.
 
-Each run samples three of six strategy menus, two of three battlefield orders and three of four event setups. The default seed is `0x53414E34`. Run the [build command](../README.md#build) again with `$env:SAN4PK_SEED = "21"` to cover the remaining choices. Use `Remove-Item Env:SAN4PK_SEED` to restore the default. The seed controls test selection only.
+By default, `--verify` samples three of six strategy menus, two of three battlefield orders and three of four event setups. The default seed is `0x53414E34`. Run the [build command](../README.md#build) again with `$env:SAN4PK_SEED = "21"` to cover the remaining choices. Use `Remove-Item Env:SAN4PK_SEED` to restore the default. The seed controls test selection only.
 
 | Area | Checks across both seeds |
 | --- | --- |
@@ -44,3 +44,12 @@ Each run samples three of six strategy menus, two of three battlefield orders an
 | Endings | Give all 43 cities to Liu Bei or Dong Zhuo. The player victory loads END, plays the credits through the final logo and exits. The opponent's unification returns to MAIN's menu. |
 
 The DOS comparison runs MAIN at 1BDE:C65E and the corresponding compiled blocks on the same seven city tables. It covers the original divided map, two unified maps and four changes to the last city. A different owner, no owner or either status bit in mask 0300h prevents unification. UI comparisons use [SHA-256 hashes](../tests/frames.py) of reviewed native frames for this Traditional Chinese data set. They do not establish DOS pixel parity. Full campaigns, elimination through the loss of the player's last city, custom officer creation and other scenarios remain untested.
+
+## Extended coverage
+
+Use `--verify --coverage` to exercise all six strategy menus, three
+battlefield orders and four event setups in one run. The 23 Windows x64
+replays reached 24,136 of 60,565 blocks (39.85%), up from 22,723. The
+[coverage report](../../../docs/build.md#guest-block-coverage) excludes
+22 launcher blocks for failed memory resize, driver EXEC failure and
+DOS critical errors that cannot occur with this host.
