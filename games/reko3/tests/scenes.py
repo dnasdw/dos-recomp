@@ -2,6 +2,8 @@
 
 import struct
 
+from common import replay
+
 from . import smoke
 
 # Frozen sample from Random(0x524B33). See docs/port.md for the populations.
@@ -207,3 +209,29 @@ def check(exe, game, work, seed, compare_flags):
             for name in ("replay.txt", "trace.txt", *(f"frame{t}.raw" for t in frames)):
                 (run / name).rename(evidence / name)
             print(f"Verified {title} in slot {slot + 1}", flush=True)
+
+    if replay.coverage_dir is not None:
+        extra_sections(exe, game, work, seed)
+
+
+def extra_sections(exe, game, work, seed):
+    # Round out the deployment pool and start additional chapter parts
+    # from the same Chenliu roster. Always use the first load-menu row.
+    for chapter, part, section, digest in (
+        (1, 0, 15, "7af3eeeb974d9d1dfa60fa17c92c703b5935cc3877d44fad79ce110bcc3fb4e7"),
+        (3, 3, 4, "573c149c6fd82a5a160e15c88e37dcb842193cc1a2324aed5db2f5d8a4513e78"),
+        (3, 3, 6, "c91a410ec2338673bd259a68c245de0dbd3830def948f113a37b9e4bfc21f666"),
+        (3, 3, 10, "8be77c33474ba7d83969f889e0925aa2a53728b20afa624a3fade5e0f9bec39e"),
+        (1, 0, 0, "295b87362baa5930c536bad8f6ed3560100a9fc92b4dd7ae59bafa1c2071b81b"),
+        (1, 1, 0, "fb26bc67402f237b46ef259677fdbdbe946b030940fb4214c55f1198f7663a77"),
+        (1, 3, 0, "7d60c399fbfc2e7726160a2eae5fd5302c0dba808c8fc6ef188a467f476f612b"),
+        (3, 3, 0, "6839fa157859aa9a1edf5756c4e29033e21c6ab320405c79376d49f69aefe4c6"),
+        (4, 1, 0, "13c5b8a8207e198d47ec1ef657f95297d265281ada85cded477cbdca16fc5a05"),
+    ):
+        run = smoke.prepare(game, work)
+        make_slots(seed, run, [("test", chapter, part, section)])
+        load = [(1300, 300, 211), (2300, 301, 176), (3200, 348, 232)]
+        clicks = battles()[0] if section else advance(9400, 44000)
+        trace = smoke.play(exe, run, load + clicks, {177000 if section else 45000: digest})
+        assert "rb ESAVE0.R3S" in trace and f"rb SNR{chapter}D.R3" in trace
+        assert "wb+" not in trace

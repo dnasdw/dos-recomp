@@ -15,6 +15,18 @@ from step16 import opcode_variants
 from common.dos import checked_file, word
 from common.translate import generate_images
 
+# The launcher's 4Ah resize leaves ZF clear and the initial free block
+# exceeds 8393h paragraphs. Mouse reset always reports an installed mouse.
+# Driver EXEC returns with carry clear and the host never dispatches INT 24h.
+DEAD_BLOCKS = {
+    f"0 0200:{ip}"
+    for ip in (
+        "0771 0774 0777 077A 0781 0784 07F7 07FA 0802 0805 0808 0829 "
+        "099E 09A0 09A6 09AA 09AD 09B4 09B7 "
+        "09D2 09DD 09DE 09F7 09FC 0A00 0A04 0A0D"
+    ).split()
+}
+
 TARGET = "Reko3Native"
 VERIFY_TARGETS = ("reko3_rules",)
 HASHES = {

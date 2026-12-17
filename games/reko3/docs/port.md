@@ -41,3 +41,15 @@ The [test cases](../tests/scenes.py) freeze one random draw for reproducible com
 The paired saves keep the early roster and inventory. MSAVE supplies the slot label and chapter for the objective screen. ESAVE selects the script and section. The cottage case also resumes the entry interaction. The ending cases start after the victory at Ye. They change flags 3Ah and 87h in the saved flag array at 395h. The suite checks how the original DOS routine at 17F6:94E8 reads those bits. MAIN stages the audience and selects END through the resident shell. All three replays check the palace, the ride, the peach garden, the cast roll, the KOEI logo and program exit. The sampled garden scene is monochrome in slots 1 and 2 and in color in slot 3.
 
 The checkpoints skip intervening battles and campaign decisions. They do not test earning the flags, winning the final battle, long-term save compatibility or every dialogue branch. Frame digests are regression checks from reviewed native runs. The replays check audio activity without comparing individual samples.
+
+## Extended coverage
+
+With `--verify --coverage`, four additional battle saves complete the
+deployment sample for parts 1/0 and 3/3. Five other slots start parts
+1/0, 1/1, 1/3, 3/3 and 4/1. Each replay checks the loaded chapter, a
+native frame and the absence of save writes.
+
+The 24 Windows x64 replays reached 13,496 of 23,970 blocks (56.30%), up
+from 13,260. The [coverage report](../../../docs/build.md#guest-block-coverage)
+excludes 27 unreachable shell blocks for low memory, missing mouse,
+driver EXEC failure and DOS critical errors.
