@@ -49,6 +49,8 @@ These saves change the location and selected state without playing the preceding
 With the identified campaign, `--verify --coverage` starts a four-member
 party on ten more maps. It follows transitions to 01B5h, 01EEh and 02E8h,
 checks the initial event against DOS and verifies 525 damage results.
-The 38 Windows x64 replays reached 6,762 of 11,857 blocks (57.03%), up
-from 6,391. See [replay coverage](../../../docs/build.md#guest-block-coverage)
-for the address list.
+The 38 gameplay replays reach 6,762 of 11,857 blocks (57.03%). With
+4,733 DOS comparison paths, total coverage is 11,857 of 11,857 (100%).
+The paths check the font driver's XMS calls, retrace polling, display
+buffer copies and overlay returns. See the
+[coverage report](../../../docs/build.md#guest-block-coverage) for the address list.

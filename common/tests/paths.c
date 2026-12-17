@@ -29,6 +29,15 @@ void port_out16(CPU *c, uint16_t port, uint16_t value) {
     record(0x50000 | port);
     record(value);
 }
+void xms(CPU *c) { record(0x60000); }
+void enter_overlay(CPU *c) { record(0x70000); }
+uint8_t retrace(void) { return port_in8(NULL, 0x3da); }
+void far_slot(CPU *c, unsigned at) {
+    push16(c, c->cs);
+    push16(c, c->ip);
+    c->ip = mem_read16(c, c->cs, at);
+    c->cs = mem_read16(c, c->cs, at + 2);
+}
 int recomp_mem_read8(CPU *c, uint32_t addr, uint8_t *out) { return 0; }
 int recomp_mem_write8(CPU *c, uint32_t addr, uint8_t value) { return 0; }
 void missing(CPU *c) { longjmp(stop, 2); }

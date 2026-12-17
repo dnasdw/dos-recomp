@@ -15,6 +15,7 @@ REGS = tuple(getattr(x, "UC_X86_REG_" + name.upper()) for name in NAMES)
 STATE = ct.c_uint32 * len(REGS)
 AX, BX, CX, DX, SI, DI, BP, SP, CS, DS, ES, SS, FS, GS, IP, EFLAGS = range(len(REGS))
 FLAGS = 0xED5  # OF DF IF SF ZF AF PF CF
+XMS = 0x60000
 
 
 def defined_flags(ops):
@@ -120,8 +121,8 @@ def stack_slot(ops, state):
         elif op.mnemonic == "add" and str(op.op1) == "sp":
             sp += op.op2.disp
         else:
-            sp += delta * {"pop": 1, "popf": 1, "popa": 8, "push": -1,
-                           "pushf": -1, "pusha": -8}.get(op.mnemonic, 0)
+            sp += delta * {"pop": 1, "popf": 1, "popa": 8, "popad": 8, "push": -1,
+                           "pushf": -1, "pusha": -8, "pushad": -8}.get(op.mnemonic, 0)
     return sp & 0xFFFF
 
 
@@ -226,6 +227,8 @@ class Runner:
         if variant == "frame":
             op = block.ops[-1]
             end = op.mnemonic
+            if end == "loop" and op.op1.disp == ip:
+                state[CX] = 1
             if end in RETURNS:
                 resume = self.returns.get(cs if end == "ret" else "far")
                 if resume:
@@ -260,20 +263,50 @@ class Runner:
         dest, seg = struct.unpack_from("<HH", self.dos, ss * 16 + ((bp + slot) & 0xffff))
         at = seg * 16 + dest
         vector = self.dos[ss * 16 + ((bp + op.op1.disp) & 0xffff)][0]
-        if seg != ss or self.dos[at:at+3] != bytes((0xCD, vector, 0xCB)):
+        stub = bytes((0xCD, vector, 0xCB))
+        # Borland's spelling also saves BP inside the stub.
+        save_bp = self.dos[at:at+5] == b"\x55" + stub[:2] + b"\x5D\xCB"
+        if seg != ss or (not save_bp and self.dos[at:at+3] != stub):
             return False
-        scratch = ss * 16 + sp - 4
-        previous = self.dos[scratch:scratch+4]
-        uc.ctl_remove_cache(at, at + 3)
+        frame = struct.pack("<HH", ip + op.length, cs)
+        if save_bp:
+            frame = struct.pack("<H", bp) + frame
+        end = ss * 16 + sp
+        scratch = end - len(frame)
+        previous = self.dos[scratch:end]
+        uc.ctl_remove_cache(at, at + 5)
         uc.emu_start(cs * 16 + ip, 0, count=1)
         assert uc.reg_read(REGS[CS]) == ss and uc.reg_read(REGS[IP]) == dest
         self.in_stub = True
-        uc.emu_start(at, 0, count=2)
+        uc.emu_start(at, 0, count=4 if save_bp else 2)
         assert uc.reg_read(REGS[SP]) == sp
-        assert self.dos[scratch:scratch+4] == struct.pack("<HH", ip + op.length, cs)
+        assert self.dos[scratch:end] == frame
         # The folded call has no discarded stack frame below SP.
-        self.dos[scratch:scratch+4] = previous
+        self.dos[scratch:end] = previous
         return True
+
+    def service(self, op, event):
+        """Execute the DOS call and model a synchronous external service return."""
+        uc = self.uc
+        cs, ip, ss, sp = (uc.reg_read(REGS[r]) for r in (CS, IP, SS, SP))
+        assert ip == op.address
+        call = Decoder(op.raw).decode_one()
+        assert call.mnemonic in ("call", "call far")
+        words = (ip + op.length, cs) if call.mnemonic == "call far" else (ip + op.length,)
+        size = len(words) * 2
+        slot = ss * 16 + sp - size
+        previous = self.dos[slot:slot+size]
+        uc.emu_start(cs * 16 + ip, 0, count=1)
+        assert uc.reg_read(REGS[SP]) == sp - size
+        assert struct.unpack_from("<" + "H" * len(words), self.dos, slot) == words
+        if event:
+            self.log.append(event)
+        # The external service preserves registers and returns to the caller.
+        # The native host doesn't materialize the consumed CALL frame.
+        uc.reg_write(REGS[SP], sp)
+        uc.reg_write(REGS[CS], cs)
+        uc.reg_write(REGS[IP], words[0])
+        self.dos[slot:slot+size] = previous
 
     def reference(self, key, block):
         uc = self.uc
@@ -283,7 +316,8 @@ class Runner:
         self.pushed = []
         last = block.ops[-1]
         stub = last.mnemonic == "int" and last.op1.type == OpType.MEM
-        ops = block.ops[:-1] if stub else block.ops
+        service = self.services.get((key[0], cs, last.address))
+        ops = block.ops[:-1] if stub or service is not None else block.ops
         if block.single_step:
             # Unicorn counts REP iterations separately. Stop at the address
             # following the instruction even if a comparison broke early.
@@ -314,6 +348,8 @@ class Runner:
             uc.emu_start(start, 0, count=len(ops))
         if stub:
             return self.stack_interrupt(last)
+        if service is not None:
+            self.service(last, service)
         return True
 
     def execute(self, key, block):
@@ -385,6 +421,7 @@ def check(exe, game, run, port, spec):
     library = exe.with_name("dos_paths.dll" if exe.suffix else "dos_paths.so")
     runner = Runner(library)
     runner.setup = getattr(spec, "setup", None)
+    runner.services = getattr(spec, "SERVICES", {})
     rows = (run / "blocks.txt").read_text(encoding="ascii").splitlines()
     index = {key: i for i, key in enumerate(rows)}
     dead = set(getattr(port, "DEAD_BLOCKS", ()))

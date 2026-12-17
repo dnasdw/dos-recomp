@@ -101,6 +101,12 @@ memory and requests to the interrupt and I/O stubs. It fails on a mismatch or
 any eligible block missing from these paths. See `paths.tsv` for the paths
 and `blocks.tsv` for visit counts and the first path through each block.
 
+For an external service replaced with a synchronous host callback, the
+reference executes the DOS CALL, checks its return frame and models the
+service as returning immediately. For a stack-generated interrupt, it
+executes the actual INT and RETF. Both discard the consumed frame below SP
+after checking it. Replays cover the host's service implementation.
+
 The all-tests figure is the union of gameplay, special entries and compared
 paths. Standalone rule probes and DOS-only reference runs contribute no hits.
 Full block coverage does not imply that every edge, input or story was played.
