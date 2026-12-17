@@ -34,10 +34,13 @@ the battle active. Stage IDs 42, 43 and 49 remain isolated win/loss probes.
 Two additional runs select children 37 and 44 directly at GO's load point.
 The frame digests come from native runs.
 
-The 61 Windows x64 replays reached 15,093 of 25,314 blocks (59.62%), up
-from 12,920. The [coverage report](../../../docs/build.md#guest-block-coverage)
-excludes 263 blocks. GO always finds a mouse and enough memory. It cannot
-find an EMS driver, so GO and all ten overlays use file-backed resources.
+The 59 gameplay replays reach 13,430 of 25,313 eligible blocks (53.06%).
+The two direct entries add 1,663 blocks. With 11,179 DOS comparison paths,
+total coverage is 25,313 of 25,313 (100%). The
+[coverage report](../../../docs/build.md#guest-block-coverage) excludes
+264 blocks. GO always finds a mouse and enough memory. It cannot find an
+EMS driver, so GO and all ten overlays use file-backed resources. In
+overlay 46, the loop at 0725h never returns to the jump at 0430h.
 
 ## Reading the evidence
 

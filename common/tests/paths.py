@@ -88,7 +88,7 @@ def inventory(module, base, data, code, heads, index):
                 break
         offset = (cs - base) * 16 + start
         raw = bytes(data[offset:offset + sum(o.length for o in ops)])
-        if name == "patch" and op.body.startswith("switch ("):
+        if name == "patch" and (op.body.startswith("switch (") or raw.endswith(b"\x90" * op.length)):
             # A mutable opcode slot may contain more than one instruction.
             ops.pop()
             decoder = Decoder(raw[-op.length:])
@@ -392,8 +392,16 @@ class Runner:
             if block is None or key in path:
                 break
             at = key[1] * 16 + key[2]
-            if self.dos[at:at + len(block.raw)] != block.raw:
-                break
+            current = self.dos[at:at + len(block.raw)]
+            if current != block.raw:
+                # Allow only a known writable operand, never an arbitrary
+                # instruction change. Unicorn reads the updated guest bytes.
+                field = self.mutable.get(key)
+                if not field:
+                    break
+                lo, hi = field
+                if current[:lo] != block.raw[:lo] or current[hi:] != block.raw[hi:]:
+                    break
             try:
                 if not self.execute(key, block):
                     break
@@ -422,6 +430,7 @@ def check(exe, game, run, port, spec):
     runner = Runner(library)
     runner.setup = getattr(spec, "setup", None)
     runner.services = getattr(spec, "SERVICES", {})
+    runner.mutable = getattr(spec, "MUTABLE", {})
     rows = (run / "blocks.txt").read_text(encoding="ascii").splitlines()
     index = {key: i for i, key in enumerate(rows)}
     dead = set(getattr(port, "DEAD_BLOCKS", ()))

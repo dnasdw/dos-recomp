@@ -45,6 +45,9 @@ DEAD_BLOCKS.update(
         0xA0, 0xA3, 0xA4, 0xB5, 0xB6, 0xBE, 0xC4, 0xCD, 0xD0, 0xEF,
     )
 )
+# The return address after CALL 0725h in overlay 46 has no other caller.
+# 0725h loops via the unconditional JMP at 0734h and never returns.
+DEAD_BLOCKS.add("46 0960:0430")
 
 
 def seeds(module, data):
