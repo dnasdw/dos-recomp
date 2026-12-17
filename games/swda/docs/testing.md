@@ -60,8 +60,21 @@ The [native driver](../tests/rules.c) links the same generated objects as the de
 | 4 | FIG 2CC6h | Random table indexing and wrap at 2000h |
 | 6 | FIG 263Fh | Normal and doubled damage at one HP below, at and above lethal |
 
-The separate [MEO comparison](../tests/reference.py) checks all 320 × 200 pixels before the first palette rotation. The 53 frame hashes cover six [opening frames](../tests/smoke.py) and 47 [other frames](../tests/frames.py), including 14 main-story and 16 ending frames. They are reviewed native captures, separate from the DOS comparison.
+The separate [MEO comparison](../tests/reference.py) checks all 320 × 200 pixels before the first palette rotation. The 57 frame hashes cover six [opening frames](../tests/smoke.py) and 51 [other frames](../tests/frames.py), including 14 main-story and 16 ending frames. They are reviewed native captures, separate from the DOS comparison.
 
 ## Evidence
 
 Open `index.html` in the printed `.work/swda/verify-*/` directory. It links to the frames, per-case input events, execution traces, `rules.csv` and `passed.txt`. The latter records the native executable hash and results. For manual inspection, copy a scenario directory and run SwdaNative.exe there, then load slot one. For the story checkpoints, use the named replay directory, such as `ending/`, and leave `prepare-ending/` for inspecting the setup trace. Preserve the evidence directory if you need the original test outputs.
+
+## Extended coverage
+
+The menu replay checks loading ME01.RSK at the pier. Three additional
+command 48 scripts select ORC table offsets 12, 14 and 30 (decimal).
+Each fight must load the expected backdrop, hand control back to RPG
+and persist actor two with the expected party HP. The last fight leaves
+both members at zero HP. The selector is a byte offset into a word table,
+so arbitrary consecutive numbers can produce invalid encounters.
+
+The 22 Windows x64 replays reached 5,073 of 9,466 blocks (53.59%), up from
+4,694. Use [replay coverage](../../../docs/build.md#guest-block-coverage)
+to list remaining entries.

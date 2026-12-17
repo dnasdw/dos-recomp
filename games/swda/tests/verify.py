@@ -121,8 +121,8 @@ def encounter(exe, game, out, enabled):
     return "Encounter switch on: victory, 60 silver, second party member at 82 HP"
 
 
-def resume(exe, game, out):
-    run = fixture(game, out, "resume")
+def battle_fixture(game, out, name, selector):
+    run = fixture(game, out, name)
     path = run / "SAVE/SAVE.ZA1"
     data = bytearray(path.read_bytes())
     pack_into("<H", data, 0x610, 2)
@@ -131,9 +131,35 @@ def resume(exe, game, out):
     data = bytearray(path.read_bytes())
     pack_into("<H", data, map_record(data) + 6 + 24 + 18, 0x36)
     path.write_bytes(data)
+    # The selector is a byte offset into the ORC.EXE word table.
+    # Zero selects the local encounter. The first six words are not battles.
+    script(run, "CHNA1.EXE", 0x34, [48, 4, selector], [9, 16, 1, 37, 0x16, 6])
+    return run
+
+
+def fight(exe, game, out, selector, hp):
+    run = battle_fixture(game, out, f"fight-{selector}", selector)
+    keys = [(t, 28) for t in range(30500, 64000, 600)]
+    log = play(exe, run, keys, battle=True)
+    result = (run / "SAVE/SAVE.ZAQ").read_bytes()
+    expect(fields(result, 0x14A, 0x1E9, 0x610), (*hp, 4), run.name)
+    background = 6 if selector == 30 else 2
+    expect(f"rb BA/BA{background:02}.RSK " in log, True, run.name)
+    return f"Battle {selector}: party HP {hp}"
+
+
+def status(exe, game, out):
+    run = fixture(game, out, "status")
+    keys = [(27500, 28, 240), (29000, 80)] + [(t, 28) for t in range(33700, 38500, 700)]
+    log = play(exe, run, keys)
+    expect("rb ME01.RSK " in log, True, run.name)
+    return "Pier menu opened from slot one"
+
+
+def resume(exe, game, out):
+    run = battle_fixture(game, out, "resume", 0)
     # Command 48 abandons the RPG stack. The next EXEC must dispatch actor
     # two, clear the pending event and persist its flag and destination.
-    script(run, "CHNA1.EXE", 0x34, [48, 4, 0], [9, 16, 1, 37, 0x16, 6])
     keys = [(t, 28) for t in range(30500, 44800, 750)]
     log = play(exe, run, keys + save_keys(24000), battle=True)
     expect(log.partition("return 3 434f")[2].count("rb CHNA1.EXE "), 1, run.name)
@@ -196,6 +222,10 @@ def check(exe, game, work):
             pool.submit(rules.check, driver, game, out, seed),
             pool.submit(round_trip, exe, game, out),
             pool.submit(resume, exe, game, out),
+            pool.submit(status, exe, game, out),
+            pool.submit(fight, exe, game, out, 12, (67, 100)),
+            pool.submit(fight, exe, game, out, 14, (45, 100)),
+            pool.submit(fight, exe, game, out, 30, (0, 0)),
         ]
         jobs.extend(
             pool.submit(case, exe, game, out) for case in (story.passage, story.inn, story.chamber)
