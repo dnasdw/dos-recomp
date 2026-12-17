@@ -34,7 +34,7 @@ For a far CALL or JMP whose pointer changes at runtime, call `blocks16.writable_
 
 Use `analyze.mz_pushed_far_pointers(raw, image, callees)` for callbacks passed by pushing the relocated segment and offset immediately before a far call. Supply the loaded CS:IP pairs of known callees.
 
-For contiguous page-aligned MZ overlays, `analyze.load_mz_overlays(raw, base)` yields each relocated image and its relocation sites after the resident program. Use `analyze.relocated_far_tables` and `analyze.relocated_far_immediates` to find callback candidates. Keep the minimum table length, pointer filters and overlay mapping in the game.
+For contiguous page-aligned MZ overlays, `analyze.load_mz_overlays(raw, base)` yields each relocated image and its relocation sites after the resident program. For six-byte Microsoft LINK INT 3Fh stubs, pass the resident image and table offsets to `analyze.link_overlay_stubs` to recover overlay numbers and entry offsets. Use `analyze.relocated_far_tables` and `analyze.relocated_far_immediates` to find callback candidates. Keep the minimum table length, pointer filters and overlay mapping in the game.
 
 For an unpacked image, pass the image-relative offsets of relocated segment words to `analyze.relocated_far_pointers(image, sites, start, end)` or `analyze.relocated_far_calls(image, sites, start, end)`. Each returns pairs of an image offset and a CS:IP target. The offset identifies the pointer or the 9Ah call opcode respectively. Choose separate ranges for known callback data and code.
 

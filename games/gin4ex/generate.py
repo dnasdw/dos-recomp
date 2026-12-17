@@ -5,6 +5,7 @@ import struct
 
 from analyze import (
     Analyzer,
+    link_overlay_stubs,
     load_com,
     load_mz,
     load_mz_overlays,
@@ -122,12 +123,10 @@ def prepare(module, raw):
             segments.append(base + len(body) // 16)
             body.extend(part)
             body.extend(bytes(-len(body) % 16))
-        for at in range(start, start + 6 * count, 6):
-            assert body[at : at + 2] == b"\xcd?"
-            k, off = struct.unpack_from("<HH", body, at + 2)
-            seg = segments[word(data, ds + number + 2 * k)]
-            off += word(data, ds + bias + 2 * k)
-            struct.pack_into("<BHH", body, at, 0xEA, off, seg)
+        for at, overlay, off in link_overlay_stubs(
+            data, start, count, bias_table=ds + bias, number_table=ds + number
+        ):
+            struct.pack_into("<BHH", body, at, 0xEA, off, segments[overlay])
             roots.append((base + start // 16, at - start + start % 16))
         data = bytearray(data)
         data[init + 36 : init + 40] = bytes(4)  # Skip the overlay manager initializer.
