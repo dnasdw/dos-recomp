@@ -429,6 +429,10 @@ static void dos(CPU *c) {
 #include "sound.h"
 #include "video.h"
 void interrupt(CPU *c, unsigned n) {
+#ifdef DOS_INTERRUPT_HOOK
+    if (interrupt_hook(c, n))
+        return;
+#endif
     switch (n) {
     case 0x20:
         quit = 1;

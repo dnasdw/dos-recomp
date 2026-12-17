@@ -18,6 +18,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Romance of the Three Kingdoms IV with Power Up Kit (三国志 IV 威力加强版)](games/san4pk/README.md) | `san4pk` | [Changelog](games/san4pk/CHANGELOG.md) | [45.89%](games/san4pk/docs/port.md) | 100% | Open |
 | [The Legend of Heroes III: The White Witch (英雄传说 III 白发魔女)](games/ed3/README.md) | `ed3` | [Changelog](games/ed3/CHANGELOG.md) | [75.18%](games/ed3/docs/port.md) | 100% | [Complete · 83.57% in survey](games/ed3/docs/uncovered.md) |
 | [Super (超时空英雄传说)](games/super/README.md) | `super` | [Changelog](games/super/CHANGELOG.md) | [65.07%](games/super/docs/port.md#coverage) | 100% | Open |
+| [Dragon Knight 4 (龙骑士4)](games/dra4/README.md) | `dra4` | [Changelog](games/dra4/CHANGELOG.md) | [75.10%](games/dra4/docs/port.md#coverage) | 100% | Open |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 

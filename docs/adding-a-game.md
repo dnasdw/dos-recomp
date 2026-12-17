@@ -42,7 +42,7 @@ For an unpacked image, pass the image-relative offsets of relocated segment word
 
 For a linked 8087 software emulator, use `discover(..., emu87_ints=True)` and provide the guest interrupt roots. The host must pass the saved IP to the emulator so it can read inline operands. The next compiled block starts after those operands. The option applies only to the current discovery run.
 
-For a guarded word jump through `CS:[BX+disp]`, `ax_switch_count` recognizes doubling with SHL or ADD. It also recognizes a TEST mask and right shift that yield an even byte offset when both guards lead to the same default. Use the returned entry count with `near_table`. Mask the table displacement with `0xffff` before adding the segment's image offset.
+For a guarded word jump through `CS:[BX+disp]`, `ax_switch_count` recognizes doubling with SHL or ADD. The comparison can use a word or a sign-extended byte from 0 to 127, as in the [DRA4 direction table](../games/dra4/generate.py). It also recognizes a TEST mask and right shift that yield an even byte offset when both guards lead to the same default. Use the returned entry count with `near_table`. Mask the table displacement with `0xffff` before adding the segment's image offset.
 
 Alternatively, `blocks16.bx_switch_targets` reads the guarded table directly. Pass `default_count` only for known unguarded tables. In overlays outside guest RAM, enqueue the targets and use `step16.static_bx_jump` for immutable tables. For inline 8087 operands, reserve writable space before a compiled RETF and pass its address to `step16.staged_emu87`.
 
@@ -55,6 +55,8 @@ Pass the relocated images and the analysis function to [`generate_images`](../co
 Put native code in `games/<id>/src/` and CMake targets in `games/<id>/CMakeLists.txt`. Reference generated files through `GENERATED`. The common host links `recomp16` and `dos_audio`. Reuse game object files in diagnostic targets when comparing compiled behaviour. Keep game-specific DOS services, timing and graphics assumptions local.
 
 For the [shared SDL host](../common/host.c), call `add_dos_port(Target 0 1 ...)` with the generated module numbers. The helper creates `<id>_core` and the executable. Provide `src/game.h` for dimensions, titles and constants, and `src/port.h` for image selection, startup, DOS EXEC/exit, interrupt extensions and file policy. The host includes the latter once, with access to its CPU and DOS state. See [SWDA hooks](../games/swda/src/port.h) and [Angel II hooks](../games/angel2/src/port.h).
+
+If the program installs a handler for an interrupt the host already implements, define `DOS_INTERRUPT_HOOK` in `game.h` and provide `static bool interrupt_hook(CPU *c, unsigned n)` in `port.h`. Return true after handling the interrupt or false to continue to the built-in service. See the [DRA4 launcher and font handlers](../games/dra4/src/port.h).
 
 For EMS, include [dos_ems.h](../common/dos_ems.h) in the port and route INT 67h to `dos_ems(c)`. Define `EMS_FRAME` (segment), `EMS_PAGES` (16 KiB pages) and `EMS_HANDLES` (including handle zero) before inclusion if the program needs a specific layout. The adapter writes the physical page list through the guest memory helpers. The pcrecomp runtime manages allocation and mapping.
 

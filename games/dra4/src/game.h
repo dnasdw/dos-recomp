@@ -1,0 +1,12 @@
+#define GAME_TITLE "龍騎士 IV"
+#define GAME_ID "DRA4"
+#define GAME_ARCHIVE "START.MES"
+#define IMAGE_COUNT 2
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 480
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1200
+#define DOS_INTERRUPT_HOOK
+#define DOS_IRQ0_EOI
+#define DOS_MOUSE_CURSOR
+void xms(CPU *);
