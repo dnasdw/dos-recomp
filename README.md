@@ -15,6 +15,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Taikou Risshiden (太阁立志传)](games/taikou/README.md) | `taikou` | [Changelog](games/taikou/CHANGELOG.md) |
 | [Richman 3 (大富翁 3)](games/rich3/README.md) | `rich3` | [Changelog](games/rich3/CHANGELOG.md) |
 | [Legend of the Galactic Heroes IV EX (银河英雄传说 IV EX)](games/gin4ex/README.md) | `gin4ex` | [Changelog](games/gin4ex/CHANGELOG.md) |
+| [Romance of the Three Kingdoms IV with Power Up Kit (三国志 IV 威力加强版)](games/san4pk/README.md) | `san4pk` | [Changelog](games/san4pk/CHANGELOG.md) |
 
 ## Build
 
