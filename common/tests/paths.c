@@ -1,9 +1,11 @@
 // Exercise the compiled dispatcher in isolation. Device requests are recorded
 // for comparison with DOS and never reach the filesystem or the real devices.
 #include "host.h"
+#include "vector.h"
 #include <setjmp.h>
 
 static unsigned *events;
+static int math_vectors;
 static jmp_buf stop;
 
 static void record(unsigned value) {
@@ -12,7 +14,12 @@ static void record(unsigned value) {
     events[++events[0]] = value;
 }
 
-void interrupt(CPU *c, unsigned n) { record(0x10000 | n); }
+void interrupt(CPU *c, unsigned n) {
+    record(0x10000 | n);
+    // Transfer control to the game's own MSEM87 handler.
+    if (math_vectors && n >= 0x34 && n <= 0x3c)
+        guest_vector(c, n, c->ip);
+}
 uint8_t port_in8(CPU *c, uint16_t port) {
     record(0x20000 | port);
     return 0x5a;
@@ -43,7 +50,8 @@ int recomp_mem_write8(CPU *c, uint32_t addr, uint8_t value) { return 0; }
 void missing(CPU *c) { longjmp(stop, 2); }
 void recomp_div0(const char *message) { longjmp(stop, 1); }
 
-int dos_step(unsigned module, unsigned index, uint32_t *state, uint8_t *ram, unsigned *log) {
+int dos_step(unsigned module, unsigned index, uint32_t *state, uint8_t *ram, unsigned *log,
+             int use_math) {
     CPU c;
     cpu_init(&c);
     c.mem = ram;
@@ -56,6 +64,7 @@ int dos_step(unsigned module, unsigned index, uint32_t *state, uint8_t *ram, uns
         *narrow[i] = (uint16_t)state[8+i];
     }
     events = log;
+    math_vectors = use_math;
     events[0] = 0;
     dos_hits[index] = 0;
     switch (setjmp(stop)) {

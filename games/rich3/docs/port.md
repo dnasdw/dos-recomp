@@ -33,7 +33,10 @@ runs three 12-minute computer-controlled matches. The reference assets have
 The tests check the precise missing PVS probes and the resulting board frames.
 A second resource set with the same executable produces different events.
 
-On Windows x64 the 20 replays reached 8,057 of 14,508 blocks (55.53%), up
-from 5,435. The count excludes 15 x87-only entries in MSEM87 because the BIOS
-reports no coprocessor. The [coverage report](../../../docs/build.md#guest-block-coverage)
-lists individual addresses for this build.
+On Windows x64 the 20 gameplay replays reached 8,057 of 14,508 blocks (55.53%).
+Another 6,888 DOS comparison paths brought the union to 14,508 (100%).
+The count excludes 15 x87-only entries in MSEM87 because the BIOS reports
+no coprocessor. The comparisons exercise the linked MSEM87 interrupt handlers
+and check that bit 1 of the saved FLAGS word stays set after arithmetic.
+The [coverage report](../../../docs/build.md#guest-block-coverage) lists
+individual addresses for this build.

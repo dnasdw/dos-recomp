@@ -181,7 +181,7 @@ class Runner:
         lib = ct.CDLL(str(library))
         self.step = lib.dos_step
         self.step.argtypes = [ct.c_uint, ct.c_uint, ct.POINTER(ct.c_uint32),
-                              ct.c_void_p, ct.POINTER(ct.c_uint)]
+                              ct.c_void_p, ct.POINTER(ct.c_uint), ct.c_int]
         self.compare = lib.dos_compare
         self.compare.argtypes = [ct.c_void_p, ct.c_void_p]
         self.events = (ct.c_uint * 513)()
@@ -196,6 +196,11 @@ class Runner:
         self.initial = self.uc.context_save()
 
     def interrupt(self, uc, n, _):
+        if n == 0x3D and self.math:
+            # The software emulator's WAIT has no outstanding hardware work.
+            assert any(op.emu87_int == n and op.address + op.length == uc.reg_read(REGS[IP])
+                       for op in self.ops)
+            return
         self.log.append(0x10000 | n)
         if not n and not self.in_stub:
             uc.emu_stop()
@@ -248,6 +253,10 @@ class Runner:
                     state[AX] = op.op2.disp & 0xFFFF
         if self.setup:
             self.setup(key, block, variant, state, self.dos)
+        if self.math:
+            segment, normal, override = self.math
+            for n in range(0x34, 0x3D):
+                put(self.dos, 0, 4 * n, override if n == 0x3C else normal, segment)
         self.state = state
         ct.memmove(self.native, self.dos, SIZE)
         self.uc.context_restore(self.initial)
@@ -310,6 +319,7 @@ class Runner:
 
     def reference(self, key, block):
         uc = self.uc
+        self.ops = block.ops
         _, cs, ip = key
         start = cs * 16 + ip
         uc.ctl_remove_cache(start, start + len(block.raw))
@@ -350,6 +360,18 @@ class Runner:
             return self.stack_interrupt(last)
         if service is not None:
             self.service(last, service)
+        if self.math and last.emu87_operand_ip is not None:
+            # Unicorn stops after CD nn. Dispatch through the installed
+            # vector with a real-mode frame pointing at the inline operand.
+            n = last.emu87_int
+            assert self.log[-1] == 0x10000 | n
+            assert uc.reg_read(REGS[IP]) == last.emu87_operand_ip
+            ss, sp, flags = (uc.reg_read(REGS[r]) for r in (SS, SP, EFLAGS))
+            sp = (sp - 6) & 0xFFFF
+            put(self.dos, ss, sp, last.emu87_operand_ip, cs, flags & 0xFFFF)
+            target, seg = struct.unpack_from("<HH", self.dos, 4 * n)
+            uc.reg_write_batch(((REGS[SP], sp), (REGS[EFLAGS], flags & ~0x200),
+                                (REGS[CS], seg), (REGS[IP], target)))
         return True
 
     def execute(self, key, block):
@@ -358,7 +380,7 @@ class Runner:
         if not self.reference(key, block):
             return False
         actual = self.state
-        fault = self.step(key[0], block.index, actual, self.native, self.events)
+        fault = self.step(key[0], block.index, actual, self.native, self.events, bool(self.math))
         if fault == 1 and self.log and self.log[-1] == 0x10000:
             return False
         assert not fault, (address(key), fault, self.log)
@@ -443,6 +465,7 @@ def check(exe, game, run, port, spec):
         print("id\tstate\tblocks", file=f)
         for m, base, data, code, heads in getattr(spec, "images", images)(port, game):
             runner.base, runner.data = base, bytes(data)
+            runner.math = getattr(spec, "MATH", {}).get(m)
             blocks = dict(inventory(m, base, data, code, heads, index))
             assert len(blocks) == spec.COUNTS[m]
             blocks = {k: v for k, v in blocks.items() if address(k) not in dead}
