@@ -75,6 +75,10 @@ and persist actor two with the expected party HP. The last fight leaves
 both members at zero HP. The selector is a byte offset into a word table,
 so arbitrary consecutive numbers can produce invalid encounters.
 
-The 22 Windows x64 replays reached 5,073 of 9,466 blocks (53.59%), up from
-4,694. Use [replay coverage](../../../docs/build.md#guest-block-coverage)
-to list remaining entries.
+Of the 22 Windows x64 replays, 11 use the original chapter scripts and
+reach 4,839 of 9,438 eligible blocks (51.27%). The other 11 install short
+CHNA scripts to stage saves, test prices or trigger fights. Independent
+[path comparisons](../../../docs/build.md#guest-block-coverage) cover all
+9,438 blocks in 4,415 paths (100% combined). The launcher has 28 unreachable
+blocks. The fixed arena satisfies its allocation and the host reports no
+XMS manager, leaving the launcher's cache disabled.

@@ -87,9 +87,23 @@ Generated sources live in `.work/<id>/generated/`. Replay directories are unique
 Add `--coverage` to `--verify` for an instrumented desktop build. For example,
 `uv run --locked build.py rich3 --game "$game" --verify --coverage`.
 The run prints a new `.work/<id>/coverage-*/` directory. Its `uncovered.md`
-lists counts and missing addresses by module. Each successful replay contributes
-a bitmap, even when another replay later uses the same save directory. Only the
-replay process counts. DOS reference runs and standalone rule probes do not.
+lists gameplay gaps and two coverage tables. `summary.csv` gives the same
+counts by module. Gameplay includes normal launches and loading prepared
+saves with the game's own menus. Replays that select a special entry or
+replace event scripts are counted separately. Each successful replay
+contributes its own bitmap, even across restarts in one directory.
+
+Ports with `tests/path_cases.py` also check paths of 2–12 distinct blocks
+against the original DOS instructions. The test loads the compiled dispatchers,
+supplies initial register and memory states and follows the resulting control
+flow. At each step it checks the actual block hit, registers, defined flags,
+memory and requests to the interrupt and I/O stubs. It fails on a mismatch or
+any eligible block missing from these paths. See `paths.tsv` for the paths
+and `blocks.tsv` for visit counts and the first path through each block.
+
+The all-tests figure is the union of gameplay, special entries and compared
+paths. Standalone rule probes and DOS-only reference runs contribute no hits.
+Full block coverage does not imply that every edge, input or story was played.
 
 Each entry in `blocks.txt` identifies one generated switch case by module and
 hexadecimal CS:IP. The generator follows the port's roots and control flow,

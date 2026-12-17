@@ -29,7 +29,7 @@ def checkpoint(exe, game, out, name, chapter, entry, actor, event):
     stage = smoke.prepare(game, out, "prepare-" + name)
     checked_file(stage, "MAPA.EXE", RESOURCES)
     script(stage, "CHNA2.EXE", 0x278, [37, entry, 6, 48, actor, 0])
-    log = smoke.play(exe, stage, smoke.new_game(), {22000: None})
+    log = smoke.play(exe, stage, smoke.new_game(), {22000: None}, scripted=True)
     expect("frame 22000 module 3 " in log, True, name + " checkpoint")
     run = fixture(game, out, name)
     checked_file(run, f"CHNA{chapter}.EXE", RESOURCES)

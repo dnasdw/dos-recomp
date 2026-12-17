@@ -68,12 +68,12 @@ def fixture(game, out, name):
     return run
 
 
-def play(exe, run, extra, *, battle=False, until=None):
+def play(exe, run, extra, *, battle=False, until=None, scripted=False):
     keys = smoke.title() + [(14500, 28), (19000, 28), (21700, 75), (22400, 28)]
     frames = dict(FRAMES[run.name])
     if until:
         frames.setdefault(until, None)
-    log = smoke.play(exe, run, keys + extra, frames)
+    log = smoke.play(exe, run, keys + extra, frames, scripted=scripted)
     loads = re.findall(r"^\d+ load (\d+)$", log, re.MULTILINE)
     expect(loads, ["0", "1", "2"] + (["3", "2"] if battle else []), run.name)
     if battle and (

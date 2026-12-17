@@ -29,6 +29,20 @@ class CoverageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 report(self.path, {key})
 
+    def test_special_and_compared_only_extend_the_union(self):
+        (self.path / "special-c.bin").write_bytes(bytes([0, 1, 1, 0]))
+        report(self.path, compared={"1 1000:0002", "1 1000:0004"})
+        text = (self.path / "uncovered.md").read_text()
+        self.assertIn("| Total | 2 | 4 | 2 | 50.00% |", text)
+        self.assertIn("| Total | 2 | 2 | 2 | 4 | 4 | 100.00% |", text)
+        self.assertIn("Total,2,2,2,4,4", (self.path / "summary.csv").read_text())
+        with self.assertRaises(ValueError):
+            report(self.path, {"1 1000:0002"})
+        with self.assertRaises(ValueError):
+            report(self.path, {"1 1000:0004"}, {"1 1000:0004"})
+        with self.assertRaises(ValueError):
+            report(self.path, compared={"2 1000:0000"})
+
     def test_bad_bitmap(self):
         for data in (bytes(3), bytes([0, 1, 2, 0])):
             (self.path / "a.bin").write_bytes(data)

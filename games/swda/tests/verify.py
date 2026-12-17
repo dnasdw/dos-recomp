@@ -20,7 +20,8 @@ def make_seed(exe, game, out):
     # Replace the long opening event with the map-transfer and redraw commands.
     # All four save components are produced by the game's own save menu.
     script(run, "CHNA2.EXE", 0x278, [37, 8, 6])
-    smoke.play(exe, run, smoke.new_game() + save_keys(first=True), {**FRAMES["seed"], 40000: None})
+    keys = smoke.new_game() + save_keys(first=True)
+    smoke.play(exe, run, keys, {**FRAMES["seed"], 40000: None}, scripted=True)
     for stem, size in FILES.items():
         expect((run / f"SAVE/{stem}1").stat().st_size, size, stem)
     data = (run / "SAVE/SAVE.ZA1").read_bytes()
@@ -95,7 +96,7 @@ def price(exe, game, out, amount):
     # Command 15 debits on success and replaces the active event stream.
     # Flags 15 and 16 straddle a word. Only the paid branch transfers maps.
     script(run, "CHNA1.EXE", 0x34, [15, 50, 0x36, 9, 15, 1], [9, 16, 1, 37, 0x16, 6])
-    log = play(exe, run, save_keys(), until=41000)
+    log = play(exe, run, save_keys(), until=41000, scripted=True)
     expect(log.count("rb CHNA1.EXE "), 1 if amount == 49 else 2, run.name)
     saved = (run / "SAVE/SAVE.ZA5").read_bytes()
     expected = (0x200C, 49, 1, 0, 0) if amount == 49 else (0x2012, 0, 0, 0x8000, 0)
@@ -140,7 +141,7 @@ def battle_fixture(game, out, name, selector):
 def fight(exe, game, out, selector, hp):
     run = battle_fixture(game, out, f"fight-{selector}", selector)
     keys = [(t, 28) for t in range(30500, 64000, 600)]
-    log = play(exe, run, keys, battle=True)
+    log = play(exe, run, keys, battle=True, scripted=True)
     result = (run / "SAVE/SAVE.ZAQ").read_bytes()
     expect(fields(result, 0x14A, 0x1E9, 0x610), (*hp, 4), run.name)
     background = 6 if selector == 30 else 2
@@ -161,7 +162,7 @@ def resume(exe, game, out):
     # Command 48 abandons the RPG stack. The next EXEC must dispatch actor
     # two, clear the pending event and persist its flag and destination.
     keys = [(t, 28) for t in range(30500, 44800, 750)]
-    log = play(exe, run, keys + save_keys(24000), battle=True)
+    log = play(exe, run, keys + save_keys(24000), battle=True, scripted=True)
     expect(log.partition("return 3 434f")[2].count("rb CHNA1.EXE "), 1, run.name)
     result = (run / "SAVE/SAVE.ZAQ").read_bytes()
     saved = (run / "SAVE/SAVE.ZA5").read_bytes()

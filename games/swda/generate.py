@@ -8,6 +8,17 @@ from common.translate import generate_images
 
 TARGET = "SwdaNative"
 VERIFY_TARGETS = ("swda_rules",)
+# The fixed arena always fits the launcher's 1000h paragraphs. INT 2Fh
+# reports no XMS manager, so 4399h stays clear and the cache-length table
+# at 2D0Ah remains zero. INT 61h falls through to the disk reader.
+DEAD_BLOCKS = {
+    f"0 0200:{ip}"
+    for ip in (
+        "0019 015E 0163 0176 0182 018C 0191 019C 019D 01BB "
+        "0201 0207 0212 0217 021A 022B 0231 0242 0251 028C "
+        "0291 02CF 02D2 02DD 02DE 02E5 02FF 033D"
+    ).split()
+}
 HASHES = {
     "SWDA.EXE": "b075987a5e8f44221ff52c451651f1f5538babf132bdad6fcdc2d49692a2155e",
     "MEO.EXE": "d3453e90c86d21beba28cc0b9389c05558c77b6b35ffffe1f482a786603e030b",

@@ -168,6 +168,10 @@ def generate(port, game, work, cd_audio=False):
     print(f"Generated {output}", flush=True)
 
 
+def path_tests(args):
+    return args.coverage and (ROOT / "games" / args.port / "tests/path_cases.py").is_file()
+
+
 def compile_game(args, port, work):
     config = "Debug" if args.debug else "Release"
     build_dir = work / HOST / config.lower()
@@ -191,6 +195,8 @@ def compile_game(args, port, work):
     if args.verify:
         targets.extend(port.VERIFY_TARGETS)
         targets.append("dos_audio_test")
+        if path_tests(args):
+            targets.append("dos_paths")
     subprocess.run(
         ["cmake", "--build", build_dir, "--parallel", "8", "--target", *targets],
         cwd=work,
@@ -234,7 +240,13 @@ def main():
         if args.coverage:
             from common.coverage import report
 
-            report(replay.coverage_dir, getattr(port, "DEAD_BLOCKS", ()))
+            compared = set()
+            if path_tests(args):
+                from common.tests import paths
+
+                spec = importlib.import_module(f"{package}.tests.path_cases")
+                compared = paths.check(exe, args.game, replay.coverage_dir, port, spec)
+            report(replay.coverage_dir, getattr(port, "DEAD_BLOCKS", ()), compared)
     if args.install:
         from common.replay import stage_binary
 

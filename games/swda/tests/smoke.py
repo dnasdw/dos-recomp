@@ -34,11 +34,12 @@ def prepare(game, work, name=None):
     return run
 
 
-def play(exe, run, keys, frames):
+def play(exe, run, keys, frames, *, scripted=False):
     events = [(t, "f", t) for t in frames]
     for t, key, *duration in keys:
         events.extend([(t, "k", key), (t + (duration or [60])[0], "k", key + 128)])
-    log = replay(exe, run, "".join(f"{t} {op} 0 0 {arg}\n" for t, op, arg in sorted(events)))
+    events = "".join(f"{t} {op} 0 0 {arg}\n" for t, op, arg in sorted(events))
+    log = replay(exe, run, events, special=scripted)
     for t, digest in frames.items():
         raw = (run / f"frame{t}.raw").read_bytes()
         if digest and hashlib.sha256(raw).hexdigest() != digest:
