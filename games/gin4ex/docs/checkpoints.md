@@ -24,11 +24,13 @@ Each outcome changes only four ownership bytes in the underlying game state. One
 
 ## Replaying the checkpoints
 
-The full suite exercises five opening encounters, thirteen strategy paths and eight tactical paths. Tactical actions include requesting withdrawal, inspecting the route, formation and fleet data, and submitting a move with a destination and facing. The move replay checks the transition into movement and combat. Opening the withdrawal request does not establish that the withdrawal completed.
+The full suite exercises five opening encounters, thirteen strategy menu paths and eleven tactical paths. Tactical actions include requesting withdrawal, inspecting the route, formation and fleet data, and submitting a move with a destination and facing. The move replay checks the transition into movement and combat. Three more replays open the flagship details, cancel a withdrawal request and give the first fleet a combat destination. The combat replay checks the second turn's progress report and the map after acknowledgement. A completed withdrawal remains untested.
+
+Three strategic replays advance the ordinary, imperial succession and fortress checkpoints through messages and reports. All three check the strategic map. The two event cases must also read EVENT.MRG.
 
 Each probe reloads its checkpoint in slot 1 of a separate test copy. The evidence folder stores the input script, trace and 640 × 400 BGRX frames for each probe. The [SHA-256 baselines](../tests/checkpoints.sha256) describe inspected native frames. They catch changes in the recompiled game and do not constitute independent DOS captures.
 
-The 63 Windows x64 gameplay replays reached 37,083 of 87,664 blocks (42.30%).
+The 69 Windows x64 gameplay replays reached 38,449 of 87,664 blocks (43.86%).
 With 37,016 DOS comparison paths, total coverage reached 87,664 of 87,664
 (100%). The [coverage report](../../../docs/build.md#guest-block-coverage)
 excludes 60 x87 hardware traps because all four MSEM87 copies select software

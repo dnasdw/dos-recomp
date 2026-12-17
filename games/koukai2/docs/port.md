@@ -43,9 +43,19 @@ The generator follows relocated far pointers in the data groups and decodes the 
 
 The numbers after each port are zero-based chapter and step indices in the captain's SNR file. The sample used seed 15220517 to draw one entry from each half of each captain's chapter list, considering substantial facility scripts for the starting port or any port. The fixtures keep those draws fixed and set additional conditions such as cash, location and nearby traffic. They exercise individual events and do not establish that the rest of each campaign can reach them.
 
-The [scene suite](../tests/scenes.py) compares 74 frames against [reviewed native hashes](../tests/scenes.sha256). It also plays the B2 dialogue on a separate copy, saves through the menu, checks that 7.1 became 7.2 in the file and reloads that save. The playable packs stay unchanged. Scenario subdirectories contain the input events, trace and 640 × 480 BGRX frames.
+The [scene suite](../tests/scenes.py) compares 88 frames against [reviewed native hashes](../tests/scenes.sha256). It also plays the B2 dialogue on a separate copy, saves through the menu, checks that 7.1 became 7.2 in the file and reloads that save. The playable packs stay unchanged. Scenario subdirectories contain the input events, trace and 640 × 480 BGRX frames.
 
 Separate Windows checks included an unattended opening and a copy of a pre-existing Lisbon save. DOSBox-X comparisons covered the town and status panels, Lisbon and Aden dialogue, overnight sailing, the battle menu and the movement grid. The BIOS font, animation phase and fleet positions can produce pixel differences. Full campaigns, natural progression into the endings, long voyages and complete battles remain unverified.
+
+Five additional replays inspect ship details and issue a stop order in
+battle A1, use the deposit keypad in B9, check the market quote in B7
+and continue the inn dialogue in C2. Each starts with the same ten-slot
+file as its original scene and leaves that file unchanged.
+
+Two private copies of B8 test the Lisbon shipyard. Only the cash balance
+changes. At 959 coins the shipwright refuses the sale. At 960 the balance
+drops to zero and the naming screen opens. The replay selects Latin letters
+and stops before naming the ship. Both checks leave the disk slots intact.
 
 ## Ending coverage
 
@@ -55,7 +65,7 @@ result words in the resident INT 65h data. END reads the record. Each run
 checks a distinct frame at 141 seconds and the return through the launcher
 to DOS.
 
-The 42 gameplay replays reach 8,541 of 26,667 eligible blocks (32.03%).
+The 49 Windows x64 gameplay replays reach 8,882 of 26,667 eligible blocks (33.31%).
 The six special entries add 1,909 blocks, including 1,720 in END. With
 12,519 DOS comparison paths, total coverage is 26,667 of 26,667 (100%).
 These include MAIN's relocated callbacks and the error handlers' return

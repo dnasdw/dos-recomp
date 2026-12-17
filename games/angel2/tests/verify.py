@@ -57,6 +57,25 @@ STAGES = {
     ("stage-38", 86000): "d8888ca852440fdf388be5b1758dd9ca09661fcf3948f145aa9ddf65cb11d701",
 }
 FRAMES = {
+    ("counter-6-3", 42000): "b2cbd3c9ea461c287fe9496b6129d805619a2917754aba1bfb2f6022c868225b",
+    ("counter-6-3", 50300): "e051d2bcb8ee11f6fd2f6430af8145a79ae285627d0bd68e039d11792bc23b19",
+    ("counter-6-4", 42000): "c07c72c93951ae784b16ba8e03b7add83274766b9ff22cb52e6965dde0bee2cf",
+    ("counter-6-4", 50300): "54e1f3cdc395326983088eafb2149f7731d6bf309f260eb7f539ad139c5afcf6",
+    ("counter-2-160", 42000): "7ab9acef990a598c476b786831c60e3b5978e41eeb0ad5551b1b4da9068ca1c4",
+    ("counter-2-160", 50300): "c6bc41afe24a5b635d868c9dd0f5dd902e1311fd030a791dfc9390d3ce3e77aa",
+    ("counter-7-160", 42000): "0e3dc6adb526a1df52000badd28a106925a12fd9245daa7c5d4da9d04b061ce4",
+    ("counter-7-160", 50300): "06e862d8070a51eb75f73cd5babc4fcdc5ec216de73ee0145b131939e4db48e7",
+    ("counter-12-160", 42000): "bca8d8dc8084148242adb53a2258da82f03ed9d7404572ff8963d60b926cc1e6",
+    ("counter-12-160", 50300): "dbbd63aba01aa7945f220a0be0eb45343d2901d011a368cc4deb6790d86b71ed",
+    ("counter-1-160", 42000): "500b1c7284c8fe63e0493670bd45c2285116df00dff9ed56257dcce61209b745",
+    ("counter-1-160", 50300): "86234e9146a7d043c37eb924681049eb7ca6d51a8369f54411b336863ef9f64c",
+    ("counter-9-160", 42000): "26f9898b54b8bbc5319b458735f258a8d2dbaff7a099d287ef9e6415b2eb1018",
+    ("counter-9-160", 50300): "c28b0c83f72d1055aa5ce1f52b024bf4b0f739465500e32900fab7a58f53079a",
+    ("duel-38", 32400): "2e2d561cb9557a39a258f0858969567bda8c27e38878c9b20d36e880aba0ba21",
+    ("duel-38", 41500): "67dbbb324616c7b71965e1bde81389f6b33cbd8ddb3d1dab7d10220a0be53392",
+    ("duel-39", 32400): "4f571e550fd8b4fd0c9bad83a691ef4c6079b34b5cfe612999c1fe034b24389f",
+    ("duel-39", 41500): "58461119ebed72b30c437a3e786eccb38d1ca1d5598267dba1d0ab0b1e5f8da5",
+    ("duel-39", 48000): "608b474655ad23c5f13afef536817642bb5d82b7835be89c44b3d1edd98f1647",
     ("both", 21000): "bdc041720ea98f2e299063a5ecca910e1f5ae0924f76c91f0a2c8008b7ecfa95",
     ("only-25", 17000): "70c0ce9460dec41c3fcac1dca562d1d6260d1b1f97ba97d17c6142f6e8a556f1",
     ("only-25", 41000): "727085d5c2b7eb8cb51ace43c6647e154fd239a09033ca0402b8fab3e6cef6c3",
@@ -276,6 +295,51 @@ def skill(base, seed, name, role, y, expected):
     return f"{name}: caster {own}, ally {ally}, enemy {enemy}, XP {xp}, freeze {ice}"
 
 
+def attack(base, seed, name, job, hp, target_hp):
+    # Attack the adjacent soldier from the same square with the same RNG.
+    r = Replay(base, name, seed)
+    r.save.scenario(0, None)
+    r.save.caster(1277, job)
+    put(r.save.body, 7808, hp)
+    r.save.unit(1278, 1, 1, 30)
+    r.save.unit(1227, 2, 44, target_hp)
+    r.click(22700, 220, 178)
+    r.click(25200, 468, 232)
+    r.click(27900, 220, 130)
+    return r
+
+
+def counterattack(base, seed, job, hp, remaining, enemy_hp, enemy_xp):
+    # At 3 HP the commander falls. At 4 HP the same blow leaves 1 HP.
+    # For the healthy party vary only the attacker's class.
+    name = f"counter-{job}-{hp}"
+    r = attack(base, seed, name, job, hp, 130)
+    if remaining == 0:
+        r.dialogue(43300, 10)
+        r.play([42000, 50300], modules=(21,))
+        return f"{name}: commander lost, colour prompt"
+    r.save_slot(43000)
+    after = Save(r.play([42000, 50300], saved=(0, 2))).body
+    expect(unpack_from("<HH", after, 7808), (remaining, 611), name)
+    expect(unpack_from("<HH", after, 10304), (enemy_hp, enemy_xp), name)
+    expect((after[1285], after[1235]), (128, 44), name)
+    return f"{name}: attacker {remaining} HP, defender {enemy_hp} HP"
+
+
+def melee(base, seed, hp):
+    # At 38 HP the final enemy falls. At 39 he survives and counters.
+    r = attack(base, seed, f"duel-{hp}", 6, 160, hp)
+    if hp == 38:
+        r.play([32400, 41500])
+        return "38 HP soldier defeated, victory dialogue"
+    r.save_slot(43000)
+    after = Save(r.play([32400, 41500, 48000], saved=(0, 2))).body
+    expect(unpack_from("<HH", after, 7808), (157, 611), "counterattack HP and XP")
+    expect(unpack_from("<HH", after, 10304), (1, 108), "surviving soldier HP and XP")
+    expect((after[1285], after[1235]), (128, 44), "spent attacker and defender")
+    return "39 HP soldier survives and counters"
+
+
 def commanders(base, seed, present):
     # SAY 108 mentions both commanders. Overlay 29 at 125f4h returns
     # victory as soon as either one is missing. Keep the DOS behaviour.
@@ -469,6 +533,15 @@ def check(exe: Path, game: Path, work: Path):
             pool.submit(finale, base, seed),
             pool.submit(rules.check, driver, game, out),
         ]
+        jobs.extend(pool.submit(melee, base, seed, hp) for hp in (38, 39))
+        # Class, starting HP, remaining HP, defender HP and defender XP.
+        for args in (
+            (6, 3, 0, None, None), (6, 4, 1, 92, 108),
+            (1, 160, 160, 41, 109), (2, 160, 160, 62, 109),
+            (7, 160, 160, 33, 109), (9, 160, 160, 65, 109),
+            (12, 160, 159, 88, 108),
+        ):
+            jobs.append(pool.submit(counterattack, base, seed, *args))
         jobs.extend(pool.submit(commanders, base, seed, ids) for ids in [(25, 26), (25,), (26,)])
         for args in [
             ("fire", 6, 207, (160, 30, 140, 614, 0)),

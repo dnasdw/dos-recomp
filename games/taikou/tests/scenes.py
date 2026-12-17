@@ -168,6 +168,49 @@ def reload_save(exe, run, name, slot, frames):
     assert "rb save.dat" in trace and path.read_bytes() == saved
 
 
+def battlefield(exe, root, pack, slot, frames):
+    # Replay Okehazama from the same council, changing the first field order.
+    # Keep the first command menu as a common control before branching.
+    orders = {
+        "inspect": [(88000, 144, 376), (91500, 324, 217)] + keys(20, 94000, 1400),
+        "challenge": [
+            (88000, 144, 392), (91500, 140, 376), (94500, 427, 237),
+            (97000, ENTER), (99300, ENTER),
+        ],
+        "rally": [(88000, 144, 359), (91500, 144, 359)] + keys(20, 94000, 1400),
+    }
+    for name, clicks in orders.items():
+        run = root / name
+        shutil.copytree(pack, run)
+        expected = {86500: frames["okehazama"][86500], **frames.pop(name)}
+        trace = play(exe, run, route("okehazama", slot, {}) + clicks, expected, max(expected) + 100)
+        assert "rb save.dat" in trace and "rb hex.put" in trace
+        assert (run / "SAVE.DAT").read_bytes() == (pack / "SAVE.DAT").read_bytes()
+
+
+def travel(exe, root, pack, slot, frames):
+    # Start each trip with the same Owari record and balance. Inspect
+    # the map and roster before comparing travel on foot and by town.
+    load = [(18000, 320, 142), (20000, 312, 176 + slot * 32)]
+    info = [(25000, 223, 420)]
+    routes = {
+        "provinces": info + [(26700, 231, 280)] + keys(3, 29400, 1500),
+        "castles": info + [(26700, 231, 316)] + keys(3, 29400, 1500),
+        "officers": info + [(26700, 231, 383), (28700, 164, 149)] + keys(2, 30600, 2200),
+        "kyoto": [
+            (25000, 103, 420), (26700, 540, 294), (30200, ENTER), (36900, 308, 147),
+        ] + keys(4, 40200, 1500),
+        "journey": [(25000, 184, 420)] + [(27300 + i * 1800, 316, 392) for i in range(5)],
+    }
+    for name, clicks in routes.items():
+        run = root / name
+        shutil.copytree(pack, run)
+        expected = frames.pop(name)
+        trace = play(exe, run, load + clicks, expected, max(expected) + 100)
+        assert "rb save.dat" in trace and "rb MAP.DAT" in trace
+        assert (run / "SAVE.DAT").read_bytes() == (pack / "SAVE.DAT").read_bytes()
+
+
 def check(exe, game, work, saved):
     assert len(saved) == SAVE_SIZE and saved[:5] == bytes([1, 0, 0, 0, 1])
     # Use the game's own post-messenger save from save_and_restart.
@@ -183,7 +226,7 @@ def check(exe, game, work, saved):
     # Include the remaining council as an extra control outside the draw.
     groups = {"Story": stories, "Actions": activities, "Sunomata": ["sunomata"]}
     expected = [name for names in groups.values() for name in names]
-    assert sorted(frames) == sorted(expected + ["reload-" + name for name in WRITERS])
+    frame_count = sum(map(len, frames.values()))
     for group, names in groups.items():
         pack = root / group
         package_assets(game, pack)
@@ -213,4 +256,7 @@ def check(exe, game, work, saved):
         # Hand off untouched copies. Each destructive replay used a different directory.
         (pack / "SAVE.DAT").write_bytes(data)
         stage_binary(exe, pack)
-    print(f"Verified {sum(map(len, frames.values()))} scene frames with sample seed {SAMPLE}")
+    travel(exe, root, root / "Actions", activities.index("gossip"), frames)
+    battlefield(exe, root, root / "Story", stories.index("okehazama"), frames)
+    assert sorted(frames) == sorted(expected + ["reload-" + name for name in WRITERS])
+    print(f"Verified {frame_count} scene frames with sample seed {SAMPLE}")

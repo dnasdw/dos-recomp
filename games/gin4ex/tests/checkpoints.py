@@ -232,6 +232,18 @@ def check(exe, game, work, saved):
     ]:
         tr = play(name, data, turn, frames, [5])
         assert "cd EVENT.MRG " in tr
+    # Continue through the meetings and reports until the strategic map
+    # returns. Keep the common confirmation clicks identical in all slots.
+    for name, data, frames in [
+        ("briefing", ordinary, [24500, 71600]),
+        ("succession", emperor, [24500, 47500, 71600, 111500]),
+        ("fortress-report", fortress, [71600, 111500]),
+    ]:
+        clicks = advance + [a for a in repeat(10100, 76, 1350, 595, 377) if a[0] < frames[-1]]
+        trace = play(name, data, clicks, frames, [5])
+        if data is not ordinary:
+            assert "cd EVENT.MRG " in trace
+
     control = play("before", sources[3], turn, [12800], [5])
     assert "cd EVENT.MRG " not in control
     for n in battles:
@@ -264,6 +276,20 @@ def check(exe, game, work, saved):
                 ]
                 frames += [25100, 30000, 41000, 46000]
         play(name, commander, clicks, frames, [5, 6])
+    # Select the flagship from Intel and cancel a withdrawal request.
+    play("flagship", commander, ORDER + [(23000, 254, 368), (26000, 230, 197)], [27500], [5, 6])
+    cancel = [ORDER[0], (13000, 589, 23), (15100, 585, 23)]
+    play("cancel-withdrawal", commander, cancel, [32000], [5, 6])
+
+    # Give the first fleet a combat destination. Confirm the order, advance
+    # the battle messages and acknowledge the second turn's progress report.
+    combat = ORDER + [
+        (23000, 254, 230), (24800, 182, 201), (26200, 116, 201),
+        (29000, 217, 324), (31900, 245, 373),
+    ]
+    combat += repeat(34000, 34, 2700, 595, 377) + [(147000, 410, 241)]
+    play("combat", commander, combat, [145000, 165000], [5, 6])
+
     end = advance + repeat(10400, 9, 1150) + repeat(21100, 12, 1150)
     for name, data, clicks, frame in [
         ("empire-loss", empire_loss, end, 30200),

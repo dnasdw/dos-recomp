@@ -42,6 +42,19 @@ The paired saves keep the early roster and inventory. MSAVE supplies the slot la
 
 The checkpoints skip intervening battles and campaign decisions. They do not test earning the flags, winning the final battle, long-term save compatibility or every dialogue branch. Frame digests are regression checks from reviewed native runs. The replays check audio activity without comparing individual samples.
 
+Another Julu replay starts from the same deployment in slot one. Select
+Liu Bei in the friendly roster, move and wait on each of the first two
+turns, then advance the reinforcement dialogue. On the third turn he
+attacks the adjacent infantry. The replay checks the first move, the
+reinforced roster, the experience award and the end-of-turn prompt.
+Both files in the original slot must remain unchanged.
+
+Three more replays deploy at Qinghe, Hanshui and Tiandang Mountain.
+Each one loads a fresh pair of files in slot one, closes the objectives,
+ends orders and selects the first enemy in the opposing roster. Four
+frames check the intervening turn and the view of the selected unit.
+The original pair of files must remain unchanged.
+
 ## Extended coverage
 
 With `--verify --coverage`, four additional battle saves complete the
@@ -49,7 +62,7 @@ deployment sample for parts 1/0 and 3/3. Five other slots start parts
 1/0, 1/1, 1/3, 3/3 and 4/1. Each replay checks the loaded chapter, a
 native frame and the absence of save writes.
 
-The 24 gameplay replays reach 13,496 of 23,970 eligible blocks (56.30%).
+The 28 Windows x64 gameplay replays reach 13,692 of 23,970 eligible blocks (57.12%).
 With 9,601 DOS comparison paths, total coverage is 23,970 of 23,970 (100%).
 The extra states include a TF-DED image width, GRPDRV loop counters and
 the saved TF-SSC return stack. The [coverage report](../../../docs/build.md#guest-block-coverage)

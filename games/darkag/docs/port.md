@@ -29,7 +29,7 @@ The [campaign test](../tests/verify.py) recognizes the supplied first slot by SH
 
 ### Playable checkpoints
 
-The [checkpoint test](../tests/checkpoints.py) writes five separate game copies under the printed `darkag-checkpoints-*` directory. Start the executable in a group, select a row and click the top-left hand. Use Enter to advance dialogue. Each `slot-N` subdirectory contains the recorded inputs, trace and any captured frames. All four save files must remain byte-identical during each replay.
+The [checkpoint test](../tests/checkpoints.py) writes five groups of four slots under the printed `darkag-checkpoints-*` directory. Start the executable in a group, select a row and click the top-left hand. Use Enter to advance dialogue. Each `slot-N` subdirectory contains the recorded inputs, trace and any captured frames. All four save files must remain byte-identical during each replay.
 
 | Row | `story` | `battle` | `special` |
 | --- | --- | --- | --- |
@@ -44,12 +44,22 @@ The [DOS reference](../tests/reference.py) runs MAIN's map lookup and the first 
 
 These saves change the location and selected state without playing the preceding chapters. They are suitable for testing a specific scene. Full campaign continuity, every combat and item interaction, other sound settings and other releases remain unverified.
 
+A four-member party also opens the inventory on map 5. The replay
+checks the medicine description, selection and four rows of party statistics.
+The slot must remain unchanged.
+
+Three separate replays load four members on map 5 and open the bonus menu.
+Spending two points manually, undoing those two points or choosing Auto
+leaves 3, 5 or 0 points respectively. Each replay moves the second member
+to reserve and saves to slot two. The tests compare the remaining points,
+all bytes from offset 0100h onward and the unchanged first slot.
+
 ## Extended coverage
 
 With the identified campaign, `--verify --coverage` starts a four-member
-party on ten more maps. It follows transitions to 01B5h, 01EEh and 02E8h,
-checks the initial event against DOS and verifies 525 damage results.
-The 38 gameplay replays reach 6,762 of 11,857 blocks (57.03%). With
+party on thirteen more maps. It follows transitions to 01B5h, 01EEh and 02E8h,
+checks the initial event against DOS and verifies 583 damage results.
+The 45 Windows x64 gameplay replays reach 7,126 of 11,857 blocks (60.10%). With
 4,733 DOS comparison paths, total coverage is 11,857 of 11,857 (100%).
 The paths check the font driver's XMS calls, retrace polling, display
 buffer copies and overlay returns. See the

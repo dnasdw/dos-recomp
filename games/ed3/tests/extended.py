@@ -115,6 +115,18 @@ def check_effects(exe, run, village):
     healthy = (582, 881, 942, 977)
     injured = (27, 133, 55, 776)
     cases = (
+        # Compare the same injured party across spell groups. Keep spells
+        # 20-23 fixed for the paired strategy rows.
+        ("school-08-order-1", injured, (8, 9, 10, 11), (1,) * 4,
+         "1a39f294556e72b149ba258aa6b882da706da51e099cd28ab2095e072a53ac65"),
+        ("school-14-order-1", injured, (20, 21, 22, 23), (1,) * 4,
+         "865188bca10836ac6cb5bbcfc12247ad9d60ee62071eefb0706be455293f35b9"),
+        ("school-14-order-2", injured, (20, 21, 22, 23), (2,) * 4,
+         "71dcab0b1923c35ea409d69e7eef6b810644d971d279aa731266f8602c44df52"),
+        ("school-20-order-1", injured, (32, 33, 34, 35), (1,) * 4,
+         "6dfb19a90cba56fb484ebef4446b8b6f90f750e895a8fb32975f9a65a757d1f1"),
+        ("school-28-order-1", injured, (40, 41, 42, 43), (1,) * 4,
+         "2ed60c246bb63ac3336369e87cc3a421f0fa26369d78fa15ffb9641a7a292901"),
         ("mixed-effects", healthy, (9, 10, 11, 0x25), (1, 1, 1, 2),
          "acd7ab38daa0cd833005fb4a1af3ff9a03d0ee7ce730d2f40b538e6222111071"),
         ("low-vp", injured, (0x1B, 0x1A, 0x26, 0x2A), (2, 2, 2, 2),
@@ -136,6 +148,19 @@ def check_effects(exe, run, village):
             d[at + 21] = i
             d[0x2D0 + i * 4:0x2D4 + i * 4] = bytes([order] * 4)
         run_case(exe, run, encode_record(run, d), name, keys, times, ((3, 5, 8, 8), digest))
+
+
+def check_orders(exe, run, village):
+    # Use the same party as the formation test. Select the first battle
+    # settings row instead, then edit the order grid in the field menu.
+    d = record_data(run, village, 8, 0x2001)
+    struct.pack_into("<II", d, 0x2F0, 9999, 999)
+    party(d, magic=True)
+    scans = {"x": 1, "e": 28, "d": 80, "r": 77}
+    moves = "x.e..e..e..erede..e..e"
+    keys = "".join(key(22000 + 620 * i, scans[c]) for i, c in enumerate(moves) if c != ".")
+    digest = "0af91550618e8cc4858418bab9e1d25a30a80ee4cd599ca560341b5d0fc22590"
+    run_case(exe, run, encode_record(run, d), "orders", keys, (25600, 28600, 33000, 38200), ((3, 5), digest))
 
 
 def check_route(exe, run, village):
@@ -171,6 +196,7 @@ def check(exe, run, save):
         record = encode_record(run, data)
         (bank / f"ED3_S00{slot}.DAT").write_bytes(record)
         run_case(exe, run, record, name, keys, times, EXPECTED[name])
+    check_orders(exe, run, village)
     check_effects(exe, run, village)
     check_route(exe, run, village)
     (run / "SAVE/ED3_S00@.DAT").write_bytes(save)

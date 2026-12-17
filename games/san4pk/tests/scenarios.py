@@ -121,10 +121,28 @@ def check(exe, game, work, data, *, seed):
     ]
     for name, x, follow in sample(orders, 2):
         play(name, army, DEPLOY + [(57500, x, 85)] + follow)
-    trace = play(
-        "attack", army, DEPLOY + [(57500, 190, 483), (59400, 254, 454), (61000, 298, 453)],
-    )
+    attack = DEPLOY + [(57500, 190, 483), (59400, 254, 454), (61000, 298, 453)]
+    trace = play("attack", army, attack)
     assert "rb HEXMAP.S4" in trace and "rb HUNIT.S4" in trace
+
+    # On day two, target the same adjacent unit in both replays. Charge
+    # directly or choose Guan Yu for the duel with Zhang He.
+    target = attack + [(74000, 254, 454), (76800, 255, 419)]
+    charge = play("charge", army, target + [(80800, 192, 255)])
+    duel = target + [(80800, 233, 255), (84200, 277, 329)]
+    duel += [(95500 + i * 1800, 360, 305) for i in range(23)]
+    trace = play("duel", army, duel)
+    assert "rb HIGRP.S4" in trace and "rb HIGRP.S4" not in charge
+
+    # Follow the intervening computer turns from the December campaign
+    # and the expedition save. Check the January settlement and each map
+    # before ending orders again. The April prompt interrupts one route.
+    months = END_TURN + [(30000 + i * 3200, 380, 310) for i in range(10)]
+    for start in range(66500, 184000, 39000):
+        months += [(start, 680, 106), (start + 1500, 414, 317)]
+        months += [(start + 6800 + i * 3400, 380, 310) for i in range(8)]
+    play("winter", data, months)
+    play("campaign", army, months)
 
     events = sample(["coalition", "locusts", "march", "april"], 3)
     if "coalition" in events:
@@ -134,10 +152,12 @@ def check(exe, game, work, data, *, seed):
         struct.pack_into("<H", cao, CITIES[18] + 1, leader(data, CAO))
         # Accept Dian Wei and follow the proclamation to a recipient.
         play("coalition", cao, END_TURN + [(33200, 432, 295)])
+        play("response", cao, [event for event in months if event[0] < 104500])
     if "locusts" in events:
         dong = last_turn(data, DONG, 191, 12)
         dong[CITIES[10] + 29] = 10
         play("locusts", dong, END_TURN)
+        play("relief", dong, [event for event in months if event[0] < 42000])
     if "march" in events:
         march = plot(data, 3)
         play("march", march, END_TURN)

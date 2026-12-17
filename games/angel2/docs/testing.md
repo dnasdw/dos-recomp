@@ -14,13 +14,15 @@ uv run --locked build.py angel2 --game "$game" --verify
 
 Use `--test` for a short replay against isolated copies of the resources and available saves. It verifies seven frames, the intro, the first battle, unit information, sound output and saving and reloading the fifth slot. It fixes the sound setting to Y13 in the copy.
 
-The full `--verify` run includes the short replay with empty save slots. It constructs 19 scenarios from fresh saves and checks 49 additional frames, module transitions and selected save fields. The program runs from a separate directory for each scenario. The suite never writes to the source installation.
+The full `--verify` run includes the short replay with empty save slots. It constructs 28 scenarios from fresh saves and checks 68 additional frames, module transitions and selected save fields. The program runs from a separate directory for each scenario. The suite never writes to the source installation.
 
 | Scenario | Checks |
 | --- | --- |
 | Two commanders | Both present keeps the battle active. Removing either one triggers victory and the save prompt. This matches the DOS routine despite the wording of objective 108. |
 | Airship | The escort reaches the boarding boundary, misses it by one tile, wins by defeating all enemies, or is lost. The boarding route continues to the rescue story. |
 | Dragon Tower | 100 HP keeps the fight active. At 99 HP the story advances through four dialogue segments to the victory prompt. |
+| Melee | Attack the adjacent soldier in stage 0. At 38 HP he falls and the victory dialogue opens. At 39 HP he counters with 1 HP left. The fifth slot records 157 HP and 611 XP for the attacker. |
+| Counterattack | Against a 130 HP soldier, start the commander at 3 HP or 4 HP. The fatal counter opens the defeat dialogue and colour prompt. The surviving commander has 1 HP in the fifth slot. Five more replays vary the healthy attacker's class and check both HP and XP totals. |
 | Skills | Fire and lightning deal 30 and 50 damage in the first battle fixture. Ice freezes the target. Healing restores 45 and 60 HP to two allies. Save comparisons also check experience and action flags. |
 | Final battle | Proceeding immediately and resuming a between-battle save produce the same decoded save body. The same attack leaves a 109 HP boss at 1 HP and defeats a 108 HP boss. |
 | Ending | The winning route reaches the results, epilogue and cemetery. A modified cemetery save resumes with one enemy left. Defeating it leads to the credits and The End. |
@@ -34,7 +36,7 @@ the battle active. Stage IDs 42, 43 and 49 remain isolated win/loss probes.
 Two additional runs select children 37 and 44 directly at GO's load point.
 The frame digests come from native runs.
 
-The 59 gameplay replays reach 13,430 of 25,313 eligible blocks (53.06%).
+The 68 Windows x64 gameplay replays reach 14,785 of 25,313 eligible blocks (58.41%).
 The two direct entries add 1,663 blocks. With 11,179 DOS comparison paths,
 total coverage is 25,313 of 25,313 (100%). The
 [coverage report](../../../docs/build.md#guest-block-coverage) excludes

@@ -38,7 +38,8 @@ By default, `--verify` samples three of six strategy menus, two of three battlef
 | Area | Checks across both seeds |
 | --- | --- |
 | Strategy | Send Jian Yong to search, inspect domestic allocations, request advice, and open the diplomacy, merchant and stratagem menus. |
-| Field battle | Dispatch Guan Yu from Pingyuan to Nanpi, deploy, inspect a unit, end orders, move and attack. A separate delegated battle runs until the force loses and the strategic map returns. |
+| Campaign turns | Load Liu Bei's December 189 save and the expedition variant separately. End orders each month and advance the intervening computer turns. Check the January settlement, the April prompt on the first route and the May map on the second. Additional inputs advance the coalition and locust events. |
+| Field battle | Dispatch Guan Yu from Pingyuan to Nanpi, deploy, inspect a unit, end orders, move and attack. On the second day, target the same enemy and either charge or send Guan Yu to duel Zhang He. Only the duel loads HIGRP.S4. A separate delegated battle runs until the force loses and the strategic map returns. |
 | February 190 | Compare Cao Cao with one and two cities. The two-city case accepts Dian Wei and follows the proclamation against Dong Zhuo. |
 | 192 | Observe locusts in January and the court scenes in March and April. Moving one required officer out of the city suppresses the March scene. |
 | Endings | Give all 43 cities to Liu Bei or Dong Zhuo. The player victory loads END, plays the credits through the final logo and exits. The opponent's unification returns to MAIN's menu. |
@@ -47,9 +48,9 @@ The DOS comparison runs MAIN at 1BDE:C65E and the corresponding compiled blocks 
 
 ## Extended coverage
 
-Use `--verify --coverage` to exercise all six strategy menus, three
-battlefield orders and four event setups in one run. The 23 gameplay
-replays reach 24,136 of 60,565 eligible blocks (39.85%). With 29,988 DOS
+Use `--verify --coverage` to exercise all six strategy menus, the
+battlefield orders and four event setups in one run. The 29 Windows x64 gameplay
+replays reach 26,620 of 60,565 eligible blocks (43.95%). With 29,988 DOS
 comparison paths, total coverage is 60,565 of 60,565 (100%). The paths
 include the linked overlays, virtual method tables and driver loops. The
 [coverage report](../../../docs/build.md#guest-block-coverage) excludes

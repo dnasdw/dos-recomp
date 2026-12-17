@@ -46,7 +46,7 @@ The ISO has 35 sectors. A two-second pregap puts track 2 at sector 185 and track
 - Replay the homecoming, festival and hilltop dialogue from a separate record. Follow the transfer to the ending program, check tracks 61–63, the credits and the final copyright screen, and require a normal DOS exit.
 - Return to the village save, open Other > Load and load the last numbered slot.
 - Generate a separate set of ten [additional records](../tests/extended.py) in `extra/SAVE`. Run each via Continue and check the ordered frames and CD track changes. Keep the first set of numbered slots intact.
-- Use four temporary Continue records to mix spells, vary HP and VP, and retreat from battle 2087h after an enemy encounters a route cycle. Check the route limit separately with a 127-step path and a cycle.
+- Use ten temporary Continue records to mix spells, vary HP and VP, and retreat from battle 2087h after an enemy encounters a route cycle. Five cases keep the same injured party on map 2001h. Two of them hold spell IDs 20–23 fixed and switch all four strategy rows between orders 1 and 2. An additional Continue replay follows the formation setup into the battle order grid. It checks four menu frames and the CD track sequence. Check the route limit separately with a 127-step path and a cycle.
 
 The DOS route walker stores four steps per byte in a 32-byte buffer. Its cursor starts at 127 and counts down. In the test on map 2011h, the original code follows two cells in a loop, wraps the cursor and eventually overwrites the animation count at DS:7334h. The ED3 generator guards the loop at 11F0:33B6h. A route ending at step 127 remains valid. If another step follows, the actor discards that route and can try again on the next update.
 
@@ -60,7 +60,7 @@ The [test library](../tests/paths.c) links the same compiled images as the game.
 
 With `--verify --coverage`, the [coverage report](../../../docs/build.md#guest-block-coverage)
 includes both TSV files and counts the compared paths in the all-tests column.
-On Windows x64 the 35 standard replays reached 8,268 of 11,128 blocks (74.30%).
+On Windows x64 the 41 standard replays reached 8,366 of 11,128 blocks (75.18%).
 The 8,748 DOS comparison paths brought the union to 11,128 (100%).
 The [larger replay survey](uncovered.md) used additional inputs and reached
 9,300 blocks. A synthetic entry can exercise a routine even if the normal

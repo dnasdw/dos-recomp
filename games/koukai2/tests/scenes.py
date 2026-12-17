@@ -144,16 +144,28 @@ ENTER = [(26000, 72), (29000, 28), (31900, 28), (35000, 28)]
 COMMAND = [(23000, 630, 300), (24000, 577, 335)]
 ENGAGE = COMMAND + [(t, 28) for t in (26000, 30000, 32100, 34400, 37000, 40000)]
 LAND = [(23000, 630, 390), (24200, 575, 359), (27000, 28)]
+BUY_SHIP = ENTER + [(t, 28) for t in (40000, 42700, 45700, 48000, 51000)]
 ROUTES = {
     "battle": ENGAGE + [(43000, 576, 312), (45000, 335, 215), (47600, 28)],
     "counterattack": ENGAGE + [(43000, 576, 312), (45000, 335, 181), (47600, 28)],
     "move": ENGAGE + [(43000, 28), (45000, 207, 211), (48000, 1), (50500, 28)],
+    "ship-info": ENGAGE + [(43000, 576, 325), (45500, 334, 184)] + [
+        (t, 28) for t in (48500, 51700, 55000, 57900)
+    ],
+    "stop": ENGAGE + [(43000, 576, 375), (45500, 210, 246)] + [
+        (t, 28) for t in (48500, 51700, 55000, 57900)
+    ],
+    "deposit": ENTER + [(40000, 28), (43700, 527, 397), (46400, 527, 397), (49000, 28)],
+    "lodging": ENTER + [(40000 + i * 2900, 28) for i in range(5)],
+    "quote": ENTER + [(40000 + i * 2900, 28) for i in range(5)],
     "no-enemy": COMMAND,
     "sailing": [(23000, 593, 373)],
     "landing": LAND + [(31500, 28), (35000, 555, 384), (38000, 28), (42000, 555, 402)],
     "offshore": LAND,
     "roundtrip": ENTER + [(40200, 630, 390), (42000, 575, 335), (44900, 28)],
     "market": ENTER + [(40000, 28), (43300, 28)],
+    "short-funds": BUY_SHIP,
+    "exact-funds": BUY_SHIP + [(54000, 45, 85)],  # Switch the name editor to Latin letters.
 }
 
 
@@ -207,8 +219,27 @@ def check(exe, game, work, base):
         (run / SAVE).write_bytes(original)
         for index, (name, _) in enumerate(cases):
             play(run, name, index, original)
-        if group == "A":
-            play(run, "move", 0, original)
+        # Reuse the original slots. Each extra route starts a new process.
+        extra = {
+            "battle": ("move", "ship-info", "stop"),
+            "bank": ("deposit",),
+            "market": ("quote",),
+            "inn": ("lodging",),
+        }
+        for index, (scene, _) in enumerate(cases):
+            for route in extra.get(scene, ()):
+                play(run, route, index, original)
+        if group == "B":
+            # Repeat the Lisbon shipyard visit with one coin below the
+            # quoted price and the exact amount. Keep the original pack.
+            for name, cash in (("short-funds", 959), ("exact-funds", 960)):
+                run = smoke.prepare(game, root)
+                slot = bytearray(original)
+                index = 7
+                assert cases[index][0] == "shipyard"
+                struct.pack_into("<I", slot, field(0x12AE) + index * SLOT, cash)
+                (run / SAVE).write_bytes(slot)
+                play(run, name, index, slot)
     run, saved = progression(exe, game, root, dict(groups["B"])["seville-inn"])
     play(run, "seville-reload", 0, saved)
     assert not expected, expected.keys()

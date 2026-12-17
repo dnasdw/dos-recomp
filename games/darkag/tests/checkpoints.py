@@ -190,14 +190,64 @@ def check(exe, game, work, image, source):
         print(f"Verified all four {group} slots in {run}", flush=True)
     print(f"Verified 20 checkpoint replays, {melee} DOS melee rolls and {count} HP results")
 
+    party_menu(exe, game, root, source)
     if replay.coverage_dir is not None:
         fields(exe, game, root, source, image, bank)
+
+
+def party_menu(exe, game, root, source):
+    # Load four members, distribute bonus points, bench the second member
+    # and save to the next row. Compare the entire persistent payload.
+    slot = checkpoint(source, 5, 48, 48, party=True)
+    run = prepare(game, root, name="inventory")
+    path = run / "DKGD.0"
+    path.write_bytes(slot)
+    # Inspect the medicine, select it and switch to the party statistics.
+    clicks = [
+        (800, 211, 214), (2400, 16, 48), (3450, 60, 118), (4450, 80, 43),
+        (5600, 15, 80), (6700, 83, 43), (7900, 16, 80),
+    ]
+    frames = {
+        4110: "d5c5b5179194336a35b25c79f031c80d1aaf21c26ee9e628575e01dc681a446d",
+        5150: "5d459af9ab553f3d8933fd5ebe53e0055d729a3c73cf513287630f682422322c",
+        6300: "c1129b0caafc80e3967914d65f76d8687b982f81124f046906e98af76233f458",
+        8700: "16aeab222aa13c5ad56e958be1baea1be6f569933b2e363f4ec31dc3cca35e01",
+    }
+    trace = play(exe, run, clicks, frames, 8700)
+    assert trace.lower().count("rb+ dkgd.0 ") >= 2 and path.read_bytes() == slot
+
+    manual = [(3300, 331, 150), (4000, 331, 150)]
+    for name, clicks, points, increases in (
+        ("manual", manual, 3, {0x21E2: 2}),
+        ("undo", manual + [(4700, 391, 280)], 5, {}),
+        ("auto", [(3300, 326, 280)], 0, {0x6E1: 1, 0x761: 1, 0x7DA: 1, 0x7E0: 1, 0x7E1: 1}),
+    ):
+        run = prepare(game, root, name=name)
+        path = run / "DKGD.0"
+        path.write_bytes(slot)
+        actions = [(800, 211, 214), (2450, 16, 110)] + clicks + [
+            (5500, 451, 280), (7050, 16, 144), (8000, 143, 210), (9000, 521, 262),
+            (10800, 16, 176), (11800, 81, 231), (12700, 128, 248), (13700, 266, 232),
+        ]
+        trace = play(exe, run, actions, {}, 15300)
+        assert trace.lower().count("rb+ dkgd.0 ") >= 2 and path.read_bytes() == slot
+        saved = (run / "DKGD.1").read_bytes()
+        assert (slot[0x14], saved[0x14]) == (5, points)
+        expected = bytearray(slot)
+        for at, delta in increases.items():
+            expected[at] += delta
+        expected[0x2E51] = 3
+        # The reserve remains in the roster, outside the active formation.
+        struct.pack_into("<2H", expected, 0x2E62, 0x100, 0x180)
+        struct.pack_into("<3H", expected, 0x2E72, 0x100, 0x180, 0x80)
+        assert saved[0x100:] == expected[0x100:], name
 
 
 def fields(exe, game, root, source, image, bank):
     # Start with all four party members. The event and every damage roll
     # are checked against MAIN, including fights between non-player units.
     cases = {
+        16: ([16], 58), 27: ([27], 0), 70: ([70], 0),
         5: ([5], 92), 11: ([11], 37), 21: ([21], 51), 22: ([22], 18),
         51: ([51, 0x1B8, 0x1EE], 0), 55: ([55], 39), 61: ([61, 0x1B5], 18),
         63: ([63, 0x2E8], 0), 69: ([69], 10), 80: ([80], 260),

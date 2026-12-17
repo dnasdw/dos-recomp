@@ -45,6 +45,32 @@ STORY = {
     },
 }
 SPELLS = {
+    1: {36500: "8a083f62d81a75107ed1e6780122dec4dc363353d2ce702cdff3cf8f149b1763"},
+    2: {36500: "be45a5125f6a308325a5c009b04fca42f8786122aa6c7fa38c2fbfbe17b19e72"},
+    3: {36500: "bdba0d0b6879b02ff0f7891b66e0c5aa0d8609b892c05a5d9174690262971327"},
+    4: {36500: "e8064de9195247ec29118dbc9f1671624688449c1a669bcf566144b1416908dd"},
+    5: {36500: "d741b5d1572041efca05016fa245ac79c0df569d52d32c414b84d2497dd291d9"},
+    9: {36500: "54ef875b5ca10de48ef49abcde1bbefb99d089b1ec2ed29067ef59e06da2c05a"},
+    10: {36500: "3dcbd729f1449f83dd9c786159953bccf4fa5c00d320333a183199bfa5081f7c"},
+    15: {36500: "b9ebecca8643caee6c14e2ec5c945667e3db587c62ab89478e5c7698a711e2ec"},
+    17: {36500: "65fffdae7b0f055fc8046bd2ca75adf22527d48306d41352a5d13b464c45d2d8"},
+    19: {36500: "d256167655ae1bc467f746090f0295bbe717d026411b4f0b7a82dc7db9d9619c"},
+    20: {36500: "70a91639f10050192478e0c76908a9da2b3ba3dec113ecc42e65d2323a804391"},
+    26: {36500: "7c6c0272e830c1c4ba7cd972542fcca02ffda8405e753cb3da472b8d70c9813b"},
+    27: {36500: "c545035594125b56b63b63275ce9eb6a8f85f9d27a1dacb8fe82af0b9cde76a9"},
+    29: {36500: "6fbc7dfb6f9a219c06b33a3099fe97502ca7e177f7ce0a54a9004f5063ab1996"},
+    30: {36500: "7c6c0272e830c1c4ba7cd972542fcca02ffda8405e753cb3da472b8d70c9813b"},
+    32: {36500: "2c5b460d0b3ad87944516aef5ce99620bd96a73252ee6733b1b4c42474feae6f"},
+    33: {36500: "5cd18cf2590e4b1700ac67aafd38de9445c1f8d5916e598024d70aab411a916d"},
+    37: {36500: "d4de3e4e499b4791f8b6088ef811f5cfd55285787913fbe998f22fbeadc518d7"},
+    38: {36500: "a9611636bb48baa196f219a2e29d3dae0b3ea3ff795193a07bad9ebded8e63aa"},
+    41: {36500: "65fffdae7b0f055fc8046bd2ca75adf22527d48306d41352a5d13b464c45d2d8"},
+    42: {36500: "4698e098de724fe1ca6338cd812b942d0a53c0fbe2adaead8e6514691670a908"},
+    45: {36500: "b9f7753469b59045641d0e75cd2c41eac9e264845c60425070827c1a4e6ba774"},
+    47: {36500: "79d351568ce6c1f6769e4651a9221f3238f82748f9a7e3a55e1762e0bdeb55ad"},
+    48: {36500: "f24a4426ee7e3b90666c5bba16e208364e8ab6d93fc0010b5c77853eeb0f9f85"},
+    52: {36500: "5986b24a6d40b1cab13364daee67a7d7f32469135977a4524b0e371a9a720b50"},
+    53: {36500: "67fbe2f78a541ee52b4fe95986788a400b6ce7fc30fd33d4e19c4be6bf096269"},
     14: {34800: "6690c1417326aaca8ca977ca962b9785c858d17fb9184d506697568018b9e439"},
     35: {34800: "e8115918e35c7fe1deb6a18ecae14752768daba9466b0d6bf4234fd1e0ff363c"},
     12: {34800: "96e29209b884e0f5f29a2febf827e7f2b584937017c8886f97713d999c76cfd9"},
@@ -146,6 +172,7 @@ def check(exe, game, work, source):
         (path / "FQ4GD.0").write_bytes(save)
         result = smoke.play(exe, path, actions, frames, until, keys=keys)
         assert result.count("rb FQ4GD.0") >= 2
+        assert (path / "FQ4GD.0").read_bytes() == save
         return result
 
     dialogue = [(34000 + 1500 * i, 314, 190) for i in range(13)]
@@ -167,6 +194,43 @@ def check(exe, game, work, source):
         "Verified 5 story scenes, dialogue, map return and preceding counters against DOS dispatch"
     )
 
+    # From one prepared campaign, select the hourglass, movement,
+    # diplomacy, team editor, roster and map display. The editor opens
+    # both rosters before selecting a member in the destination list.
+    orders = spell_save(source, 1)
+    for x, y, frames in (
+        (464, 80, {35000: "c91f878e3d04a64e37260bc4570597036c32c5f133592689696a47959273da40"}),
+        (496, 80, {35000: "33940e354691e0a89ca8c808ca9368d32583f9cc4fe003987fe48b5f8efa2970"}),
+        (560, 80, {37000: "ed4a9a5205170da6e66ad9da0da44b0c158c19097bb02872f284b58cfcb3bf78"}),
+        (464, 112, {
+            37000: "7a8a8dea9ae85d2224340b365a82d393ce79a6c88f53ebd70b3024c2067cf60f",
+            41400: "24f355032756792329ae6d41d94809d5194d6d779155e01be81f8fbdc0744e93",
+        }),
+        (496, 112, {
+            31300: "20ee82db24a208f0a823693a59a780ad8ed4adfeb2062e052af8b9db9015b15b",
+            35000: "9fab2296a0213d2adf2c2bb20aeaca542b4ab64d22d1181b664568f8d3bb0794",
+        }),
+        (528, 112, {31300: "6320f83855cce39b15bdd136d072c49628034f6d80337de29f86c8c43cba3fbc"}),
+    ):
+        clicks = LOAD + [(30000, x, y), (32000, 466, 152)]
+        if (x, y) == (464, 112):
+            clicks += [(34500, 88, 77), (36200, 70, 62), (38000, 397, 115), (39600, 409, 113)]
+        elif x == 560:
+            clicks += [(34500, 88, 77), (36200, 70, 62)]
+        run(orders, clicks, frames, max(frames))
+
+    # Enter combat with the same team and inspect each toolbar command
+    # before the first spell. Do not hold Space during these checks.
+    for x, digest in (
+        (132, "e4c26b68c3e6d381ce2675991fa0ac9910a66d8aa4ec697b1e0383a20b2c8c1b"),
+        (420, "052cb0384a70750425b760bd9c25cef7a46ea59b23b6ad77d699597aafce301a"),
+        (484, "48f79421cadd789687b536c16cd2d579b30f3e1f369cbdc05b480177d47fb33b"),
+        (516, "a0e3f822f99de5b339dc5a431714a72c8aef0de4128b6a2ca91f8f245193eda0"),
+        (548, "f6e4ccfff15babc7e7b916acbe1000b082de7724d2ae9a1099011e93b05833cc"),
+        (580, "ec61dd1d786c912fe960bb2d5aa29dd0bda051fec19d75c1ca3a5a58491958b1"),
+    ):
+        run(orders, EXPLORE + [(34500, x, 14)], {33300: BEFORE_CAST, 36000: digest}, 36000)
+
     for spell in sorted(SPELLS):
         frames = {33300: BEFORE_CAST, **SPELLS[spell]}
         trace = run(spell_save(source, spell), EXPLORE, frames, 37000, [(33400, 57), (37000, 185)])
@@ -177,7 +241,7 @@ def check(exe, game, work, source):
             dispatch(spell, int(cast[2], 16))
         else:
             assert not casts, trace
-    print("Verified 12 combat spells against DOS dispatch, effect frames and a no-spell control")
+    print(f"Verified {len(SPELLS) - 1} combat spells against DOS dispatch, frames and a no-spell control")
 
     actions = EXPLORE + [(35000 + i * 1450, 317, 230) for i in range(10)]
     trace = run(

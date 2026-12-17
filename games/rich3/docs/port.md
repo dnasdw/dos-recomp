@@ -21,6 +21,8 @@ The generator passes the unpacker's relocation sites to pcrecomp to find DGROUP 
 - `--test` stages assets in a new directory, sets FM and Sound Blaster options in that copy, checks the title, player selection and Taipei board frames, then replays Alt+Tab press and release scan codes before saving with the mouse.
 - `--verify` also compares the signed long comparison routine at `2A7E:0095` with the DOS instructions in Unicorn for 100 pairs. It checks the returned flags and stack pointer.
 - The purchase replay buys land for 1,600, advances through the computer turns, and checks January 2, cash of 98,400 and savings of 100,700. A fresh process reloads slot two and must reproduce the same board frame. Paired copies of slot one check the purchase prompt at 1,599 and 1,600 cash.
+- Reload copies of the Sunday and Monday saves at road position 30. The quote screen shows the closure on January 1 and prices on January 2. Other checks open holdings, the balance sheet, the card and item list, the remote die selector and the robot animation.
+- On Monday choose 1 or 4 on the remote die before rolling. Check the property prompt on the first route. On the second, buy a Stop card, verify the drop from 100 points to 80 and leave the shop. Both replays preserve the source slot.
 - Further replays open the Taiwan and mainland boards with two local players, check DMA playback under computer control and verify clean exit from the title.
 
 These tests cover selected paths. Full matches, every card and event, all combinations of players, audio fidelity and platforms beyond Windows x64 remain unverified.
@@ -33,7 +35,7 @@ runs three 12-minute computer-controlled matches. The reference assets have
 The tests check the precise missing PVS probes and the resulting board frames.
 A second resource set with the same executable produces different events.
 
-On Windows x64 the 20 gameplay replays reached 8,057 of 14,508 blocks (55.53%).
+On Windows x64 the 29 gameplay replays reached 8,414 of 14,508 blocks (58.00%).
 Another 6,888 DOS comparison paths brought the union to 14,508 (100%).
 The count excludes 15 x87-only entries in MSEM87 because the BIOS reports
 no coprocessor. The comparisons exercise the linked MSEM87 interrupt handlers

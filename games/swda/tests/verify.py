@@ -104,22 +104,54 @@ def price(exe, game, out, amount):
     return f"{amount} silver: balance {expected[1]}, map {expected[0]:04x}"
 
 
-def encounter(exe, game, out, enabled):
-    run = fixture(game, out, "encounter" if enabled else "safe")
+def field_menu(exe, game, out, name, direction, times):
+    run = fixture(game, out, name)
+    slot = run / "SAVE/SAVE.ZA1"
+    before = slot.read_bytes()
+    keys = [(27500, 28, 240), (29000, direction)]
+    keys.extend((t, 28) for t in times)
+    play(exe, run, keys)
+    expect(slot.read_bytes(), before, name)
+    return f"Pier menu checked: {name}"
+
+
+def encounter(exe, game, out, enabled, hp=100, *, heal=False):
+    name = "encounter" if enabled else "safe"
+    if heal:
+        name = "healing"
+    elif hp != 100:
+        name = f"encounter-{hp}"
+    run = fixture(game, out, name)
+    # Only change current HP. Keep the same local encounter, RNG and walk.
+    state = run / "SAVE/SAVE.ZA1"
+    slot = bytearray(state.read_bytes())
+    expect(fields(slot, 0x1E9, 0x1EB), (100, 100), name)
+    pack_into("<H", slot, 0x1E9, hp)
+    state.write_bytes(slot)
     path = run / "SAVE/MAPZ.ZA1"
     data = bytearray(path.read_bytes())
     pack_into("<H", data, map_record(data) + 2, int(enabled))
     path.write_bytes(data)
     keys = [(31500 + 2100 * n, 80 if n % 2 else 72, 1890) for n in range(8)]
-    if enabled:
+    if heal:
+        # Choose magic instead of attacking on the first turn. Confirm
+        # Healing and the first party member, then fight to the map return.
+        keys.extend((t, 28) for t in range(55000, 58700, 750))
+        keys.append((58700, 75))
+        keys.extend((60300 + i * 750, 28) for i in range(21))
+    elif enabled:
         keys.extend((t, 28) for t in range(55000, 73001, 750))
     play(exe, run, keys, battle=enabled)
     result = run / "SAVE/SAVE.ZAQ"
     expect(result.exists(), enabled, run.name)
     if not enabled:
         return "Encounter switch off: same walk, no battle"
-    expect(fields(result.read_bytes(), 0x11B, 0x156, 0x1E9, 0x610), (60, 55, 82, 0), run.name)
-    return "Encounter switch on: victory, 60 silver, second party member at 82 HP"
+    remaining = hp if heal else hp - 18
+    # The first member's reward changes when the second member falls.
+    expected = (60, 61 if heal else 83, 70 if hp == 18 else 55, remaining, 0)
+    expect(fields(result.read_bytes(), 0x11B, 0x14A, 0x156, 0x1E9, 0x610), expected, name)
+    expect(state.read_bytes() == slot, True, name)
+    return f"Encounter won with 60 silver, second party member at {remaining} HP"
 
 
 def battle_fixture(game, out, name, selector):
@@ -224,6 +256,9 @@ def check(exe, game, work):
             pool.submit(round_trip, exe, game, out),
             pool.submit(resume, exe, game, out),
             pool.submit(status, exe, game, out),
+            pool.submit(field_menu, exe, game, out, "herbs", 77, (30400, 32000, 33700)),
+            pool.submit(field_menu, exe, game, out, "field-magic", 75, range(30400, 36500, 1400)),
+            pool.submit(encounter, exe, game, out, True, heal=True),
             pool.submit(fight, exe, game, out, 12, (67, 100)),
             pool.submit(fight, exe, game, out, 14, (45, 100)),
             pool.submit(fight, exe, game, out, 30, (0, 0)),
@@ -234,6 +269,7 @@ def check(exe, game, work):
         jobs.extend(pool.submit(leave, exe, game, out, flag) for flag in (False, True))
         jobs.extend(pool.submit(price, exe, game, out, n) for n in (49, 50))
         jobs.extend(pool.submit(encounter, exe, game, out, flag) for flag in (False, True))
+        jobs.extend(pool.submit(encounter, exe, game, out, True, hp) for hp in (18, 19))
         results.extend(job.result() for job in jobs)
     results.append(f"{len(smoke.FRAMES) + sum(map(len, FRAMES.values()))} verified frames")
     report(out, results)

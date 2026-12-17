@@ -25,6 +25,7 @@ ENDINGS = (
     ("結局　張飛在場", 4, 2, 5),
     ("結局　關羽、張飛在場", 4, 2, 5),
 )
+LOAD_FIRST = [(1300, 300, 211), (2300, 301, 176), (3200, 348, 232)]
 ZHANG_FEI = 0x87
 GUAN_YU = 0x3A
 PRESENT = ((), (ZHANG_FEI,), (ZHANG_FEI, GUAN_YU))
@@ -82,12 +83,20 @@ def stories():
     return xuzhou, cottage, jingzhou, advance(9400, 49000)
 
 
-def battles():
-    deploy = [
+def deployment():
+    return [
         (6700, 300, 312), (7400, 300, 312), (8200, 241, 231),
         (10300, 279, 345), (12400, 240, 232), (15100, 279, 345), (17000, 240, 232),
     ]
-    julu = deploy + advance(22900, 27600) + [(30900, 342, 295)]
+
+
+def julu_start():
+    return deployment() + advance(22900, 27600) + [(30900, 342, 295)]
+
+
+def battles():
+    deploy = deployment()
+    julu = julu_start()
     # End two turns via the menu. Let both AI phases run before reinforcements.
     for t in (35000, 104000):
         julu += [(t, 42, 54), (t + 1300, 86, 111), (t + 2600, 221, 230)]
@@ -210,8 +219,76 @@ def check(exe, game, work, seed, compare_flags):
                 (run / name).rename(evidence / name)
             print(f"Verified {title} in slot {slot + 1}", flush=True)
 
+    julu_attack(exe, game, work, seed)
+    inspect_enemy(exe, game, work, seed)
     if replay.coverage_dir is not None:
         extra_sections(exe, game, work, seed)
+
+
+def julu_attack(exe, game, work, seed):
+    run = smoke.prepare(game, work)
+    make_slots(seed, run, BATTLES[:1])
+    files = (run / "MSAVE0.R3S", run / "ESAVE0.R3S")
+    before = [path.read_bytes() for path in files]
+    # Select Liu Bei from the friendly roster, advance and wait twice.
+    orders = [
+        (35000, 545, 88), (37500, 470, 122), (42400, 190, 182),
+        (48000, 245, 260), (51000, 220, 232),
+        (119500, 470, 122), (124000, 255, 244), (129000, 200, 323), (132000, 220, 232),
+    ]
+    # Acknowledge reinforcements and attack the adjacent infantry on turn 3.
+    orders += [(192000 + i * 900, 300, 312) for i in range(16)]
+    orders += [
+        (224000, 545, 88), (226000, 470, 122), (229000, 318, 279),
+        (234000, 255, 281), (236000, 351, 278),
+    ]
+    frames = {
+        47500: "744935554aca4bc0274eecac2ea49208a09ddf1235ab076c1e7823c80f9a5188",
+        223000: "59ba6abbb5fabf3332048ba89afa4f5a7af1c22ee9bee8e4cad25405c2ccb1cd",
+        242000: "b0b6d589c2fc8ff000451f666cad90fa17fee9c11d52187c56af722b98b81e68",
+        250000: "954c482fbf21c83ec2221412d1829ee25f080c605786f3bbceb1d4e333da69e2",
+    }
+    trace = smoke.play(exe, run, LOAD_FIRST + julu_start() + orders, frames)
+    assert "rb ESAVE0.R3S" in trace and "rb SNR1D.R3" in trace
+    assert [path.read_bytes() for path in files] == before
+
+
+def inspect_enemy(exe, game, work, seed):
+    # Resume each deployment from slot one. Close the objectives, pass
+    # the turn and select the first enemy from the opposing roster.
+    frames = {
+        1: {
+            54500: "c78ca76b9f8658b3eb0572d005772ec48dfd7c2885f8d6b61833368fcf5ad496",
+            104000: "38ef0592e7a7727eacc85e601cff07ad5a594d0de9b9e56668773c0dc5f7910c",
+            110000: "0c5f1c696c23c957f3d971b7597cc07c47f6d45e535022285b18d821a090d904",
+            116000: "456b8260582289bdcc8f52387622f5c51001f9f904c1164e08386c4201cbf946",
+        },
+        2: {
+            54500: "891c69199c75dba352f490ad1edb4f23b53e2f8fc989010f46493b64b6f2207e",
+            104000: "cb37717f86828361aee44dbddd9e19e39376d5124aa1c240a07a6fe0f11e5158",
+            110000: "ac2d2af3025103c15e30886b477fae1c87441de8c06498fd2f850e2475fb34e5",
+            116000: "0890e0c42af935a059c51dad5d0aa4fedbd56987bb74988a1a72799a7f32c631",
+        },
+        3: {
+            54500: "e07c47d531f73d0a767d3268bb1649bec324ecf0054f53ac00fb06d20917910a",
+            104000: "62718bcf48f22ab0f5206870747dee428c8c9cfa08aee141a7b0612a0b0420d8",
+            110000: "d3f9b51a9b694bfbfc90690aa5bdc78bb64a88882282b59241f9ebce8f5a7d82",
+            116000: "65b013256337faa061679b82b3b8acd6a421c89011e8afe0aff225614e464fc4",
+        },
+    }
+    orders = [(43000, 342, 295), (48000, 42, 54), (49700, 86, 111), (51400, 221, 230)]
+    orders += [(87000 + i * 900, 300, 312) for i in range(16)]
+    orders += [(105000, 567, 88), (107000, 470, 122), (112000, 360, 100)]
+    starts = battles()
+    for index, expected in frames.items():
+        run = smoke.prepare(game, work)
+        case = BATTLES[index]
+        make_slots(seed, run, [case])
+        paths = (run / "MSAVE0.R3S", run / "ESAVE0.R3S")
+        before = [path.read_bytes() for path in paths]
+        trace = smoke.play(exe, run, LOAD_FIRST + starts[index] + orders, expected)
+        assert "rb ESAVE0.R3S" in trace and f"rb SNR{case[1]}D.R3" in trace
+        assert [path.read_bytes() for path in paths] == before
 
 
 def extra_sections(exe, game, work, seed):
@@ -230,8 +307,7 @@ def extra_sections(exe, game, work, seed):
     ):
         run = smoke.prepare(game, work)
         make_slots(seed, run, [("test", chapter, part, section)])
-        load = [(1300, 300, 211), (2300, 301, 176), (3200, 348, 232)]
         clicks = battles()[0] if section else advance(9400, 44000)
-        trace = smoke.play(exe, run, load + clicks, {177000 if section else 45000: digest})
+        trace = smoke.play(exe, run, LOAD_FIRST + clicks, {177000 if section else 45000: digest})
         assert "rb ESAVE0.R3S" in trace and f"rb SNR{chapter}D.R3" in trace
         assert "wb+" not in trace

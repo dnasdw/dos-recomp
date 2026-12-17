@@ -110,6 +110,7 @@ def check(exe, game, work):
             8500,
         )
 
+    board_menus(exe, run, saved)
     if replay.coverage_dir is not None:
         roads(exe, run)
 
@@ -139,6 +140,67 @@ def check(exe, game, work):
     print(
         "Verified purchase threshold, next day, reload, multiplayer boards, computer control, PCM and exit"
     )
+
+
+def board_menus(exe, run, saved):
+    # The two real saves straddle the Sunday market closure. Move the
+    # player to the same road position in each and open the quote screen.
+    path = run / "3.SAV"
+    load = [(600, 375, 295), (1400, 291, 251)]
+    for day, source, rows in (
+        (1, (run / "1.SAV").read_bytes(), {
+            90: "7d48ec2165b6716904cc656c3a735b54c3428de5b997c51d7a6b36b1431d1dd4",
+            133: "8a35d1be3ecec1477592eaf0d7d3532e114374dc36956885060cfa8dec5a0355",
+            184: "26a3583d6667b3b9cb377feb3ada5da7a16f410230eb11af5082cef4dd6cd5a8",
+            232: "91e99c010603581f4cc11c9ef47a5bb0cded979a93828f568c1bbe943f4d9718",
+        }),
+        (2, saved, {
+            90: "726413d6a00daafd5e8d37264664527747d808a66e770267a362ae35a48787d3",
+        }),
+    ):
+        slot = bytearray(source)
+        assert struct.unpack_from("<3H", slot, 4) == (1995, 1, day)
+        struct.pack_into("<H", slot, 0x2A, 30)
+        path.write_bytes(slot)
+        for y, digest in rows.items():
+            clicks = load + [(3000, 520, 25), (4200, 525, y)]
+            end = 5600 if day == 1 else 5900
+            trace = smoke.play(exe, run, clicks, {end: digest}, end)
+            assert "rb+ 3.SAV" in trace and path.read_bytes() == slot
+
+    # Select the remote die and the robot from the second day's inventory.
+    for x, digest in (
+        (245, "dffe26120f37fab3d0c63dd856fb8c71cade417336d5161146ebfed810e60db1"),
+        (345, "d0413d82e410e988e5b6850effba2f15b0340cfd5c7f69b3e69396307021e82c"),
+    ):
+        clicks = load + [(3000, 456, 25), (4300, x, 315)]
+        trace = smoke.play(exe, run, clicks, {6100: digest}, 6100)
+        assert "rb+ 3.SAV" in trace and path.read_bytes() == slot
+        if x == 345:
+            assert "rb BB.MKF" in trace
+
+    # On Monday, use the remote die to land at a property or the card
+    # shop. Spend 20 of the 100 points on a Stop card and leave the shop.
+    for face, frames in (
+        (1, {
+            13800: "2b5a389a04b2c7c4e4bf72f4ca6bea3f6e5a8df93af4ffb7fcd811d78790a123",
+            17800: "796dba37b7ee9a158b89d1064767d63c1042f11cfe8183a129e156cc1138fd4d",
+        }),
+        (4, {
+            14000: "1752541bd2646ed86cbbec651d63708fc6b23d795418399ed0a96447af0f1694",
+            15400: "972dc617328d6f35075a38445eaa4b28aa4ff655d6d4f927e25f2a674b4abbd3",
+        }),
+    ):
+        clicks = load + [
+            (3000, 456, 25), (4300, 245, 315), (6200, 162 + (face - 1) * 48, 308),
+            (7800, 292, 30),
+        ]
+        if face == 4:
+            clicks += [(12900, 63, 381), (14600, 241, 253)]
+        else:
+            clicks.append((14500, 241, 253))
+        trace = smoke.play(exe, run, clicks, frames, max(frames))
+        assert "rb+ 3.SAV" in trace and path.read_bytes() == slot
 
 
 def roads(exe, run):

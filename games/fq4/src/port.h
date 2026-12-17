@@ -24,18 +24,44 @@ static int code_module(const CPU *c) {
         case 0xad63:
             LOG("%llu ending script\n", elapsed);
             break;
-        case 0xd66f:
+        case 0xcfcb:
+        case 0xd079:
+        case 0xd0be:
+        case 0xd107:
+        case 0xd12f:
+        case 0xd161:
+        case 0xd1c4:
+        case 0xd1e3:
+        case 0xd202:
+        case 0xd224:
+        case 0xd23a:
+        case 0xd2a5:
         case 0xd2e2:
         case 0xd395:
+        case 0xd40c:
+        case 0xd493:
+        case 0xd4d8:
+        case 0xd533:
+        case 0xd566:
+        case 0xd5c6:
+        case 0xd5d6:
+        case 0xd5e6:
+        case 0xd66a:
+        case 0xd66f:
+        case 0xd76d:
         case 0xd7ab:
         case 0xd7ed:
         case 0xd7f2:
+        case 0xd7f7:
         case 0xd7fb:
         case 0xd93e:
-        case 0xd0be:
         case 0xd97c:
-        case 0xd2a5:
+        case 0xd9a2:
+        case 0xd9c8:
         case 0xd9ee:
+        case 0xd9f3:
+        case 0xd9f8:
+        case 0xda0a:
             LOG("%llu spell %u unit %04x handler %04x\n", elapsed, c->al,
                 mem_read16(&cpu, c->ds, c->si + 0x12), c->ip);
             break;

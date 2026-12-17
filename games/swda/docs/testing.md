@@ -22,7 +22,9 @@ Each subsequent scenario starts with a new resource copy and a copy of that slot
 | --- | --- |
 | Reload | A save to slot five reads back all four components. The only allowed difference from slot one is the random index word at 0590h, updated from the DOS clock. |
 | Price 49 / 50 | The same script asks for 50 silver. At 49 the party stays at the pier with flag 15 set. At 50 it spends exactly 50, replaces the current event, sets flag 16 in the next word and reaches the shop. |
-| Safe / encounter | Identical movement with the map encounter word off or on either stays in RPG or enters FIG and returns. Victory updates party state in SAVE.ZAQ. |
+| Field menus | Select herbs or magic at the pier. Check the unavailable item message and the healing target selector. The original party file must remain unchanged. |
+| Healing | In the same encounter, choose Healing on the first turn and select the first member. After FIG returns to RPG, SAVE.ZAQ contains 60 silver and party HP of 61 and 100. |
+| Safe / encounter | Identical movement with the map encounter word off or on either stays in RPG or enters FIG and returns. Two more copies start the second member at 18 or 19 HP. The same walk and attacks leave 0 or 1 HP in SAVE.ZAQ, with 60 silver in both cases. |
 | Resume | Command 48 exits RPG with a pending event. FIG writes the battle results. RPG reloads, dispatches the second actor once, changes maps and saves with the event cleared and 64 HP retained. |
 | Cancel / exit | Cancel keeps RPG active. Exit restores vectors 08h, 09h and 61h in order before returning to the launcher's DOS termination call. |
 
@@ -60,7 +62,7 @@ The [native driver](../tests/rules.c) links the same generated objects as the de
 | 4 | FIG 2CC6h | Random table indexing and wrap at 2000h |
 | 6 | FIG 263Fh | Normal and doubled damage at one HP below, at and above lethal |
 
-The separate [MEO comparison](../tests/reference.py) checks all 320 × 200 pixels before the first palette rotation. The 57 frame hashes cover six [opening frames](../tests/smoke.py) and 51 [other frames](../tests/frames.py), including 14 main-story and 16 ending frames. They are reviewed native captures, separate from the DOS comparison.
+The separate [MEO comparison](../tests/reference.py) checks all 320 × 200 pixels before the first palette rotation. The 66 frame hashes cover six [opening frames](../tests/smoke.py) and 60 [other frames](../tests/frames.py), including 14 main-story and 16 ending frames. They are reviewed native captures, separate from the DOS comparison.
 
 ## Evidence
 
@@ -75,8 +77,8 @@ and persist actor two with the expected party HP. The last fight leaves
 both members at zero HP. The selector is a byte offset into a word table,
 so arbitrary consecutive numbers can produce invalid encounters.
 
-Of the 22 Windows x64 replays, 11 use the original chapter scripts and
-reach 4,839 of 9,438 eligible blocks (51.27%). The other 11 install short
+Of the 27 Windows x64 replays, 16 use the original chapter scripts and
+reach 5,340 of 9,438 eligible blocks (56.58%). The other 11 install short
 CHNA scripts to stage saves, test prices or trigger fights. Independent
 [path comparisons](../../../docs/build.md#guest-block-coverage) cover all
 9,438 blocks in 4,415 paths (100% combined). The launcher has 28 unreachable
