@@ -28,7 +28,7 @@ The campaign replay spends the starting bonus on diplomacy, follows the messenge
 
 The [scene tests](../tests/scenes.py) add 38 frame checks across 11 scenarios and three restarts. The dice reference test enters MAIN at 4006:4E56 after the roll animation. It compares the sorted faces, result code and stack pointer for all 216 ordered rolls with the DOS routine. A separate DOSBox-X run of the Azuchi save matched the messenger dialogue, castle and portrait frames pixel for pixel after palette mapping and matching the blinking dialogue marker.
 
-Additional Windows checks covered the uninterrupted opening and a copy of an existing DOS save. A DOSBox-X reference run launched the COM-format body of `KOEI.EXE` with EMS enabled. The main menu matched the native frame pixel for pixel after mapping VGA indices to native colours. A separate diagnostic selected END with a synthetic five-byte record and ran through its return to the launcher. Full campaigns, complete battles, natural progression into the ending and other ending variants remain unverified.
+Additional Windows checks covered the uninterrupted opening and a copy of an existing DOS save. A DOSBox-X reference run launched the COM-format body of `KOEI.EXE` with EMS enabled. The main menu matched the native frame pixel for pixel after mapping VGA indices to native colours. Full campaigns, complete battles, natural progression into the ending and other ending variants remain unverified.
 
 ## Playable scene saves
 
@@ -51,3 +51,15 @@ The sample uses seed `1103922735` to draw five story events and three menu activ
 | Actions 5 | Play cards in the tavern and draw a third card. The replay spends 100 mon and wins 500 mon, leaving 120,400. |
 
 For the councils, click the castle icon in the bottom toolbar, choose 織田信長 and confirm 清洲城. For Okazaki, use the town icon immediately to its left, select 岡崎 and confirm. At the gate, the inn is on the right and the tavern is farther up the street. Choose 賭博 after the first drink. The opponents and results can change with input timing. The replays check each balance in the written slot and again in the character panel after restart. They also check that the other four slots remain byte-identical.
+
+## Ending coverage
+
+With `--verify --coverage`, the launcher sees the result of a successful
+campaign in place of MAIN. END validates a five-byte `END.STA` for variant
+0 or 8. Each run checks a distinct frame, removal of the record and the
+return through the launcher to DOS.
+
+The 20 Windows x64 replays reached 10,265 of 31,933 blocks (32.15%), up
+from 8,872. END contributed 1,390 blocks. The [coverage report](../../../docs/build.md#guest-block-coverage)
+excludes 20 launcher blocks for EXEC failures and DOS critical errors
+that this host cannot deliver.

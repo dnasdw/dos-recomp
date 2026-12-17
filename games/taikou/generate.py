@@ -7,6 +7,16 @@ from step16 import opcode_variants
 from common.dos import checked_file, dos_file
 from common.translate import generate_images
 
+# EXEC returns with carry clear and 4Dh returns the child's AL with AH clear.
+# File errors go directly to the caller, never to the INT 24h handler.
+DEAD_BLOCKS = {
+    f"0 0200:{ip}"
+    for ip in (
+        "022A 0231 0238 023D 0258 0259 025F 0263 0266 026B "
+        "0271 0298 02A3 02A4 02BD 02C2 02C6 02CA 02D3 037F"
+    ).split()
+}
+
 TARGET = "TaikouNative"
 VERIFY_TARGETS = ("taikou_rules",)
 HASHES = {

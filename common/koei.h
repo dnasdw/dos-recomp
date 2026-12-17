@@ -47,6 +47,14 @@ static void execute(CPU *c, const char *path) {
         "OPEN.EXE", "MAIN.EXE", "END.EXE"};
     for (int i = 0; !module && i < SDL_arraysize(children); i++) {
         if (!SDL_strcasecmp(path, children[i])) {
+#ifdef DOS_COVERAGE
+            // Simulate MAIN returning the ending status. The DOS shell still
+            // tests AL and starts END with the installed resident drivers.
+            if (replay_entry && !SDL_strcasecmp(path, "MAIN.EXE")) {
+                result = 1;
+                return;
+            }
+#endif
             launcher = *c;
             parent_heap = heap;
             load(i + 1);
