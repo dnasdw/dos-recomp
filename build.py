@@ -236,17 +236,17 @@ def main():
 
             replay.coverage_dir = replay.directory(work, "coverage-")
             shutil.copyfile(work / "generated/blocks.txt", replay.coverage_dir / "blocks.txt")
-        tests.check(exe, args.game, work)
+        # Some verification suites already compare DOS paths without instrumentation.
+        compared = tests.check(exe, args.game, work)
         if args.coverage:
             from common.coverage import report
 
-            compared = set()
             if path_tests(args):
                 from common.tests import paths
 
                 spec = importlib.import_module(f"{package}.tests.path_cases")
                 compared = paths.check(exe, args.game, replay.coverage_dir, port, spec)
-            report(replay.coverage_dir, getattr(port, "DEAD_BLOCKS", ()), compared)
+            report(replay.coverage_dir, getattr(port, "DEAD_BLOCKS", ()), compared or ())
     if args.install:
         from common.replay import stage_binary
 

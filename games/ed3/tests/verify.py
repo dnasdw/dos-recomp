@@ -1,6 +1,7 @@
 """Check the disc, opening, save format, sampled scenes, battles and ending."""
 
 import re
+import shutil
 import struct
 import subprocess
 
@@ -11,6 +12,7 @@ from unicorn.x86_const import (
     UC_X86_REG_ES,
 )
 
+from common import replay as runs
 from common.dos import checked_file
 from common.replay import replay, stage_binary
 
@@ -75,7 +77,10 @@ def check_title_error(exe, run):
 def check(exe, game, work):
     run = prepare(game, work)
     compare(exe, game, run)
-    paths.check(exe, game, run)
+    compared = paths.check(exe, game, run)
+    if runs.coverage_dir is not None:
+        for name in ("blocks.tsv", "paths.tsv"):
+            shutil.copyfile(run / name, runs.coverage_dir / name)
     check_title_error(exe, run)
     # Let both opening tracks finish, advance the prologue and select Other > Save.
     events = BOOT + frame(384000) + frame(450000)
@@ -103,3 +108,4 @@ def check(exe, game, work):
     print("Verified the full opening, prologue, save checksum, continue, movement and CD looping")
     checkpoints.check(exe, run, save)
     extended.check(exe, run, save)
+    return compared

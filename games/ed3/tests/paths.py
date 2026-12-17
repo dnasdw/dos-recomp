@@ -354,3 +354,4 @@ def check(exe, game, run):
     print(f"Verified {len(hits)}/{len(blocks)} ED3 basic blocks in {paths} DOS comparison paths "
           f"({hits.total()} block visits, {len(missing)} uncovered)")
     assert not missing, sorted(map(address, missing))[:20]
+    return {f"{module} {cs:04X}:{ip:04X}" for module, cs, ip in hits}

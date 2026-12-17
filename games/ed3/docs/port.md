@@ -58,7 +58,13 @@ In the fresh replay directory, `blocks.tsv` gives each module and `CS:IP`, its v
 
 The [test library](../tests/paths.c) links the same compiled images as the game. The tests start both CPUs with matching registers and memory. The four starting states use zeroed data, patterned data, prepared stack frames and callbacks, or a script call through opcode 50h. After each block the tests compare registers, a conservative mask of defined flags, all guest RAM and the sequence of interrupt and port requests. The test supplies fixed input values and records interrupts without running device or DOS services. The separate replays exercise the host and game together.
 
-See [block coverage and replay gaps](uncovered.md) for the two measurements. A synthetic entry can exercise a routine even if the normal game never calls it.
+With `--verify --coverage`, the [coverage report](../../../docs/build.md#guest-block-coverage)
+includes both TSV files and counts the compared paths in the all-tests column.
+On Windows x64 the 35 standard replays reached 8,268 of 11,128 blocks (74.30%).
+The 8,748 DOS comparison paths brought the union to 11,128 (100%).
+The [larger replay survey](uncovered.md) used additional inputs and reached
+9,300 blocks. A synthetic entry can exercise a routine even if the normal
+game never calls it.
 
 ## Playing the checkpoints
 
