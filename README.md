@@ -4,18 +4,19 @@
 
 DOS Ports builds games for desktop, web and mobile from original DOS installations using static recompilation. Each game has its own generator, runtime integration, tests and documentation. The repository contains no game data or generated code.
 
-| Game | Build ID | Changes |
-| --- | --- | --- |
-| [Empire of the Angel II (天使帝国 II)](games/angel2/README.md) | `angel2` | [Changelog](games/angel2/CHANGELOG.md) |
-| [Xuan-Yuan Sword Gaiden: Dance of the Maple Leaves (轩辕剑外传：枫之舞)](games/swda/README.md) | `swda` | [Changelog](games/swda/CHANGELOG.md) |
-| [Uncharted Waters II: New Horizons (大航海时代 II)](games/koukai2/README.md) | `koukai2` | [Changelog](games/koukai2/CHANGELOG.md) |
-| [First Queen IV (魔域传说 IV)](games/fq4/README.md) | `fq4` | [Changelog](games/fq4/CHANGELOG.md) |
-| [Dark Seraphim (黑暗天使)](games/darkag/README.md) | `darkag` | [Changelog](games/darkag/CHANGELOG.md) |
-| [Sangokushi Eiketsuden (三国志英杰传)](games/reko3/README.md) | `reko3` | [Changelog](games/reko3/CHANGELOG.md) |
-| [Taikou Risshiden (太阁立志传)](games/taikou/README.md) | `taikou` | [Changelog](games/taikou/CHANGELOG.md) |
-| [Richman 3 (大富翁 3)](games/rich3/README.md) | `rich3` | [Changelog](games/rich3/CHANGELOG.md) |
-| [Legend of the Galactic Heroes IV EX (银河英雄传说 IV EX)](games/gin4ex/README.md) | `gin4ex` | [Changelog](games/gin4ex/CHANGELOG.md) |
-| [Romance of the Three Kingdoms IV with Power Up Kit (三国志 IV 威力加强版)](games/san4pk/README.md) | `san4pk` | [Changelog](games/san4pk/CHANGELOG.md) |
+| Game | Build ID | Changes | Code coverage |
+| --- | --- | --- | ---: |
+| [Empire of the Angel II (天使帝国 II)](games/angel2/README.md) | `angel2` | [Changelog](games/angel2/CHANGELOG.md) |  |
+| [Xuan-Yuan Sword Gaiden: Dance of the Maple Leaves (轩辕剑外传：枫之舞)](games/swda/README.md) | `swda` | [Changelog](games/swda/CHANGELOG.md) |  |
+| [Uncharted Waters II: New Horizons (大航海时代 II)](games/koukai2/README.md) | `koukai2` | [Changelog](games/koukai2/CHANGELOG.md) |  |
+| [First Queen IV (魔域传说 IV)](games/fq4/README.md) | `fq4` | [Changelog](games/fq4/CHANGELOG.md) |  |
+| [Dark Seraphim (黑暗天使)](games/darkag/README.md) | `darkag` | [Changelog](games/darkag/CHANGELOG.md) |  |
+| [Sangokushi Eiketsuden (三国志英杰传)](games/reko3/README.md) | `reko3` | [Changelog](games/reko3/CHANGELOG.md) |  |
+| [Taikou Risshiden (太阁立志传)](games/taikou/README.md) | `taikou` | [Changelog](games/taikou/CHANGELOG.md) |  |
+| [Richman 3 (大富翁 3)](games/rich3/README.md) | `rich3` | [Changelog](games/rich3/CHANGELOG.md) |  |
+| [Legend of the Galactic Heroes IV EX (银河英雄传说 IV EX)](games/gin4ex/README.md) | `gin4ex` | [Changelog](games/gin4ex/CHANGELOG.md) |  |
+| [Romance of the Three Kingdoms IV with Power Up Kit (三国志 IV 威力加强版)](games/san4pk/README.md) | `san4pk` | [Changelog](games/san4pk/CHANGELOG.md) |  |
+| [The Legend of Heroes III: The White Witch (英雄传说 III 白发魔女)](games/ed3/README.md) | `ed3` | [Changelog](games/ed3/CHANGELOG.md) | [80.90%](games/ed3/docs/uncovered.md) |
 
 ## Build
 
@@ -40,6 +41,7 @@ Use [`--scale N`](docs/build.md#desktop-window-size) on the desktop game executa
 - [The Fat Man OPL](https://github.com/Wohlstand/TheFatManOPL) by K. Weston Phelan and George Alistair Sanger (MIT) supplies the two-operator General MIDI instruments.
 - [OPL models](https://github.com/Wohlstand/libADLMIDI/tree/f742a3af174e6e3758d1519d227ae792ae5c6689/src/models) by Vitaly Novichkov (MIT) supplies the AIL pitch and volume functions.
 - [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles (BSD-3-Clause) provides OPL3 synthesis on WebAssembly and iOS.
+- [stb_vorbis](https://github.com/nothings/stb/blob/033efa1bcb750136ac98e997d53833b758e0089b/stb_vorbis.c) by Sean Barrett (MIT) decodes Ogg Vorbis CD audio.
 
 ## LICENSE
 

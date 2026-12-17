@@ -62,7 +62,11 @@ Resolve original resources relative to the executable. Restrict game writes to t
 
 For a single ISO 9660 data disc, set `GAME_ARCHIVE` to the image filename and define `DOS_CDROM` in the port's `game.h`. The [shared reader](../common/cdrom.h) exposes the image as a read-only DOS drive D. Drive C keeps the port's local file and save policy. An explicit drive prefix takes precedence over the current DOS drive. DOS opens use independent SDL streams for reads and seeks. The host provides drive selection, the root working directory, free space and MSCDEX drive detection through INT 2Fh functions 1500h and 150Bh.
 
-The host loads the image into memory once. It supports the primary volume with 2048-byte sectors and single, contiguous file extents. Paths may include subdirectories. Lookup ignores ASCII case and the ISO version suffix. Parent traversal and writes to the disc are rejected. This reader does not implement raw tracks, CD audio, Joliet or disc changes.
+The host loads the image into memory once. It supports the primary volume with 2048-byte sectors and single, contiguous file extents. Paths may include subdirectories. Lookup ignores ASCII case and the ISO version suffix. Parent traversal and writes to the disc are rejected. The ISO reader does not implement raw tracks, Joliet or disc changes.
+
+For a mixed-mode disc, set `CD_AUDIO = True` in the game's `__init__.py` so the dependency build fetches the pinned stb_vorbis decoder. Call `add_cd_audio(<id>_core)` after `add_dos_port`. Define both `DOS_CDROM` and `DOS_CD_AUDIO`, and set `GAME_ARCHIVE` to the relative CUE path. See [ED3](../games/ed3/docs/port.md).
+
+The [audio reader](../common/cd_audio.h) supports one quoted filename per track in the sheet's directory, sequential track numbers, optional audio pregaps and zero-based `INDEX 01` entries. Track 1 is a MODE1/2048 ISO. Later tracks are 44.1 kHz stereo Vorbis. INT 2Fh/1510h handles media, head position, disc and track queries, HSG playback and stop requests. Guest drivers control repetition. Only the current compressed audio track stays in memory during playback.
 
 During generation, validate the disc hash with `checked_file` and pass the resulting bytes and a relative path to [`common.iso9660.iso_file`](../common/iso9660.py). The port decides which programs to recompile and how to handle EXEC. See the [GIN4EX generator](../games/gin4ex/generate.py) for an example.
 
