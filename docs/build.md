@@ -52,6 +52,8 @@ On first use, CMake clones [soarqin/pcrecomp](https://github.com/soarqin/pcrecom
 
 Later builds reuse that checkout without pulling, switching branches or discarding edits. Before importing a generator, `build.py` checks that HEAD matches the pin. If the revision differs, preserve local work by moving the checkout aside before retrying. The script never searches a sibling checkout.
 
+Ports with CD audio also fetch a SHA-256-pinned copy of stb_vorbis into `.work/deps/stb/`. The decoder links into the executable. Its MIT notice is included in `--licenses`.
+
 The generator stages its output before replacing changed files, so rerunning it on unchanged inputs avoids recompiling the large generated C files.
 
 ### Maintaining the fork

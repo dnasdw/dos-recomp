@@ -206,6 +206,11 @@ uint8_t port_in8(CPU *c, uint16_t port) {
     case 0x3c9:
         return ((uint8_t *)dac)[dac_read++ % 768];
     case 0x3da:
+#ifdef DOS_DOUBLE_MODE13
+        // The 320x200 logo counts VGA retraces to pace its animation.
+        if (indexed)
+            return elapsed % 14286 < 1000 ? 9 : 0;
+#endif
         return (++vsync & 16) ? 9 : 0;
     case 0x3c4:
         return si;
@@ -246,7 +251,11 @@ static void render_screen(void) {
     if (indexed) {
         for (int y = 0; y < SCREEN_HEIGHT; y++)
             for (int x = 0; x < SCREEN_WIDTH; x++) {
+#ifdef DOS_DOUBLE_MODE13
+                unsigned offset = (y / 2) * 320 + x / 2;
+#else
                 unsigned offset = y * SCREEN_WIDTH + x;
+#endif
                 uint8_t color = (seq[4] & 8) ? memory[0xa0000 + offset]
                                              : planes[x & 3][(uint16_t)(at + offset / 4)];
                 pixels[y][x] = rgb[color];

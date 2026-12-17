@@ -189,6 +189,9 @@ static void audio_advance(unsigned us) {
         int l, r;
         dos_opl_frame(OPL_GAME, &l, &r);
         dos_midi_mix(&l, &r);
+#ifdef DOS_CD_AUDIO
+        cd_mix(rate, &l, &r);
+#endif
         if (dsp.remaining) {
             if (!dsp.silent) {
 #ifdef DOS_DMA_24BIT

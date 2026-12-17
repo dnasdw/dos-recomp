@@ -79,7 +79,7 @@ def pcrecomp():
     print(f"pcrecomp {REVISION} in {PC}", flush=True)
 
 
-def prepare():
+def prepare(cd_audio=False):
     if not WORK.resolve().is_relative_to(ROOT):
         raise SystemExit(".work must be inside this project")
     WORK.mkdir(exist_ok=True)
@@ -92,6 +92,7 @@ def prepare():
             ROOT / "cmake",
             "-B",
             WORK / "deps" / f"bootstrap-{HOST}",
+            f"-DDOS_CD_AUDIO={'ON' if cd_audio else 'OFF'}",
             "-G",
             "Ninja",
         ],
@@ -125,7 +126,7 @@ def midi_bank():
     return "\n".join([*lines, "};", ""])
 
 
-def generate(port, game, work):
+def generate(port, game, work, cd_audio=False):
     output = work / "generated"
     output.mkdir(parents=True, exist_ok=True)
     # Do not disturb an existing build if the input fails validation. Keep
@@ -146,6 +147,10 @@ def generate(port, game, work):
                 SDL / "LICENSE.txt",
             )
         )
+        if cd_audio:
+            decoder = (WORK / "deps/stb/stb_vorbis.c").read_text(encoding="utf-8")
+            license_text = decoder[decoder.rindex("ALTERNATIVE A - MIT License") :]
+            notices += "\n\nstb_vorbis\n" + license_text.split("----", 1)[0].strip()
         (source / "notices.c").write_text(
             "const char notices[] = " + json.dumps(notices, ensure_ascii=False) + ";\n",
             encoding="utf-8",
@@ -190,11 +195,12 @@ def compile_game(args, port, work):
 
 def main():
     args = arguments()
-    prepare()
     package = f"games.{args.port}"
+    cd_audio = getattr(importlib.import_module(package), "CD_AUDIO", False)
+    prepare(cd_audio)
     port = importlib.import_module(f"{package}.generate")
     work = WORK / args.port
-    generate(port, args.game, work)
+    generate(port, args.game, work, cd_audio)
     if args.package_assets:
         if not hasattr(port, "package_assets"):
             raise SystemExit(f"Asset packaging is unavailable for {args.port}")

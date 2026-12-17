@@ -23,6 +23,27 @@ static SDL_EnumerationResult SDLCALL match_name(void *data, const char *dir, con
     return SDL_ENUM_SUCCESS;
 }
 
+static void resolve_name(char *name) {
+#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS) || defined(__EMSCRIPTEN__)
+    SDL_strupr(name);
+#elif !defined(_WIN32)
+    // DOS lookup ignores case, including when replacing an existing save.
+    if (!SDL_GetPathInfo(name, NULL)) {
+        char *slash = strchr(name, '/');
+        if (slash) {
+            char dir[64], file[64];
+            *slash = 0;
+            SDL_strlcpy(dir, name, sizeof dir);
+            SDL_strlcpy(file, slash + 1, sizeof file);
+            SDL_EnumerateDirectory(".", match_name, dir);
+            SDL_EnumerateDirectory(dir, match_name, file);
+            SDL_snprintf(name, 64, "%s/%s", dir, file);
+        } else
+            SDL_EnumerateDirectory(".", match_name, name);
+    }
+#endif
+}
+
 static SDL_IOStream *game_file(const char *path, const char *mode) {
     char name[64];
     SDL_strlcpy(name, path, sizeof name);
@@ -42,12 +63,6 @@ static SDL_IOStream *game_file(const char *path, const char *mode) {
         return file;
     }
 #endif
-#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS) || defined(__EMSCRIPTEN__)
-    SDL_strupr(name);
-#elif !defined(_WIN32)
-    // DOS lookup ignores case, including when replacing an existing save.
-    if (!SDL_GetPathInfo(name, NULL))
-        SDL_EnumerateDirectory(".", match_name, name);
-#endif
+    resolve_name(name);
     return SDL_IOFromFile(name, mode);
 }

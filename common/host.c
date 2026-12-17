@@ -535,12 +535,16 @@ static void tick(unsigned us) {
     // The original DSP driver installs the configured IRQ directly in the IVT.
     if (dsp.irq && (cpu.flags & FLAG_IF)) {
         dsp.irq = 0;
+#ifdef DOS_DSP_IRQ
+        callback(DOS_DSP_IRQ);
+#else
         for (int n = 10; n < 16; n++)
             if ((mem_read16(&cpu, 0, n * 4 + 2) > images[module].base &&
                  mem_read16(&cpu, 0, n * 4 + 2) < 0xa000)) {
                 callback(n);
                 break;
             }
+#endif
     }
     if ((cpu.flags & FLAG_IF) && first != last) {
         keycode = keys[first++ & 255];
@@ -554,16 +558,25 @@ static void tick(unsigned us) {
         callback(0);
 }
 
+#ifndef DOS_TICKS_PER_MS
+#define DOS_TICKS_PER_MS 1
+#endif
+#if (1000 % DOS_TICKS_PER_MS) || (BLOCKS_PER_MS % DOS_TICKS_PER_MS)
+#error "DOS_TICKS_PER_MS must divide 1000 and BLOCKS_PER_MS"
+#endif
+
 static void run_ms(void) {
     // Bound guest work between IRQ polls, including the driver's busy waits.
-    for (int j = 0; j < BLOCKS_PER_MS && !quit; j++)
-        step(&cpu);
-#ifdef BIOS_KEYBOARD
-    // Avoid phase-locking the polling interval to a short CLI/STI loop.
-    for (int j = 0; j < 32 && !quit && !(cpu.flags & FLAG_IF); j++)
-        step(&cpu);
+    for (int poll = 0; poll < DOS_TICKS_PER_MS; ++poll) {
+        for (int j = 0; j < BLOCKS_PER_MS / DOS_TICKS_PER_MS && !quit; j++)
+            step(&cpu);
+#if defined(BIOS_KEYBOARD) || DOS_TICKS_PER_MS > 1
+        // Avoid phase-locking the polling interval to a short CLI/STI loop.
+        for (int j = 0; j < 32 && !quit && !(cpu.flags & FLAG_IF); j++)
+            step(&cpu);
 #endif
-    tick(1000);
+        tick(1000 / DOS_TICKS_PER_MS);
+    }
 }
 #include "window.h"
 
@@ -664,7 +677,9 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
     SDL_IOStream *archive = game_file(GAME_ARCHIVE, "rb");
     if (!archive)
         fail("Cannot open %s. Check the original %s files.", GAME_ARCHIVE, GAME_ID);
-#ifdef DOS_CDROM
+#ifdef DOS_CD_AUDIO
+    cd_mount_cue(archive, GAME_ARCHIVE);
+#elif defined(DOS_CDROM)
     if (!cd_mount(archive))
         fail("Cannot read ISO 9660 volume in %s", GAME_ARCHIVE);
 #endif
@@ -692,6 +707,9 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
 
 void SDL_AppQuit(void *state, SDL_AppResult result) {
     audio_close();
+#ifdef DOS_CD_AUDIO
+    cd_stop();
+#endif
     for (int i = 5; i < 64; ++i)
         if (handles[i])
             SDL_CloseIO(handles[i]);

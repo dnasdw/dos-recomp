@@ -124,6 +124,10 @@ static SDL_IOStream *cd_open(const char *path) {
     return data && !(record[25] & 2) ? SDL_IOFromConstMem(data, size) : NULL;
 }
 
+#ifdef DOS_CD_AUDIO
+#include "cd_audio.h"
+#endif
+
 static bool cd_multiplex(CPU *c) {
     switch (c->ax) {
     case 0x1100:
@@ -137,6 +141,11 @@ static bool cd_multiplex(CPU *c) {
         c->ax = c->cx == 3;
         c->bx = 0xadad;
         break;
+#ifdef DOS_CD_AUDIO
+    case 0x1510:
+        cd_request(c);
+        break;
+#endif
     default:
         return false;
     }
