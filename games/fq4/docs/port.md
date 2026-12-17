@@ -25,12 +25,16 @@ The [campaign replay](../tests/verify.py) uses the SHA-256 of slot one to identi
 
 ### Constructed saves
 
-[Checkpoint replays](../tests/checkpoints.py) generate a new copy of slot one per case. Seed `20261216` selects three of the five map events checked at `1a58:02e2` and four of twelve combat spells. The seed stays fixed for the reviewed native frame hashes. All save offsets below are hexadecimal and refer to the identified campaign.
+[Checkpoint replays](../tests/checkpoints.py) generate a new copy of slot one per case. The tests exercise all five map events checked at `1a58:02e2` and all twelve spells in the test pool. All save offsets below are hexadecimal and refer to the identified campaign.
 
-- **Story.** Set the word at `0016` to 6, 20 or 22 (decimal). Loading the slot starts scene `01f4`, `01fe` or `01f7`. Click through the dialogue to return to the map. Each preceding counter is a negative control. Unicorn checks the original scene selection and counter increment.
+- **Story.** Set the word at `0016` to 6, 8, 10, 20 or 22 (decimal). Loading the slot starts scene `01f4`, `01f5`, `01fc`, `01fe` or `01f7`, respectively. Click through the dialogue to return to the map. Each preceding counter is a negative control. Unicorn checks the original scene selection and counter increment.
 - **Spells.** Change the third team's leader to class 6 and equip the spell at character offsets `0c` and `17` respectively. The character record begins at `0e12` plus the word at `7342`. Fill the four class spell entries at `06df` with the same ID. Use the magnifying glass, choose the third team and hold Space in combat. The replay checks the caster, the native handler against the DOS dispatcher at `0a59:ce85`, and the effect frame. Spell ID zero is the control.
 - **Ending.** Set the third team's location word at `7334` to `0150`. Set bit 1 of byte `02a1` for the ending and leave it clear for the control. Explore with that team and advance the five messages. The replay checks the epilogue, both sets of credits, the copyright screen and the character roll. This route goes through the map script and skips the preceding battles.
 
 The character roll repeats. Hold the number-row keys **1 + 3 + 5** together during the roll to reach the original reset loop at `1a58:0548`. DOS prints a reset prompt there. The desktop window retains the last graphics frame, so close the window to finish. This path is separate from the system menu's normal exit through SPIC.
 
 These checks cover selected scenes and casts and one ending branch. They do not establish full campaign progression, every spell's damage and duration, alternate outcomes, other DOS revisions or other sound configurations.
+
+The 29 Windows x64 replays reached 6,693 of 14,814 blocks (45.18%), up
+from 6,407. The [coverage report](../../../docs/build.md#guest-block-coverage)
+lists unvisited addresses by program.

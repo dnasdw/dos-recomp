@@ -1,6 +1,5 @@
 """Exercise campaign branches through save slots and normal gameplay input."""
 
-import random
 import re
 import struct
 
@@ -25,8 +24,10 @@ from . import smoke
 LOAD = [(27000, 292, 166)]
 EXPLORE = LOAD + [(30000, 528, 80), (32000, 466, 152)]
 TEAM = 0x7332
-# Pin the random sample so that each replay has reviewed frame baselines.
+# Each entry includes a regression frame from the matching campaign.
 STORY = {
+    10: {36000: "af8209f74806a52b9e48085969ad5867e261e56bb92a0c1a7359f06209ceb104"},
+    8: {36000: "61982874e5dd09428f0a39cd99ce9f39d90500ad25093843a008036df103f10a"},
     6: {
         31500: "d4587bc68b64064cb1db8becf528dd5d123d8c8e049eb8fc5a93c89b92a88f24",
         36000: "0ee91a32eb35d59b4f7c8b49949934d8178ddc951291fd8604cf900c8a5e50e7",
@@ -44,6 +45,14 @@ STORY = {
     },
 }
 SPELLS = {
+    14: {34800: "6690c1417326aaca8ca977ca962b9785c858d17fb9184d506697568018b9e439"},
+    35: {34800: "e8115918e35c7fe1deb6a18ecae14752768daba9466b0d6bf4234fd1e0ff363c"},
+    12: {34800: "96e29209b884e0f5f29a2febf827e7f2b584937017c8886f97713d999c76cfd9"},
+    13: {34800: "ce1f9fcf70d2d1b98dcf2d82cd1847b92d48aa9d4954f9702e1d19d54b190f39"},
+    8: {34800: "d625d5cd2e2c3fedfd8e66ff93e18c941ca28f60ebb354a4c2f9dfe7fc31997f"},
+    11: {34800: "6bf08eadbc022f1ccda199045664110f4a3e67bf195e5717f786eb5587c21b57"},
+    7: {34800: "4e1343ce5e23740ffa6236815cbf1f71e1a2746a4621f3db5aad949509967ce3"},
+    6: {34800: "3b5e9a96d987bd110d060f7107b93985c81a6723000526ad95744b1632d4d58d"},
     0: {
         34800: "ac5c096e6fee9f062424b8bb63df0fe2da807d8916f0ccdebe39d83537a06bb2",
     },
@@ -139,9 +148,8 @@ def check(exe, game, work, source):
         assert result.count("rb FQ4GD.0") >= 2
         return result
 
-    rng = random.Random(20261216)
     dialogue = [(34000 + 1500 * i, 314, 190) for i in range(13)]
-    for stage in rng.sample([6, 8, 10, 20, 22], 3):
+    for stage in sorted(STORY):
         scene(stage - 1, False)
         trace = run(
             story_save(source, stage - 1),
@@ -156,11 +164,10 @@ def check(exe, game, work, source):
         trace = run(story_save(source, stage), LOAD + dialogue, STORY[stage], 54000)
         assert re.findall(r" scene (\w+)", trace) == [f"{expected:04x}"], trace
     print(
-        "Verified 3 story scenes, dialogue, map return and preceding counters against DOS dispatch"
+        "Verified 5 story scenes, dialogue, map return and preceding counters against DOS dispatch"
     )
 
-    spells = rng.sample([6, 7, 8, 11, 12, 13, 14, 16, 28, 34, 35, 36], 4)
-    for spell in [0, *spells]:
+    for spell in sorted(SPELLS):
         frames = {33300: BEFORE_CAST, **SPELLS[spell]}
         trace = run(spell_save(source, spell), EXPLORE, frames, 37000, [(33400, 57), (37000, 185)])
         casts = set(re.findall(r" spell (\d+) unit (\w+) handler (\w+)", trace))
@@ -170,7 +177,7 @@ def check(exe, game, work, source):
             dispatch(spell, int(cast[2], 16))
         else:
             assert not casts, trace
-    print("Verified 4 combat spells against DOS dispatch, effect frames and a no-spell control")
+    print("Verified 12 combat spells against DOS dispatch, effect frames and a no-spell control")
 
     actions = EXPLORE + [(35000 + i * 1450, 317, 230) for i in range(10)]
     trace = run(

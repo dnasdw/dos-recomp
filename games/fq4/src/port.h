@@ -15,7 +15,7 @@ static const struct {
 static unsigned key;
 
 static int code_module(const CPU *c) {
-    // Record scene entry, the ending opcode and the sampled spell handlers for replays.
+    // Record scene entry, the ending opcode and the tested spell handlers for replays.
     if (trace && module == 2 && c->cs == 0xa59) {
         switch (c->ip) {
         case 0xa265:
@@ -24,6 +24,14 @@ static int code_module(const CPU *c) {
         case 0xad63:
             LOG("%llu ending script\n", elapsed);
             break;
+        case 0xd66f:
+        case 0xd2e2:
+        case 0xd395:
+        case 0xd7ab:
+        case 0xd7ed:
+        case 0xd7f2:
+        case 0xd7fb:
+        case 0xd93e:
         case 0xd0be:
         case 0xd97c:
         case 0xd2a5:
