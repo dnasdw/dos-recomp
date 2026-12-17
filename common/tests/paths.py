@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from blocks16 import RETURNS, TRANSFERS, conditional
-from decode16 import OpType
+from decode16 import Decoder, OpType
 from unicorn import UC_ARCH_X86, UC_HOOK_INSN, UC_HOOK_INTR, UC_MODE_16, UC_PROT_ALL, Uc, x86_const as x
 
 SIZE = 0x110000
@@ -20,9 +20,14 @@ FLAGS = 0xED5  # OF DF IF SF ZF AF PF CF
 def defined_flags(ops):
     """Track the architecturally defined bits, including partial flag writes."""
     mask = FLAGS
+    saved = []
     for op in ops:
         name = op.mnemonic
-        if name in ("add", "sub", "cmp", "adc", "sbb", "neg", "popf", "iret", "cmpsb",
+        if name == "pushf":
+            saved.append(mask)
+        elif name == "popf" and saved:
+            mask = saved.pop()
+        elif name in ("add", "sub", "cmp", "adc", "sbb", "neg", "popf", "iret", "cmpsb",
                     "cmpsw", "cmpsd", "scasb", "scasw", "scasd") and not op.prefix:
             mask = FLAGS
         elif name in ("xor", "test", "and", "or"):
@@ -59,7 +64,7 @@ class Block:
     ops: list
     raw: bytes
     mask: int
-    repeat: bool
+    single_step: bool
 
 
 def address(key):
@@ -82,19 +87,33 @@ def inventory(module, base, data, code, heads, index):
                 break
         offset = (cs - base) * 16 + start
         raw = bytes(data[offset:offset + sum(o.length for o in ops)])
+        if name == "patch" and op.body.startswith("switch ("):
+            # A mutable opcode slot may contain more than one instruction.
+            ops.pop()
+            decoder = Decoder(raw[-op.length:])
+            while decoder.pos < op.length:
+                item = decoder.decode_one()
+                item.address += op.address
+                ops.append(item)
+        single = any(o.prefix or o.mnemonic == "pushf" or
+                     (o.mnemonic == "mov" and (o.op1.seg == "cs" or str(o.op1) == "ds"))
+                     for o in ops)
         key = module, cs, start
-        yield key, Block(index[address(key)], ops, raw, defined_flags(ops), any(o.prefix for o in ops))
+        yield key, Block(index[address(key)], ops, raw, defined_flags(ops), single)
 
 
 def stack_slot(ops, state):
     """Return address above registers and local variables in a synthetic caller."""
     sp = state[SP]
+    bp = state[BP]
     for op in ops:
         delta = 4 if op.op32 else 2
         if op.mnemonic == "leave":
-            sp = state[BP] + delta
+            sp = bp + delta
         elif op.mnemonic == "mov" and str(op.op1) == "sp" and str(op.op2) == "bp":
-            sp = state[BP]
+            sp = bp
+        elif op.mnemonic == "mov" and str(op.op1) == "bp" and str(op.op2) == "sp":
+            bp = sp
         elif op.mnemonic == "add" and str(op.op1) == "sp":
             sp += op.op2.disp
         else:
@@ -120,7 +139,37 @@ def continuations(blocks):
                 result.setdefault("far", (ip, cs))
             else:
                 result.setdefault(cs, (ip,))
+    if result and "far" not in result:
+        cs = next(iter(result))
+        result["far"] = (*result[cs], cs)
     return result
+
+
+def callback_targets(blocks):
+    """Pick actual return stubs for indirect calls in synthetic callers."""
+    targets = {}
+    for (_, cs, ip), block in blocks.items():
+        if len(block.ops) == 1 and block.ops[0].mnemonic in ("ret", "retf") and not block.ops[0].op1:
+            targets.setdefault(cs if block.ops[0].mnemonic == "ret" else "far", (ip, cs))
+    return targets
+
+
+def callback(op, state, ram, targets):
+    target = targets.get("far" if op.mnemonic == "call far" else state[CS])
+    if not target:
+        return
+    operand = op.op1
+    regs = {"ax": AX, "bx": BX, "cx": CX, "dx": DX, "bp": BP, "si": SI, "di": DI}
+    if operand.type == OpType.REG16:
+        state[regs[str(operand)]] = target[0]
+    elif operand.type == OpType.MEM and operand.seg in ("ds", "ss", "cs"):
+        offset = operand.disp
+        for reg in (operand.base, operand.index):
+            if reg and reg != "bx":
+                offset += state[regs[reg]]
+        segment = {"ds": DS, "ss": SS, "cs": CS}[operand.seg]
+        words = target if op.mnemonic == "call far" else target[:1]
+        put(ram, state[segment], offset & 0xFFFF, *words)
 
 
 class Runner:
@@ -144,7 +193,7 @@ class Runner:
 
     def interrupt(self, uc, n, _):
         self.log.append(0x10000 | n)
-        if not n:
+        if not n and not self.in_stub:
             uc.emu_stop()
 
     def read(self, uc, port, size, _):
@@ -157,20 +206,40 @@ class Runner:
     def start(self, key, block, variant):
         module, cs, ip = key
         ct.memset(self.dos, 0, SIZE)
-        if variant != "empty":
-            for seg in (0x7000, 0x8000, 0x9000):
-                ct.memset(ct.addressof(self.dos) + seg * 16, 1, 65536)
         start = self.base * 16
-        self.dos[start:start + len(self.data)] = self.data
+        # Statically assigned overlay segments can extend beyond VGA memory.
+        # Keep the synthetic data, destination and stack clear of all code.
+        ds = max(0x7000, (start + len(self.data) + 15) // 16)
+        es, ss = ds + 0x1000, ds + 0x2000
+        assert ss <= 0xffff
+        if variant != "empty":
+            for seg in (ds, es, ss):
+                # Keep TF clear in stack words consumed by POPF and IRET.
+                ct.memset(ct.addressof(self.dos) + seg * 16, 2 if seg == ss else 1, 65536)
+        ct.memmove(ct.addressof(self.dos) + start, self.data, len(self.data))
         ax, bx, cx, dx = (0x55, 2, 3, 0) if variant != "empty" else (0, 0, 2, 0x40)
         state = STATE(ax, bx, cx, dx, 0x600, 0x900, 0x8000, 0x7000, cs,
-                      0x7000, 0x8000, 0x9000, 0, 0, ip, 0x247 if variant != "empty" else 2)
+                      ds, es, ss, 0, 0, ip, 0x247 if variant != "empty" else 2)
         if variant == "frame":
-            end = block.ops[-1].mnemonic
+            op = block.ops[-1]
+            end = op.mnemonic
             if end in RETURNS:
                 resume = self.returns.get(cs if end == "ret" else "far")
                 if resume:
                     put(self.dos, state[SS], stack_slot(block.ops, state), *resume, 0x202)
+            elif end.startswith("call"):
+                ct.memset(ct.addressof(self.dos) + state[SS] * 16, 0, 65536)
+                state[BX] = 0
+                callback(op, state, self.dos, self.targets)
+        if variant == "edge":
+            # Retry the direct predecessor of a missing target, e.g. the
+            # CRT's alternate stub for INT 25h/26h (CMP AL,26h / JE).
+            state[AX] = 0
+            if len(block.ops) == 2:
+                op = block.ops[0]
+                if (op.mnemonic == "cmp" and str(op.op1) in ("al", "ax")
+                        and op.op2.type in (OpType.IMM8, OpType.IMM16)):
+                    state[AX] = op.op2.disp & 0xFFFF
         if self.setup:
             self.setup(key, block, variant, state, self.dos)
         self.state = state
@@ -178,38 +247,80 @@ class Runner:
         self.uc.context_restore(self.initial)
         self.uc.reg_write_batch(tuple(zip(REGS, state)))
 
+    def stack_interrupt(self, op):
+        # The CRT writes INT n / RETF to SS and far-calls it. The compiler
+        # folds this to a single service request. Check the actual DOS stub.
+        uc = self.uc
+        cs, ip, ss, bp, sp = (uc.reg_read(REGS[r]) for r in (CS, IP, SS, BP, SP))
+        assert ip == op.address
+        slot = Decoder(op.raw).decode_one().op1.disp
+        dest, seg = struct.unpack_from("<HH", self.dos, ss * 16 + ((bp + slot) & 0xffff))
+        at = seg * 16 + dest
+        vector = self.dos[ss * 16 + ((bp + op.op1.disp) & 0xffff)][0]
+        if seg != ss or self.dos[at:at+3] != bytes((0xCD, vector, 0xCB)):
+            return False
+        scratch = ss * 16 + sp - 4
+        previous = self.dos[scratch:scratch+4]
+        uc.ctl_remove_cache(at, at + 3)
+        uc.emu_start(cs * 16 + ip, 0, count=1)
+        assert uc.reg_read(REGS[CS]) == ss and uc.reg_read(REGS[IP]) == dest
+        self.in_stub = True
+        uc.emu_start(at, 0, count=2)
+        assert uc.reg_read(REGS[SP]) == sp
+        assert self.dos[scratch:scratch+4] == struct.pack("<HH", ip + op.length, cs)
+        # The folded call has no discarded stack frame below SP.
+        self.dos[scratch:scratch+4] = previous
+        return True
+
     def reference(self, key, block):
         uc = self.uc
         _, cs, ip = key
         start = cs * 16 + ip
         uc.ctl_remove_cache(start, start + len(block.raw))
-        if block.repeat:
+        self.pushed = []
+        last = block.ops[-1]
+        stub = last.mnemonic == "int" and last.op1.type == OpType.MEM
+        ops = block.ops[:-1] if stub else block.ops
+        if block.single_step:
             # Unicorn counts REP iterations separately. Stop at the address
             # following the instruction even if a comparison broke early.
-            for op in block.ops:
+            for i, op in enumerate(ops):
                 at = cs * 16 + op.address
                 assert uc.reg_read(x.UC_X86_REG_IP) == op.address, key
+                if op.mnemonic == "pushf":
+                    slot = uc.reg_read(REGS[SS]) * 16 + ((uc.reg_read(REGS[SP]) - 2) & 0xffff)
+                    self.pushed.append((slot, FLAGS & ~defined_flags(ops[:i])))
                 if op.prefix:
                     count = uc.reg_read(x.UC_X86_REG_ECX if op.addr32 else x.UC_X86_REG_CX)
                     if count > 65535:
                         return False
                     uc.emu_start(at, at + op.length, count=count + 1)
                     assert uc.reg_read(x.UC_X86_REG_IP) == op.address + op.length, key
+                elif op.mnemonic == "mov" and op.op1.type in (OpType.MEM, OpType.MOFFS):
+                    # A write to the current translation page can restart the instruction.
+                    uc.emu_start(at, 0, count=1)
+                    if uc.reg_read(REGS[IP]) == op.address:
+                        uc.ctl_remove_cache(at, at + op.length + 1)
+                        uc.emu_start(at, at + op.length, count=2)
+                    assert uc.reg_read(REGS[IP]) == op.address + op.length, key
                 else:
                     uc.emu_start(at, 0, count=1)
-                if self.log == [0x10000]:
+                if self.log and self.log[-1] == 0x10000:
                     break
-        else:
-            uc.emu_start(start, 0, count=len(block.ops))
+        elif ops:
+            uc.emu_start(start, 0, count=len(ops))
+        if stub:
+            return self.stack_interrupt(last)
         return True
 
     def execute(self, key, block):
         self.log.clear()
+        self.in_stub = False
         if not self.reference(key, block):
             return False
         actual = self.state
         fault = self.step(key[0], block.index, actual, self.native, self.events)
-        if fault == 1 and self.log == [0x10000]:
+        if fault == 1 and self.log and self.log[-1] == 0x10000:
             return False
         assert not fault, (address(key), fault, self.log)
         expected = self.uc.reg_read_batch(REGS)
@@ -222,6 +333,12 @@ class Runner:
             # Undefined bits can be read by subsequent instructions (PUSHF).
             self.uc.reg_write(x.UC_X86_REG_EFLAGS, expected[EFLAGS] ^ (diff & FLAGS))
         assert self.log == self.events[1:1 + self.events[0]], (address(key), self.log, self.events[:8])
+        # PUSHF can expose undefined arithmetic flags inside the same block.
+        for slot, undefined in self.pushed:
+            if undefined:
+                a = struct.unpack_from("<H", self.native, slot)[0]
+                b = struct.unpack_from("<H", self.dos, slot)[0]
+                struct.pack_into("<H", self.dos, slot, b ^ ((a ^ b) & undefined))
         if self.compare(self.dos, self.native):
             pos = next(i for i, (a, b) in enumerate(zip(self.dos, self.native)) if a != b)
             raise AssertionError((address(key), hex(pos), self.dos[pos:pos+8], self.native[pos:pos+8]))
@@ -281,9 +398,17 @@ def check(exe, game, run, port, spec):
             assert len(blocks) == spec.COUNTS[m]
             blocks = {k: v for k, v in blocks.items() if address(k) not in dead}
             runner.returns = continuations(blocks)
-            for variant in ("empty", "pattern", "frame"):
-                for key in blocks:
-                    if hits[key]:
+            runner.targets = callback_targets(blocks)
+            extra = getattr(spec, "EXTRA", {})
+            for variant in ("empty", "pattern", "frame", "edge", *extra):
+                keys = blocks if variant not in extra else [k for k in extra[variant] if k[0] == m]
+                for key in keys:
+                    block = blocks[key]
+                    if variant == "edge":
+                        op = block.ops[-1]
+                        if not conditional(op.mnemonic) or hits[m, key[1], op.op1.disp]:
+                            continue
+                    elif hits[key] and variant not in extra:
                         continue
                     path = runner.path(blocks, key, variant)
                     if len(path) < 2:

@@ -59,7 +59,10 @@ campaign in place of MAIN. END validates a five-byte `END.STA` for variant
 0 or 8. Each run checks a distinct frame, removal of the record and the
 return through the launcher to DOS.
 
-The 20 Windows x64 replays reached 10,265 of 31,933 blocks (32.15%), up
-from 8,872. END contributed 1,390 blocks. The [coverage report](../../../docs/build.md#guest-block-coverage)
+The 18 gameplay replays reach 8,872 of 31,933 eligible blocks (27.78%).
+Two special entries add 1,393 blocks, including 1,390 in END. With 15,230
+DOS comparison paths, total coverage is 31,933 of 31,933 (100%). The paths
+include initialized blitter slots and the CRT's stack-generated interrupt
+stubs. The [coverage report](../../../docs/build.md#guest-block-coverage)
 excludes 20 launcher blocks for EXEC failures and DOS critical errors
 that this host cannot deliver.
