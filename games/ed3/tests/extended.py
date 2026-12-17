@@ -109,6 +109,35 @@ def scenarios(game, village):
     yield "observatory", d, enter(23000, 14, 450) + enter(45500, 28), (31000, 36000, 48000, 61000)
 
 
+def check_effects(exe, run, village):
+    # Use Continue only. Each character gets one spell and its own action row.
+    # Depleting VP and starting at low HP exercise different target selectors.
+    healthy = (582, 881, 942, 977)
+    injured = (27, 133, 55, 776)
+    cases = (
+        ("mixed-effects", healthy, (9, 10, 11, 0x25), (1, 1, 1, 2),
+         "acd7ab38daa0cd833005fb4a1af3ff9a03d0ee7ce730d2f40b538e6222111071"),
+        ("low-vp", injured, (0x1B, 0x1A, 0x26, 0x2A), (2, 2, 2, 2),
+         "8b6a324034736e8c3adcc8a710671a224dd7b057a5cfb9f0c8ba2d0ac63752e9"),
+        ("support", injured, (0x13, 0x25, 0x26, 0x27), (2, 2, 2, 2),
+         "d7f3da055cf7897ef220d4aa8bf9717805b793240275788d96648bd6ea61ba68"),
+    )
+    keys = key(22000, 80, 300) + enter(59000, 105)
+    times = (35500, 56700, 85700, 114000)
+    for name, health, spells, orders, digest in cases:
+        d = record_data(run, village, 7, 0x2001)
+        struct.pack_into("<II", d, 0x2F0, 9999, 999)
+        party(d, magic=True)
+        for i, (hp, spell, order) in enumerate(zip(health, spells, orders, strict=True)):
+            at = 0x340 + i * 32
+            struct.pack_into("<H", d, at + 2, hp)
+            struct.pack_into("<6BH", d, at + 8, 14, 7, 55, 55, 19, 64, 1 << (spell & 15))
+            d[at + 20] = spell & 0xF0
+            d[at + 21] = i
+            d[0x2D0 + i * 4:0x2D4 + i * 4] = bytes([order] * 4)
+        run_case(exe, run, encode_record(run, d), name, keys, times, ((3, 5, 8, 8), digest))
+
+
 def check_route(exe, run, village):
     # On map 2011h, approach encounter 2087h from the north. The first enemy
     # encounters a cycle in its route before the party opens the retreat menu.
@@ -142,6 +171,7 @@ def check(exe, run, save):
         record = encode_record(run, data)
         (bank / f"ED3_S00{slot}.DAT").write_bytes(record)
         run_case(exe, run, record, name, keys, times, EXPECTED[name])
+    check_effects(exe, run, village)
     check_route(exe, run, village)
     (run / "SAVE/ED3_S00@.DAT").write_bytes(save)
     print(f"Verified {len(EXPECTED)} extra slots in {bank}")

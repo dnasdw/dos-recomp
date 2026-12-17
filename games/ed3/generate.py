@@ -9,7 +9,7 @@ from common.dos import checked_file, dos_file, word
 from common.translate import generate_images
 
 TARGET = "Ed3Native"
-VERIFY_TARGETS = ("ed3_rules",)
+VERIFY_TARGETS = ("ed3_rules", "ed3_paths")
 HASHES = {
     "TITLE.EXE": "c8b5d9f0578c4adcdde00bd73cf644aaac879972cefa80bcd2c228eca9a2f087",
     "NONE.COM": "fd4f78100eaf55d4bb2e005ab88ea65d505901f848ab6215e3bd512b7ea07e73",
@@ -138,7 +138,8 @@ def member(data, index):
     return data[word(data, at) * 32 : word(data, at + 2) * 32]
 
 
-def analyze(module, base, data, scripts):
+def analyze_images(module, base, data, scripts):
+    """Keep each block tied to its source image, including overlaid scripts."""
     def replace(cs, inst):
         if module == 6 and cs == SHELL and inst.address == 0x33B6:
             # The route walker packs two bits per step backwards into 32 bytes.
@@ -166,7 +167,13 @@ def analyze(module, base, data, scripts):
     # TITLE's exit wrappers never return. The word following CALL 0366h
     # at 028Eh is the startup data segment, written at 0003h.
     exits = [(base, ip) for ip in (0x154, 0x28E, 0x34E)] if module == 7 else ()
-    return discover_parts(module, parts, noreturn_calls=exits, replace=replace)
+    code, heads = discover_parts(module, parts, noreturn_calls=exits, replace=replace)
+    return parts, code, heads
+
+
+def analyze(module, base, data, scripts):
+    _, code, heads = analyze_images(module, base, data, scripts)
+    return code, heads
 
 
 def programs(game):

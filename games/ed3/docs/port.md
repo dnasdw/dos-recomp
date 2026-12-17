@@ -32,6 +32,7 @@ The ISO has 35 sectors. A two-second pregap puts track 2 at sector 185 and track
 
 `--test` checks the title, menu and first opening sequence on a fresh copy without existing saves. `--verify` also performs these checks.
 
+- Run [short paths](../tests/paths.py) through every compiled basic block and the original DOS bytes. Check the per-module block counts and require a matching path for every entry.
 - Run [selected DOS routines](../tests/machine.py) in Unicorn and the compiled dispatcher with identical input registers, stack frames and synthetic RAM. Compare registers, architecturally defined flags and a CRC of the data, extra and stack memory regions.
 - Compare all track addresses against Ogg granule positions and the compiled driver's lead-out calculation against the original DOS code in Unicorn.
 - Remove and then empty `TANDON.TTN` in the replay copy. Check that both errors lead to the normal menu frame and music. Restore the movie before testing the opening.
@@ -45,10 +46,19 @@ The ISO has 35 sectors. A two-second pregap puts track 2 at sector 185 and track
 - Replay the homecoming, festival and hilltop dialogue from a separate record. Follow the transfer to the ending program, check tracks 61–63, the credits and the final copyright screen, and require a normal DOS exit.
 - Return to the village save, open Other > Load and load the last numbered slot.
 - Generate a separate set of ten [additional records](../tests/extended.py) in `extra/SAVE`. Run each via Continue and check the ordered frames and CD track changes. Keep the first set of numbered slots intact.
+- Use four temporary Continue records to mix spells, vary HP and VP, and retreat from battle 2087h after an enemy encounters a route cycle. Check the route limit separately with a 127-step path and a cycle.
 
 The DOS route walker stores four steps per byte in a 32-byte buffer. Its cursor starts at 127 and counts down. In the test on map 2011h, the original code follows two cells in a loop, wraps the cursor and eventually overwrites the animation count at DS:7334h. The ED3 generator guards the loop at 11F0:33B6h. A route ending at step 127 remains valid. If another step follows, the actor discards that route and can try again on the next update.
 
 The machine tests cover decimal and hexadecimal conversion, signed palette arithmetic, carry rotations, string operations in both directions, saved interrupt flags, overlapping map routines and the final battle callback. The `LES DI,SS:[DI]` cases at 0400h:0A00h force the source pointer across offset FFFFh. They check the flat memory model used by the DOS runtime and Unicorn. The replays have not established that normal play supplies those offsets.
+
+### Reading the block results
+
+In the fresh replay directory, `blocks.tsv` gives each module and `CS:IP`, its visit count and the first matching path ID. Look up that ID in `paths.tsv` for the starting state and the ordered list of blocks. Only paths with 2–12 distinct blocks count. Each step uses the previous step's destination. A repeated address, an unknown destination or a change to the next block's instruction bytes ends the path.
+
+The [test library](../tests/paths.c) links the same compiled images as the game. The tests start both CPUs with matching registers and memory. The four starting states use zeroed data, patterned data, prepared stack frames and callbacks, or a script call through opcode 50h. After each block the tests compare registers, a conservative mask of defined flags, all guest RAM and the sequence of interrupt and port requests. The test supplies fixed input values and records interrupts without running device or DOS services. The separate replays exercise the host and game together.
+
+See [block coverage and replay gaps](uncovered.md) for the two measurements. A synthetic entry can exercise a routine even if the normal game never calls it.
 
 ## Playing the checkpoints
 

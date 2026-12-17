@@ -10,8 +10,10 @@
 - Isolated replays and DOS comparisons for the disc table and save records.
 - Ten numbered checkpoints covering six sampled scenes, field and combat controls, the final battle and the homecoming through the end credits.
 - Static translation of chapter-specific map and battle routines and the field and battle menu returns.
-- DOS comparisons for 54 machine-code cases covering unusual arithmetic, segment overrides, interrupt returns, string instructions and map and battle routines.
+- DOS comparisons for 60 machine-code cases covering unusual arithmetic, segment overrides, interrupt returns, string instructions and map and battle routines.
 - A second set of ten saves for an auxiliary event, blackjack, shop purchases, ruins, the castle, formation changes, levelling, spellcasting and encounters.
+- Four more Continue replays for mixed spells, low vitality, support effects and a retreat after an enemy encounters a route cycle.
+- DOS comparisons for all 11,128 compiled basic blocks. Verification records the paths and fails if any block lacks a matching execution.
 
 ### Fixed
 

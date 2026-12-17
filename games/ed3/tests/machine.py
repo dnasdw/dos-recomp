@@ -18,6 +18,7 @@ RETURN = 0xFF00
 FLAG_MASKS = {
     (7, 0x729): 0x6D5,   # DAA
     (7, 0xA00): 0xEC5,   # OR
+    (6, 0x9391): 0x600,  # DIV leaves arithmetic flags undefined
     (6, 0x2D1): 0x6C4,   # AAD
     (6, 0x2AC8): 0xEC5,  # XOR
     (6, 0x1488): 0xE01,  # IMUL
@@ -34,6 +35,14 @@ def vectors():
     # SS override and LES with DI as both the address and the destination.
     for di in (0x300, 0xFFFD, 0xFFFE, 0xFFFF):
         yield 7, 0xA00, 0xA0B, dict(di=di)
+    # TITLE's stream writer restores SI, DI and BP and returns with RET 0Ah.
+    yield 7, 0x223C, RETURN, dict(bp=0x7FFE)
+    # The battle effect scans a shifted mask for the first carry or a zero.
+    for offset in (0, 0x0101, 0xFF03):
+        yield 6, 0x2456, RETURN, dict(dx=offset)
+    # The expression evaluator stores the remainder, skipping DIV for zero.
+    for segment in (0x2000, 0x3000):
+        yield 6, 0x9391, RETURN, dict(ax=0xFFFF, bx=0x200, cx=0x1234, ds=segment)
     # Palette interpolation uses CBW, IMUL, CWD and signed IDIV.
     for factor in (0, 1, 31, 63):
         yield 7, 0x16C, 0x18C, dict(cs=0x669, di=factor)

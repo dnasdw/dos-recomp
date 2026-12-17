@@ -15,7 +15,7 @@ from common.dos import checked_file
 from common.replay import replay, stage_binary
 
 from ..generate import HASHES
-from . import checkpoints, extended, machine
+from . import checkpoints, extended, machine, paths
 from .smoke import BOOT, MENU, check_frame, frame, key, opening, prepare
 
 
@@ -75,6 +75,7 @@ def check_title_error(exe, run):
 def check(exe, game, work):
     run = prepare(game, work)
     compare(exe, game, run)
+    paths.check(exe, game, run)
     check_title_error(exe, run)
     # Let both opening tracks finish, advance the prologue and select Other > Save.
     events = BOOT + frame(384000) + frame(450000)
