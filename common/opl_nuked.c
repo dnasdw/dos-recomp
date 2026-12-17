@@ -1,21 +1,22 @@
 #include "opl.h"
 #include "opl3.h"
 
-static opl3_chip chip;
+static opl3_chip chips[OPL_CHIPS];
 
-int dos_opl_init(void) {
+int dos_opl_init(enum OplChip chip) {
     const int rate = 49716;
-    OPL3_Reset(&chip, rate);
+    OPL3_Reset(&chips[chip], rate);
     return rate;
 }
 
-void dos_opl_write(int reg, uint8_t value) {
-    OPL3_WriteRegBuffered(&chip, (uint16_t)reg, value);
+void dos_opl_write(enum OplChip chip, int reg, uint8_t value) {
+    OPL3_WriteRegBuffered(&chips[chip], (uint16_t)reg, value);
 }
 
-void dos_opl_frame(int *left, int *right) {
+void dos_opl_frame(enum OplChip chip, int *left, int *right) {
     int16_t out[2];
-    OPL3_Generate(&chip, out);
-    *left = (int)out[0] * 2;
-    *right = (int)out[1] * 2;
+    OPL3_Generate(&chips[chip], out);
+    int gain = chip == OPL_GAME ? 2 : 1;
+    *left = (int)out[0] * gain;
+    *right = (int)out[1] * gain;
 }

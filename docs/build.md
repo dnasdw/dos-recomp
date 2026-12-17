@@ -17,8 +17,8 @@ uv run --locked build.py angel2 --game "$game" --verify
 | `--package-assets` | Stage the selected game’s read-only resources for web and mobile packaging. |
 | `--debug` | Use a separate Debug build tree. Release is the default. |
 | `--test` | Run the port's short replay test. |
-| `--verify` | Test the audio ports and SF2/SF3 synthesis, then run the full game suite. Choose this or `--test`. |
-| `--install` | Copy the executable and its audio libraries into the game directory after any requested tests pass. This replaces same-named files. |
+| `--verify` | Test the audio ports and built-in MIDI instruments, then run the full game suite. Choose this or `--test`. |
+| `--install` | Copy the executable and its audio library into the game directory after any requested tests pass. This replaces same-named files. |
 
 ## Desktop window size
 
@@ -28,14 +28,13 @@ Without this option, the game chooses the largest integer scale that fits the pr
 
 ## Audio and MIDI
 
-For a manual desktop installation, copy the game executable and the two files named in `bin/audio-libraries.txt` into the same writable game directory. On Windows the libraries are `nuked_opl3.dll` and `fluidlite.dll`. On Linux and macOS, follow symbolic links when copying and keep the filenames listed in the manifest. The `--install` option handles this automatically.
+For a manual desktop installation, copy the executable and the library named in `bin/audio-libraries.txt` into the same writable game directory. On Windows the library is `nuked_opl3.dll`. On Linux and macOS, follow symbolic links when copying and keep the filename listed in the manifest. The `--install` option handles this automatically.
 
-Desktop and Android builds use [Nuked-OPL3](https://github.com/nukeykt/Nuked-OPL3) for FM and [FluidLite](https://github.com/divideconcept/FluidLite) for General MIDI. A game must send MIDI through MPU-401 ports `330h` and `331h` or Sound Blaster DSP command `38h` to use a SoundFont. FM music stays on the OPL chip. WebAssembly and iOS builds use ymfm for FM and have no MIDI output.
+The original DOS driver controls one OPL chip directly. MIDI sent through MPU-401 ports `330h` and `331h` or Sound Blaster DSP command `38h` plays on a separate OPL3 instance. Both use Nuked-OPL3 on desktop and Android, and ymfm on WebAssembly and iOS. Native FM music and sound effects keep the game's own instrument definitions.
 
-- Use `--soundfont PATH` or `--soundfont=PATH` for an SF2 or SF3 file. The game stops if that file cannot be loaded. Relative paths start in the launch directory.
-- Interactive runs check `DOS_SOUNDFONT` when no path is specified, then look beside the executable for `soundfont.sf2`, `soundfont.sf3`, `gm.sf2` and `gm.sf3` in that order. Android checks internal storage and APK assets. Windows falls back to the system MIDI mapper.
-- `--no-midi` disables both SoundFont and system MIDI output. A later `--midi` restores automatic selection. A later `--soundfont` selects that file.
-- Headless `--replay` runs expose MPU-401 only with an explicit `--soundfont`. They ignore automatic selection and the system mapper.
+The MIDI driver uses 18 two-operator voices, The Fat Man's General MIDI bank, and AIL pitch and volume curves. Channel 10 plays percussion. The bank is embedded at build time. Playback needs no external instrument files or system MIDI device.
+
+Interactive runs enable MIDI by default. Use `--no-midi` to disable MIDI without affecting direct FM or digital audio. Headless `--replay` runs leave the MPU-401 absent unless you pass `--midi`. If both switches appear, the last one wins.
 
 ## Python environment
 
@@ -47,7 +46,7 @@ Use `uv add` or `uv remove` to change Python dependencies and commit the updated
 
 ## Native dependencies
 
-The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30, Nuked-OPL3 and FluidLite from hash-pinned archives and checks out the pcrecomp fork with DOS basic-block support. Desktop and Android link the two audio libraries dynamically. WebAssembly and iOS use the ymfm sources bundled with pcrecomp. The generator imports the MZ loader, decoder and lifter from that same checkout.
+The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30 and Nuked-OPL3 from hash-pinned archives and checks out the pcrecomp fork with DOS basic-block support. CMake downloads only the MIT-licensed AIL model, its header, the two-operator GM bank and their notices from pinned revisions. It checks each file against its SHA-256 digest. Desktop and Android link Nuked-OPL3 dynamically. WebAssembly and iOS use the ymfm sources bundled with pcrecomp. The generator imports the MZ loader, decoder and lifter from that same checkout.
 
 On first use, CMake clones [soarqin/pcrecomp](https://github.com/soarqin/pcrecomp/tree/dos-recomp) into a staging directory. It uses SSH when the DOS Ports origin uses GitHub SSH and HTTPS otherwise. The local `dos-recomp` branch tracks `origin/dos-recomp` and starts at the commit in [`cmake/pcrecomp.rev`](../cmake/pcrecomp.rev), even if the remote branch has advanced. CMake moves the prepared checkout into `.work/deps/pcrecomp/`.
 

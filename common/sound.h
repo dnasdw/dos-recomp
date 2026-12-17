@@ -29,7 +29,6 @@ static void audio_open(void) {
 }
 
 static void audio_close(void) {
-    dos_midi_close();
     if (wave) {
         SDL_DestroyAudioStream(wave);
         wave = NULL;
@@ -140,7 +139,7 @@ static void sound_write(unsigned p, uint8_t v) {
                     opl_status |= 0xa0;
             }
         }
-        dos_opl_write(opl_index, v);
+        dos_opl_write(OPL_GAME, opl_index, v);
         opl_count++;
         break;
     default:
@@ -188,7 +187,7 @@ static void audio_advance(unsigned us) {
     while (clock >= 1000000) {
         clock -= 1000000;
         int l, r;
-        dos_opl_frame(&l, &r);
+        dos_opl_frame(OPL_GAME, &l, &r);
         dos_midi_mix(&l, &r);
         if (dsp.remaining) {
             if (!dsp.silent) {

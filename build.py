@@ -18,7 +18,7 @@ PC = WORK / "deps" / "pcrecomp"
 HOST = f"{sys.platform}-{platform.machine().lower()}".replace("win32-", "win-")
 SDL = WORK / "deps" / "SDL-3.2.30"
 NUKED_OPL3 = WORK / "deps" / "Nuked-OPL3-267ec689"
-FLUIDLITE = WORK / "deps" / "FluidLite-4a01cf1c"
+MIDI = WORK / "deps" / "midi"
 REVISION = (ROOT / "cmake/pcrecomp.rev").read_text(encoding="ascii").strip()
 
 
@@ -102,6 +102,29 @@ def prepare():
     sys.path[:0] = [str(PC / "tools" / name) for name in ("disasm", "lift", "drm")]
 
 
+def midi_bank():
+    """Pack the pinned WOPL v3 bank into two-operator register values."""
+    data = (MIDI / "fatman-2op.wopl").read_bytes()
+    # Header, one melodic and one percussion bank name, then 128 instruments each.
+    header = b"WOPL3-BANK\0" + bytes((3, 0, 0, 1, 0, 1, 3, 4))
+    offset = len(header) + 2 * 34
+    if not data.startswith(header) or len(data) != offset + 256 * 66:
+        raise ValueError("Unexpected Fat Man GM bank layout")
+    lines = ["static const struct Patch patches[256] = {"]
+    for index in range(256):
+        pos = offset + index * 66
+        record = data[pos : pos + 66]
+        key, flags, feedback = record[38:41]
+        if flags == 4:  # Unassigned percussion key
+            continue
+        if flags or any(record[32:38]) or bool(key) != (index >= 128):
+            raise ValueError(f"Unsupported GM instrument {index}")
+        carrier = ", ".join(map(str, record[42:47]))
+        modulator = ", ".join(map(str, record[47:52]))
+        lines.append(f"    [{index}] = {{{key}, {feedback}, {{{modulator}}}, {{{carrier}}}}},")
+    return "\n".join([*lines, "};", ""])
+
+
 def generate(port, game, work):
     output = work / "generated"
     output.mkdir(parents=True, exist_ok=True)
@@ -110,6 +133,7 @@ def generate(port, game, work):
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         source = Path(tmp)
         port.generate(game, source)
+        (source / "midi_bank.h").write_text(midi_bank(), encoding="ascii", newline="\n")
         notices = "\n\n".join(
             p.read_text(encoding="utf-8")
             for p in (
@@ -117,7 +141,8 @@ def generate(port, game, work):
                 PC / "LICENSE",
                 PC / "third_party/ymfm/LICENSE",
                 NUKED_OPL3 / "LICENSE",
-                FLUIDLITE / "LICENSE",
+                MIDI / "models-LICENSE.txt",
+                MIDI / "bank-LICENSE.txt",
                 SDL / "LICENSE.txt",
             )
         )
@@ -181,7 +206,7 @@ def main():
     if args.verify:
         subprocess.run(
             [exe.with_name("dos_audio_test" + exe.suffix)],
-            cwd=FLUIDLITE / "example/sf_",
+            cwd=work,
             check=True,
             timeout=15,
         )

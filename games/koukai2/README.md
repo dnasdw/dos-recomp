@@ -14,7 +14,7 @@ $game = Read-Host "KOUKAI2 game directory"
 uv run --locked build.py koukai2 --game "$game" --verify
 ```
 
-Windows builds produce `.work/koukai2/win-amd64/release/bin/Koukai2Native.exe` and its two [audio DLLs](../../docs/build.md#audio-and-midi). Keep all three files beside the original resources in a writable copy of the game directory. The [build options](../../docs/build.md) include an explicit installation step.
+Windows builds produce `.work/koukai2/win-amd64/release/bin/Koukai2Native.exe` and its [audio DLL](../../docs/build.md#audio-and-midi). Keep both files beside the original resources in a writable copy of the game directory. The [build options](../../docs/build.md) include an explicit installation step.
 
 ## CREDIT
 

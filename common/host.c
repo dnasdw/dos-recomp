@@ -633,22 +633,17 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
         return SDL_APP_SUCCESS;
     }
     int scale = 0;
-    bool midi_enabled = true;
-    const char *soundfont = NULL;
     for (int i = 1; i < argc; ++i)
         if (!strcmp(argv[i], "--replay"))
             headless = 1;
+    bool midi_enabled = !headless;
     for (int i = 1; i < argc; ++i) {
         const char *value;
         if ((value = option_value(argc, argv, &i, "--scale")))
             scale = parse_scale_value(value);
-        else if ((value = option_value(argc, argv, &i, "--soundfont"))) {
-            soundfont = value;
-            midi_enabled = true;
-        } else if (!strcmp(argv[i], "--no-midi")) {
+        else if (!strcmp(argv[i], "--no-midi"))
             midi_enabled = false;
-            soundfont = NULL;
-        } else if (!strcmp(argv[i], "--midi"))
+        else if (!strcmp(argv[i], "--midi"))
             midi_enabled = true;
     }
     if (!headless) {
@@ -657,10 +652,8 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
         if (!SDL_Init(SDL_INIT_VIDEO))
             fail("Video initialization failed: %s", SDL_GetError());
     }
-    // Resolve explicit and environment paths in the caller's working directory.
-    rate = dos_opl_init();
-    if (midi_enabled && !dos_midi_init(rate, soundfont, headless))
-        fail("Cannot load SoundFont %s.", soundfont);
+    rate = dos_opl_init(OPL_GAME);
+    dos_midi_init(midi_enabled);
     open_directory();
     if (headless) {
         trace = fopen("trace.txt", "w");

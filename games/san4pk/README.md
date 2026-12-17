@@ -14,7 +14,7 @@ $game = Read-Host "Original SAN4PK directory"
 uv run --locked build.py san4pk --game "$game" --verify --package-assets
 ```
 
-Copy `San4pkNative.exe` and both [audio DLLs](../../docs/build.md#audio-and-midi) from `.work/san4pk/win-amd64/release/bin/` into a writable directory. Add the contents of `.work/san4pk/generated/assets/` and copies of `NBDATA.S4`, `SAVEDAT.S4` and `SWAPFILE.S4` from the game. See [build options](../../docs/build.md) for testing and installation.
+Copy `San4pkNative.exe` and the [audio DLL](../../docs/build.md#audio-and-midi) from `.work/san4pk/win-amd64/release/bin/` into a writable directory. Add the contents of `.work/san4pk/generated/assets/` and copies of `NBDATA.S4`, `SAVEDAT.S4` and `SWAPFILE.S4` from the game. See [build options](../../docs/build.md) for testing and installation.
 
 ## CREDIT
 

@@ -14,7 +14,7 @@ $game = Read-Host "Empire of the Angel II directory"
 uv run --locked build.py angel2 --game "$game" --verify --install
 ```
 
-The build produces `.work/angel2/win-amd64/release/bin/Angel2.exe`. The command runs the regression suite and copies the game executable and its two [audio DLLs](../../docs/build.md#audio-and-midi) into the supplied directory. Omit `--install` to keep them in the build tree.
+The build produces `.work/angel2/win-amd64/release/bin/Angel2.exe`. The command runs the regression suite and copies the game executable and its [audio DLL](../../docs/build.md#audio-and-midi) into the supplied directory. Omit `--install` to keep them in the build tree.
 
 See [CMake build steps](../../docs/build.md), [recompilation notes](docs/recompilation.md) and [test coverage](docs/testing.md).
 
@@ -22,8 +22,8 @@ See [CMake build steps](../../docs/build.md), [recompilation notes](docs/recompi
 
 - Original game by Softstar Entertainment.
 - [SDL3](https://libsdl.org/) handles video, sound, input and file access. [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) manages native dependencies. [uv](https://docs.astral.sh/uv/) manages Python and Unicorn.
-- [pcrecomp](https://github.com/sp00nznet/pcrecomp) supplies the 16-bit decoder, lifter, CPU helpers and OPL interface.
-- [Unicorn](https://www.unicorn-engine.org/) handles unpacking and reference checks. See the [audio credits](../../README.md#credit) for Nuked-OPL3, FluidLite and ymfm.
+- [pcrecomp](https://github.com/sp00nznet/pcrecomp) supplies the 16-bit decoder, lifter and CPU helpers.
+- [Unicorn](https://www.unicorn-engine.org/) handles unpacking and reference checks. See the [audio credits](../../README.md#credit) for Nuked-OPL3, ymfm and the built-in MIDI instruments.
 
 ## LICENSE
 

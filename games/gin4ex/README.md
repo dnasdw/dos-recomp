@@ -14,7 +14,7 @@ $game = Read-Host "Original GIN4EX directory"
 uv run --locked build.py gin4ex --game "$game" --package-assets --verify
 ```
 
-Copy `.work/gin4ex/win-amd64/release/bin/Gin4exNative.exe`, its two [audio DLLs](../../docs/build.md#audio-and-midi) and the contents of `.work/gin4ex/generated/assets/` into the same writable folder. Launch the executable there and select FM. Keep this folder separate from build output to preserve your saves. See [build options](../../docs/build.md).
+Copy `.work/gin4ex/win-amd64/release/bin/Gin4exNative.exe`, its [audio DLL](../../docs/build.md#audio-and-midi) and the contents of `.work/gin4ex/generated/assets/` into the same writable folder. Launch the executable there and select FM. Keep this folder separate from build output to preserve your saves. See [build options](../../docs/build.md).
 
 ## CREDIT
 

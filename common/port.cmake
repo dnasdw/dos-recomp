@@ -12,7 +12,7 @@ CPMAddPackage(NAME SDL3 SOURCE_DIR "${CMAKE_SOURCE_DIR}/.work/deps/SDL-3.2.30"
 function(add_dos_port target)
     set(common "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
     set(core "${DOS_GAME}_core")
-    add_library(${core} OBJECT "${common}/host.c" "${common}/midi.c" "${GENERATED}/images.c" "${GENERATED}/notices.c")
+    add_library(${core} OBJECT "${common}/host.c" "${GENERATED}/images.c" "${GENERATED}/notices.c")
     foreach(module IN LISTS ARGN)
         target_sources(${core} PRIVATE "${GENERATED}/m${module}.c")
     endforeach()

@@ -14,7 +14,7 @@ $game = Read-Host "RICH3 game directory"
 uv run --locked build.py rich3 --game "$game" --package-assets --verify
 ```
 
-Copy the contents of `.work/rich3/generated/assets/`, `.work/rich3/win-amd64/release/bin/Rich3Native.exe` and its two [audio DLLs](../../docs/build.md#audio-and-midi) into the same writable folder. Launch `Rich3Native.exe` there. See [build options](../../docs/build.md) for installation into an existing game directory.
+Copy the contents of `.work/rich3/generated/assets/`, `.work/rich3/win-amd64/release/bin/Rich3Native.exe` and its [audio DLL](../../docs/build.md#audio-and-midi) into the same writable folder. Launch `Rich3Native.exe` there. See [build options](../../docs/build.md) for installation into an existing game directory.
 
 ## CREDIT
 

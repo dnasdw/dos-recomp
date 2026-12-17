@@ -14,7 +14,7 @@ $game = Read-Host "Taikou game directory"
 uv run --locked build.py taikou --game "$game" --verify --package-assets
 ```
 
-Copy `.work/taikou/win-amd64/release/bin/TaikouNative.exe`, its two [audio DLLs](../../docs/build.md#audio-and-midi) and the contents of `.work/taikou/generated/assets/` into a writable directory. To resume a DOS campaign, add a copy of `SAVE.DAT`. See [build options](../../docs/build.md) for testing and installation.
+Copy `.work/taikou/win-amd64/release/bin/TaikouNative.exe`, its [audio DLL](../../docs/build.md#audio-and-midi) and the contents of `.work/taikou/generated/assets/` into a writable directory. To resume a DOS campaign, add a copy of `SAVE.DAT`. See [build options](../../docs/build.md) for testing and installation.
 
 ## CREDIT
 

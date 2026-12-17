@@ -14,7 +14,7 @@ $game = Read-Host "SWDA game directory"
 uv run --locked build.py swda --game "$game" --verify
 ```
 
-Windows builds produce `.work/swda/win-amd64/release/bin/SwdaNative.exe`. Run it beside the DOS files in a copy with a writable `SAVE` directory. The optional [installation step](../../docs/build.md) copies `SwdaNative.exe` and its two [audio DLLs](../../docs/build.md#audio-and-midi). It preserves `SWDA.EXE`. The native game uses the same slots as DOS. The [verification suite](docs/testing.md) creates separate saves and never uses your existing slots.
+Windows builds produce `.work/swda/win-amd64/release/bin/SwdaNative.exe`. Run it beside the DOS files in a copy with a writable `SAVE` directory. The optional [installation step](../../docs/build.md) copies `SwdaNative.exe` and its [audio DLL](../../docs/build.md#audio-and-midi). It preserves `SWDA.EXE`. The native game uses the same slots as DOS. The [verification suite](docs/testing.md) creates separate saves and never uses your existing slots.
 
 ## CREDIT
 

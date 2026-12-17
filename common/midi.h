@@ -2,9 +2,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// An explicit SoundFont is required for deterministic replay with MIDI.
-bool dos_midi_init(unsigned rate, const char *soundfont, bool headless);
-void dos_midi_close(void);
+void dos_midi_init(bool enabled);
 
 // MPU-401 data (also used by DSP command 38h) and command/status ports.
 void dos_midi_write_data(uint8_t value);

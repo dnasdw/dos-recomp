@@ -14,7 +14,7 @@ $game = Read-Host "FQ4 game directory"
 uv run --locked build.py fq4 --game "$game" --verify
 ```
 
-Copy `.work/fq4/win-amd64/release/bin/Fq4Native.exe` and its two [audio DLLs](../../docs/build.md#audio-and-midi) into a writable copy of the game directory. Keep the four save slots beside the executable. See [build options](../../docs/build.md) for installation and testing.
+Copy `.work/fq4/win-amd64/release/bin/Fq4Native.exe` and its [audio DLL](../../docs/build.md#audio-and-midi) into a writable copy of the game directory. Keep the four save slots beside the executable. See [build options](../../docs/build.md) for installation and testing.
 
 ## CREDIT
 

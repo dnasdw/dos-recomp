@@ -45,6 +45,30 @@ local_package(SDL3 SDL-3.2.30
 local_package(NukedOPL3 Nuked-OPL3-267ec689
     URL https://codeload.github.com/nukeykt/Nuked-OPL3/tar.gz/267ec689abd2792469698a85bec1ebb4d57254ce
     URL_HASH SHA256=718015e55df5be039a6539c49dc2cbe60285009a4c165ed6cdbb220973f295f7)
-local_package(FluidLite FluidLite-4a01cf1c
-    URL https://codeload.github.com/divideconcept/FluidLite/tar.gz/4a01cf1c67419e71da971d209f2855bbf4f3bab8
-    URL_HASH SHA256=857961774ba3522dd3463def14597b69c60466d27f57ba90710488bc99c52f7f)
+
+# Only these MIT-licensed model files and the 2-op GM bank are needed.
+# Verify the upstream files before making them available to the build.
+function(midi_file name url sha)
+    set(path "${deps}/midi/${name}")
+    if(EXISTS "${path}")
+        file(SHA256 "${path}" actual)
+        if(actual STREQUAL sha)
+            return()
+        endif()
+    endif()
+    file(DOWNLOAD "${url}" "${path}.part" EXPECTED_HASH SHA256=${sha} TLS_VERIFY ON)
+    file(RENAME "${path}.part" "${path}")
+endfunction()
+
+set(models "https://raw.githubusercontent.com/Wohlstand/libADLMIDI/f742a3af174e6e3758d1519d227ae792ae5c6689/src/models")
+set(bank "https://raw.githubusercontent.com/Wohlstand/TheFatManOPL/f50ef8e4248b8475a6b2d6bebd85f65e056777e5")
+midi_file(model_ail.c "${models}/model_ail.c"
+    2f03fc263549a0e990a03557e52765997150f968267e60735888cfbd00da35d0)
+midi_file(opl_models.h "${models}/opl_models.h"
+    ea296dd3a7b3018082c87318db5672250c950db0faf91dc90808a9b5923943df)
+midi_file(models-LICENSE.txt "${models}/LICENSE.txt"
+    eb4dfef15d608777eb3882affe675c16d4651e85cf9da04269b8006cd17321a9)
+midi_file(fatman-2op.wopl "${bank}/fatman-2op.wopl"
+    74e9a26abb6ec3c1e9c446724775ff999b3077276dcffc27ba04fb3c29e12a45)
+midi_file(bank-LICENSE.txt "${bank}/LICENSE.txt"
+    113debfac0bb31c5b65dda0c246ce932ca6870f9528cb7c2efc9c613e97e2b23)

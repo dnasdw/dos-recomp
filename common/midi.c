@@ -1,224 +1,337 @@
 #include "midi.h"
-
-#ifdef DOS_HAVE_FLUIDLITE
-#include <SDL3/SDL.h>
-#include <fluidlite.h>
+#include "opl.h"
+#include "opl_models.h"
 #include <string.h>
 
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <mmsystem.h>
-#endif
+enum { CHANNELS = 16, DRUMS = 9, VOICES = 18, MAX_VOLUME = 16383 };
 
-enum { SYSEX_SIZE = 1024, RENDER_FRAMES = 64 };
-static const float gain = 0.5f;
+struct Operator {
+    uint8_t mode, level, attack_decay, sustain_release, wave;
+};
+
+struct Patch {
+    uint8_t drum_key, feedback;
+    struct Operator modulator, carrier;
+};
+
+#include "midi_bank.h"
+
+struct Channel {
+    uint8_t program, volume, expression, pan, modulation;
+    uint8_t rpn_msb, rpn_lsb, bend_range;
+    int bend;
+    bool sustain;
+    uint8_t stolen[128]; // Outstanding Note Offs for displaced keys.
+};
+
+struct Voice {
+    const struct Patch *patch;
+    struct Channel *channel;
+    uint8_t note, velocity;
+    uint16_t freq;
+    enum { RELEASED, SUSTAINED, HELD } state;
+    uint8_t modes[2];
+    uint64_t age;
+};
+
 static struct {
-    fluid_settings_t *settings;
-    fluid_synth_t *synth;
-#ifdef _WIN32
-    HMIDIOUT win_out;
-#endif
-    bool uart;
-    unsigned acks, events;
-    uint8_t message[SYSEX_SIZE];
-    unsigned used;
-    int16_t samples[RENDER_FRAMES * 2];
-    unsigned pos;
+    bool enabled, uart, playing;
+    unsigned acks, events, used;
+    uint8_t message[11]; // GS Reset is the longest supported SysEx, including F0 and F7.
+    struct Channel channels[CHANNELS];
+    struct Voice voices[VOICES];
+    uint64_t age;
+    int volume;
 } midi;
 
-// SDL handles UTF-8 paths on Windows and assets on Android. Keep all file
-// operations on this side of the DLL boundary (separate C runtimes).
-static void *sf_open(fluid_fileapi_t *api, const char *path) {
-    (void)api;
-    return SDL_IOFromFile(path, "rb");
-}
-
-static int sf_read(void *buf, int count, void *file) {
-    return count >= 0 && SDL_ReadIO(file, buf, count) == (size_t)count ? 0 : -1;
-}
-
-static int sf_seek(void *file, long offset, int origin) {
-    SDL_IOWhence whence = origin == SEEK_SET   ? SDL_IO_SEEK_SET
-                          : origin == SEEK_CUR ? SDL_IO_SEEK_CUR
-                                               : SDL_IO_SEEK_END;
-    return SDL_SeekIO(file, offset, whence) < 0 ? -1 : 0;
-}
-
-static int sf_close(void *file) { return SDL_CloseIO(file) ? 0 : -1; }
-static long sf_tell(void *file) { return (long)SDL_TellIO(file); }
-
-static bool load_soundfont(unsigned rate, const char *path) {
-    static fluid_fileapi_t files = {NULL, NULL, sf_open, sf_read, sf_seek, sf_close, sf_tell};
-    fluid_set_default_fileapi(&files);
-    midi.settings = new_fluid_settings();
-    if (!midi.settings)
-        return false;
-    fluid_settings_setnum(midi.settings, "synth.sample-rate", rate);
-    fluid_settings_setnum(midi.settings, "synth.gain", gain);
-    fluid_settings_setint(midi.settings, "synth.polyphony", 128);
-    midi.synth = new_fluid_synth(midi.settings);
-    if (!midi.synth || fluid_synth_sfload(midi.synth, path, 1) < 0) {
-        dos_midi_close();
-        SDL_Log("MIDI: failed to load SoundFont %s", path);
-        return false;
-    }
-    midi.pos = RENDER_FRAMES;
-    SDL_Log("MIDI: loaded SoundFont %s", path);
-    return true;
-}
-
-bool dos_midi_init(unsigned rate, const char *soundfont, bool headless) {
-    dos_midi_close();
-    if (soundfont)
-        return load_soundfont(rate, soundfont);
-    if (headless)
-        return true;
-
-    const char *env = SDL_getenv("DOS_SOUNDFONT");
-    if (env && *env && load_soundfont(rate, env))
-        return true;
-
-    static const char *defaults[] = {"soundfont.sf2", "soundfont.sf3", "gm.sf2", "gm.sf3"};
-#ifdef SDL_PLATFORM_ANDROID
-    const char *base = "";
-#else
-    const char *base = SDL_GetBasePath();
-#endif
-    for (unsigned i = 0; base && i < SDL_arraysize(defaults); ++i) {
-        char *path = NULL;
-        if (SDL_asprintf(&path, "%s%s", base, defaults[i]) < 0)
-            continue;
-        // Android's relative paths can refer to internal storage or APK assets.
-        SDL_IOStream *file = SDL_IOFromFile(path, "rb");
-        bool loaded = file && SDL_CloseIO(file) && load_soundfont(rate, path);
-        SDL_free(path);
-        if (loaded)
-            return true;
-    }
-#ifdef _WIN32
-    if (midiOutOpen(&midi.win_out, MIDI_MAPPER, 0, 0, CALLBACK_NULL) == MMSYSERR_NOERROR)
-        SDL_Log("MIDI: using Windows MIDI mapper");
-#endif
-    return true;
-}
-
-void dos_midi_close(void) {
-    if (midi.synth)
-        delete_fluid_synth(midi.synth);
-    if (midi.settings)
-        delete_fluid_settings(midi.settings);
-#ifdef _WIN32
-    if (midi.win_out) {
-        midiOutReset(midi.win_out);
-        midiOutClose(midi.win_out);
-    }
-#endif
-    memset(&midi, 0, sizeof midi);
-}
-
-static bool active(void) {
-#ifdef _WIN32
-    if (midi.win_out)
-        return true;
-#endif
-    return midi.synth != NULL;
+static void write_reg(int reg, uint8_t value) {
+    dos_opl_write(OPL_MIDI, reg, value);
 }
 
 static void reset_voices(void) {
-    if (midi.synth) {
-        fluid_synth_system_reset(midi.synth);
-        fluid_synth_set_gain(midi.synth, gain);
-        midi.pos = RENDER_FRAMES;
+    midi.playing = false;
+    midi.used = 0;
+    midi.age = 0;
+    midi.volume = MAX_VOLUME;
+    memset(midi.voices, 0, sizeof midi.voices);
+    for (int i = 0; i < CHANNELS; ++i) {
+        midi.channels[i] = (struct Channel){.volume = 127, .expression = 127, .pan = 64,
+                                            .rpn_msb = 127, .rpn_lsb = 127, .bend_range = 2};
     }
-#ifdef _WIN32
-    if (midi.win_out)
-        midiOutReset(midi.win_out);
-#endif
+    dos_opl_init(OPL_MIDI);
+    write_reg(0x105, 1); // Enable OPL3 before programming the second bank.
+    write_reg(0x104, 0); // 18 independent two-operator voices.
+    write_reg(0xbd, 0xc0); // The Fat Man bank uses deep tremolo and vibrato.
+}
+
+void dos_midi_init(bool enabled) {
+    memset(&midi, 0, sizeof midi);
+    midi.enabled = enabled;
+    if (enabled)
+        reset_voices();
+}
+
+// Each bank has nine channels in three groups of three. The carrier
+// registers are three slots above the corresponding modulator.
+static int channel_reg(int i) { return (i / 9) * 0x100 + i % 9; }
+static int operator_reg(int i) { return (i / 9) * 0x100 + (i % 9 / 3) * 8 + i % 3; }
+
+static void set_level(int i) {
+    const struct Voice *v = &midi.voices[i];
+    const struct Channel *c = v->channel;
+    const struct Patch *p = v->patch;
+    struct OPLVolume_t level = {
+        .vel = v->velocity, .chVol = c->volume, .chExpr = c->expression, .masterVolume = 127,
+        .tlMod = p->modulator.level & 63, .tlCar = p->carrier.level & 63,
+        .doMod = p->feedback & 1, .doCar = 1,
+    };
+    oplModel_ailVolume(&level);
+    int op = operator_reg(i);
+    write_reg(0x40 + op, (p->modulator.level & 0xc0) | level.tlMod);
+    write_reg(0x43 + op, (p->carrier.level & 0xc0) | level.tlCar);
+}
+
+static void set_pan(int i) {
+    const struct Voice *v = &midi.voices[i];
+    int pan = v->channel->pan;
+    int outputs = pan < 32 ? 0x10 : pan >= 96 ? 0x20 : 0x30;
+    write_reg(0xc0 + channel_reg(i), outputs | v->patch->feedback);
+}
+
+// Above block 7, double the operator multipliers for each extra octave.
+// The YMF262 has a sparse multiplier table, saturating at 15x.
+static uint8_t mode(uint8_t value, unsigned octaves, uint8_t modulation) {
+    static const uint8_t twice[16] = {1, 2, 4, 6, 8, 10, 12, 14, 15, 15, 15, 15, 15, 15, 15, 15};
+    while (octaves--)
+        value = (value & 0xf0) | twice[value & 15];
+    return modulation >= 64 ? value | 0x40 : value;
+}
+
+// Each register write consumes chip time. Set up both operators before
+// key-on and avoid redundant writes during pitch bends.
+static void set_operator(int reg, const struct Operator *op, uint8_t *previous,
+                         unsigned extra, uint8_t modulation, bool attack) {
+    uint8_t value = mode(op->mode, extra, modulation);
+    if (attack || value != *previous) {
+        write_reg(0x20 + reg, value);
+        *previous = value;
+    }
+    if (attack) {
+        write_reg(0x60 + reg, op->attack_decay);
+        write_reg(0x80 + reg, op->sustain_release);
+        write_reg(0xe0 + reg, op->wave);
+    }
+}
+
+static uint16_t frequency(double key, uint32_t *extra) {
+    // Use the interior of the AIL table even when a bend crosses an end.
+    int octave = 0;
+    while (key < 36) {
+        key += 12;
+        --octave;
+    }
+    while (key >= 96) {
+        key -= 12;
+        ++octave;
+    }
+    int freq = oplModel_ailFreq(key, extra);
+    octave += freq >> 10;
+    freq &= 0x3ff;
+    if (octave < 0) {
+        freq >>= -octave;
+        octave = 0;
+    }
+    if (octave > 7) {
+        *extra += octave - 7;
+        octave = 7;
+    }
+    return (octave << 10) | freq;
+}
+
+static void set_pitch(int i, bool attack) {
+    struct Voice *v = &midi.voices[i];
+    const struct Channel *c = v->channel;
+    const struct Patch *p = v->patch;
+    int note = p->drum_key ? p->drum_key : v->note;
+    uint32_t extra;
+    uint16_t freq = frequency(note + c->bend * c->bend_range / 8192.0, &extra);
+    int op = operator_reg(i);
+    set_operator(op, &p->modulator, &v->modes[0], extra, c->modulation, attack);
+    set_operator(op + 3, &p->carrier, &v->modes[1], extra, c->modulation, attack);
+    if (attack) {
+        set_level(i);
+        set_pan(i);
+    } else if (freq == v->freq)
+        return;
+    v->freq = freq;
+    write_reg(0xa0 + channel_reg(i), (uint8_t)freq);
+    write_reg(0xb0 + channel_reg(i), (freq >> 8) | 0x20);
+}
+
+static void release(int i, bool silence) {
+    struct Voice *v = &midi.voices[i];
+    write_reg(0xb0 + channel_reg(i), v->freq >> 8);
+    if (silence) {
+        int op = operator_reg(i);
+        write_reg(0x40 + op, 63);
+        write_reg(0x43 + op, 63);
+        write_reg(0x80 + op, 15);
+        write_reg(0x83 + op, 15);
+        v->channel = NULL; // No release tail left for All Sound Off.
+    }
+    v->state = RELEASED;
+    v->age = ++midi.age;
+}
+
+static void key_up(int i) {
+    struct Voice *v = &midi.voices[i];
+    if (v->channel->sustain)
+        v->state = SUSTAINED;
+    else
+        release(i, false);
+}
+
+static void note_off(struct Channel *c, int note) {
+    // Pair repeated Note Ons with Note Offs in arrival order.
+    if (c->stolen[note]) {
+        --c->stolen[note];
+        return;
+    }
+    int oldest = -1;
+    for (int i = 0; i < VOICES; ++i) {
+        struct Voice *v = &midi.voices[i];
+        if (v->channel == c && v->note == note && v->state == HELD &&
+            (oldest < 0 || v->age < midi.voices[oldest].age))
+            oldest = i;
+    }
+    if (oldest >= 0)
+        key_up(oldest);
+}
+
+static void note_on(int channel, int note, int velocity) {
+    struct Channel *c = &midi.channels[channel];
+    const struct Patch *p = &patches[channel == DRUMS ? 128 + note : c->program];
+    if (channel == DRUMS && !p->drum_key)
+        return;
+
+    // Prefer unused or released voices, then pedal-held notes, then the oldest key.
+    int i = 0;
+    for (int j = 1; j < VOICES; ++j) {
+        const struct Voice *a = &midi.voices[i], *b = &midi.voices[j];
+        if (b->state < a->state || (b->state == a->state && b->age < a->age))
+            i = j;
+    }
+    struct Voice *v = &midi.voices[i];
+    if (v->state == HELD && v->channel->stolen[v->note] < UINT8_MAX)
+        ++v->channel->stolen[v->note];
+    if (v->state != RELEASED)
+        release(i, true);
+    *v = (struct Voice){.patch = p, .channel = c, .note = note, .velocity = velocity,
+                        .state = HELD, .age = ++midi.age};
+    set_pitch(i, true);
+    midi.playing = true;
+}
+
+static void control(struct Channel *c, int cc, int value) {
+    switch (cc) {
+    case 1: c->modulation = value; break;
+    case 6:
+        if (c->rpn_msb || c->rpn_lsb)
+            return;
+        c->bend_range = value;
+        break;
+    case 7: c->volume = value; break;
+    case 10: c->pan = value; break;
+    case 11: c->expression = value; break;
+    case 64: c->sustain = value >= 64; break;
+    case 98:
+    case 99: c->rpn_msb = c->rpn_lsb = 127; return;
+    case 100: c->rpn_lsb = value; return;
+    case 101: c->rpn_msb = value; return;
+    case 121: // Reset All Controllers preserves program, volume and pan.
+        c->modulation = c->bend = 0;
+        c->expression = c->rpn_msb = c->rpn_lsb = 127;
+        c->sustain = false;
+        break;
+    case 120:
+    case 123:
+        memset(c->stolen, 0, sizeof c->stolen);
+        break;
+    default: return;
+    }
+    for (int i = 0; i < VOICES; ++i) {
+        struct Voice *v = &midi.voices[i];
+        if (v->channel != c)
+            continue;
+        if (cc == 120) { // All Sound Off includes release tails.
+            release(i, true);
+        } else if (v->state == SUSTAINED && !c->sustain) {
+            release(i, false);
+        } else if (v->state != RELEASED) {
+            switch (cc) {
+            case 1:
+            case 6: set_pitch(i, false); break;
+            case 7:
+            case 11: set_level(i); break;
+            case 10: set_pan(i); break;
+            case 121:
+                set_level(i);
+                set_pitch(i, false);
+                break;
+            case 123: key_up(i); break;
+            }
+        }
+    }
 }
 
 static void dispatch_short(void) {
     midi.events++;
-    uint8_t status = midi.message[0];
-    int ch = status & 15;
-    int a = midi.used > 1 ? midi.message[1] : 0;
-    int b = midi.used > 2 ? midi.message[2] : 0;
-#ifdef _WIN32
-    if (midi.win_out) {
-        midiOutShortMsg(midi.win_out, status | (a << 8) | (b << 16));
-        return;
-    }
-#endif
-    switch (status & 0xf0) {
-    case 0x80: fluid_synth_noteoff(midi.synth, ch, a); break;
-    case 0x90: fluid_synth_noteon(midi.synth, ch, a, b); break;
-    case 0xa0: fluid_synth_key_pressure(midi.synth, ch, a, b); break;
-    case 0xb0: fluid_synth_cc(midi.synth, ch, a, b); break;
-    case 0xc0: fluid_synth_program_change(midi.synth, ch, a); break;
-    case 0xd0: fluid_synth_channel_pressure(midi.synth, ch, a); break;
-    case 0xe0: fluid_synth_pitch_bend(midi.synth, ch, a | (b << 7)); break;
-    }
-}
-
-#ifdef _WIN32
-static void win_sysex(void) {
-    // WinMM owns both buffers until unprepare succeeds. Keep them alive even
-    // if a device fails to return a message after reset.
-    static MIDIHDR header;
-    static uint8_t data[SYSEX_SIZE];
-    if (header.dwFlags & MHDR_PREPARED)
-        return;
-    memcpy(data, midi.message, midi.used);
-    memset(&header, 0, sizeof header);
-    header.lpData = (LPSTR)data;
-    header.dwBufferLength = midi.used;
-    if (midiOutPrepareHeader(midi.win_out, &header, sizeof header) != MMSYSERR_NOERROR)
-        return;
-    if (midiOutLongMsg(midi.win_out, &header, sizeof header) == MMSYSERR_NOERROR) {
-        DWORD start = GetTickCount();
-        while (GetTickCount() - start < 1000) {
-            if (midiOutUnprepareHeader(midi.win_out, &header, sizeof header) !=
-                MIDIERR_STILLPLAYING)
-                return;
-            Sleep(1);
+    int channel = midi.message[0] & 15;
+    struct Channel *c = &midi.channels[channel];
+    int a = midi.message[1], b = midi.message[2];
+    switch (midi.message[0] & 0xf0) {
+    case 0x80: note_off(c, a); break;
+    case 0x90:
+        if (b)
+            note_on(channel, a, b);
+        else
+            note_off(c, a);
+        break;
+    case 0xb0: control(c, a, b); break;
+    case 0xc0: c->program = a; break;
+    case 0xe0:
+        c->bend = (a | (b << 7)) - 8192;
+        for (int i = 0; i < VOICES; ++i) {
+            const struct Voice *v = &midi.voices[i];
+            if (v->channel == c && v->state != RELEASED)
+                set_pitch(i, false);
         }
-        midiOutReset(midi.win_out);
+        break;
     }
-    midiOutUnprepareHeader(midi.win_out, &header, sizeof header);
 }
-#endif
 
 static void dispatch_sysex(void) {
     midi.events++;
-#ifdef _WIN32
-    if (midi.win_out) {
-        win_sysex();
-        return;
-    }
-#endif
     const uint8_t *p = midi.message + 1;
     unsigned n = midi.used - 2;
     // GM System On, GS Reset and XG System On.
     if ((n == 4 && p[0] == 0x7e && p[1] == 0x7f && p[2] == 9 && p[3] == 1) ||
         (n == 9 && p[0] == 0x41 && p[2] == 0x42 && p[3] == 0x12 && p[4] == 0x40 && p[5] == 0 &&
-         p[6] == 0x7f && p[7] == 0) ||
+         p[6] == 0x7f && p[7] == 0 && p[8] == 0x41) ||
         (n == 7 && p[0] == 0x43 && p[2] == 0x4c && p[3] == 0 && p[4] == 0 && p[5] == 0x7e &&
          p[6] == 0)) {
         reset_voices();
     } else if (n == 6 && p[0] == 0x7f && p[1] == 0x7f && p[2] == 4 && p[3] == 1) {
         // Universal real-time master volume.
-        fluid_synth_set_gain(midi.synth, gain * (p[4] | (p[5] << 7)) / 16383.0f);
-    } else {
-        fluid_synth_sysex(midi.synth, (const char *)p, n, NULL, NULL, NULL, 0);
+        midi.volume = p[4] | (p[5] << 7);
     }
 }
 
 void dos_midi_write_cmd(uint8_t value) {
-    if (!active())
+    if (!midi.enabled)
         return;
     if (value == 0xff) {
         midi.uart = false;
-        midi.used = 0;
         midi.acks = 1;
         reset_voices();
     } else if (value == 0x3f && !midi.uart) {
@@ -229,18 +342,18 @@ void dos_midi_write_cmd(uint8_t value) {
 
 uint8_t dos_midi_read_data(void) {
     if (!midi.acks)
-        return active() ? 0 : 0xff;
+        return midi.enabled ? 0 : 0xff;
     midi.acks--;
     return 0xfe;
 }
 
 uint8_t dos_midi_read_status(void) {
     // Bit 7 is clear while an ACK is pending. Bit 6 is clear when writable.
-    return active() ? (midi.acks ? 0 : 0x80) : 0xff;
+    return midi.enabled ? (midi.acks ? 0 : 0x80) : 0xff;
 }
 
 void dos_midi_write_data(uint8_t value) {
-    if (!active())
+    if (!midi.enabled)
         return;
     // Real-time bytes may appear anywhere, including within SysEx.
     if (value >= 0xf8) {
@@ -277,26 +390,12 @@ void dos_midi_write_data(uint8_t value) {
 }
 
 void dos_midi_mix(int *left, int *right) {
-    if (!midi.synth)
+    if (!midi.playing)
         return;
-    if (midi.pos == RENDER_FRAMES) {
-        fluid_synth_write_s16(midi.synth, RENDER_FRAMES, midi.samples, 0, 2, midi.samples, 1, 2);
-        midi.pos = 0;
-    }
-    *left += midi.samples[2 * midi.pos];
-    *right += midi.samples[2 * midi.pos + 1];
-    ++midi.pos;
+    int l, r;
+    dos_opl_frame(OPL_MIDI, &l, &r);
+    *left += l * midi.volume / MAX_VOLUME;
+    *right += r * midi.volume / MAX_VOLUME;
 }
 
 unsigned dos_midi_count(void) { return midi.events; }
-
-#else
-bool dos_midi_init(unsigned rate, const char *soundfont, bool headless) { return !soundfont; }
-void dos_midi_close(void) {}
-void dos_midi_write_cmd(uint8_t value) {}
-void dos_midi_write_data(uint8_t value) {}
-uint8_t dos_midi_read_data(void) { return 0xff; }
-uint8_t dos_midi_read_status(void) { return 0xff; }
-void dos_midi_mix(int *left, int *right) {}
-unsigned dos_midi_count(void) { return 0; }
-#endif
