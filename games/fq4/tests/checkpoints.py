@@ -244,6 +244,40 @@ def check(exe, game, work, source):
     print(f"Verified {len(SPELLS) - 1} combat spells against DOS dispatch, frames and a no-spell control")
 
     actions = EXPLORE + [(35000 + i * 1450, 317, 230) for i in range(10)]
+    # Point only the third team at a new field or building. Use the same
+    # exploration and dialogue clicks in combat, shops and scripted scenes.
+    for location, digest in {
+        0x002: "1d636ee885ca1e4d41b32d96482caf447e263f9622c6c9ff13b1365f3224df94",
+        0x004: "572e2b3ffeb324b3a6778dd1339fb7d5fa47c9c59ab7db9f3eee665abff8f28d",
+        0x00C: "5f9d1cc946575d521ff952ca2c710778df23a687541b5109a64828b1581f135c",
+        0x023: "7eff732b4b4757c35222aa512aaeaea1261f62f77bf7bb5ee39afaef9a264d4e",
+        0x02C: "5be3056ac7db03dd061a2ca99a3a98847c52589e3eb61f38180917d31dbc7059",
+        0x035: "3feb890491aa5aeaa772edb382bea6151a663239e1d8c0d9f17206002c376e47",
+        0x03B: "08c21d0d60ba23671745b9900a4f69b6d8a7d7c140eb306160afa1eb676c55cc",
+        0x045: "f40e2ed238dc9f5f4f65950d47c421b3795e8d53cf370cfb6b4016874ad7aa54",
+        0x05E: "f948552612e9cbad014bc17c144f6a4419ea4c24ff6705f144f6279b678bb290",
+        0x11E: "20c4e071518e83584f1633c8f17b2ece23e12913d55349c18db99f075ff945b6",
+        0x121: "6555b06a2f2d48d2d6566e7dccd347bd69f3ac8dc786551d73a5aca400c5f31d",
+        0x12C: "0eea66d14bf5a149b91f0fa2acd6826d542dae8e3a13462cadf5914b7ea403a1",
+        0x130: "dcd329bb90fe82d2bcfea34c8ab68fb3ee7649b2061d30febe71e69249bf99d8",
+        0x13D: "9e7301436f5307b2e65ae7fe070b47dd5394773df3d143bab15df55541669c61",
+        0x140: "b7efd4829d9a591e5c7c465ad5122facba41a4e2821d55b3659e47b07a3dc99d",
+        0x149: "d28e2ec56b7b30827160535c6cf4a594f9fddec328a35b1368b13d75eccc71d6",
+        0x153: "61e4228ef52708ee29a2d2aa67d57030d55fe3a13307b14e16d0b23fe3e9566b",
+        0x155: "d72fc64e5195a73aa6970b7347319e2226d9328313347d60072763ce34fdbb01",
+        0x159: "7b8e1207618bd0b9a7c0887eeb740bdb8c1ac5d14959a3f68d9df4b35e8450d6",
+        0x15B: "9dac61e8238f8280205569515133c169416c05db46d96c932392640870fe7fec",
+        0x15C: "af5cd98133c03905f6ee94a631e78ee6b00cdcd048666999d24757ca33e57f9a",
+        0x166: "bb1d360e0367d280eebad618cf4bd12539b4ad07283b62055e1a05d89e48fe6b",
+        0x17D: "28437f4aa15283ad834ee6656e7cd239c9914488de825d915d2d7a0fb975c3de",
+        0x17E: "f4ef6990eda48fd8d3380c239ff7f07855e1702d62e6f5afffb0f23321e30ee1",
+        0x17F: "6cebabb5bc959758144bdef10406f600f24ae79c9e10743226dec4509cd3141b",
+    }.items():
+        save = bytearray(orders)
+        struct.pack_into("<H", save, TEAM + 2, location)
+        trace = run(save, actions, {51000: digest}, 51000)
+        assert f" scene {location:04x}" in trace, trace
+
     trace = run(
         ending_save(source, False),
         actions,

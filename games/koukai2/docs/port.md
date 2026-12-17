@@ -43,7 +43,7 @@ The generator follows relocated far pointers in the data groups and decodes the 
 
 The numbers after each port are zero-based chapter and step indices in the captain's SNR file. The sample used seed 15220517 to draw one entry from each half of each captain's chapter list, considering substantial facility scripts for the starting port or any port. The fixtures keep those draws fixed and set additional conditions such as cash, location and nearby traffic. They exercise individual events and do not establish that the rest of each campaign can reach them.
 
-The [scene suite](../tests/scenes.py) compares 88 frames against [reviewed native hashes](../tests/scenes.sha256). It also plays the B2 dialogue on a separate copy, saves through the menu, checks that 7.1 became 7.2 in the file and reloads that save. The playable packs stay unchanged. Scenario subdirectories contain the input events, trace and 640 × 480 BGRX frames.
+The [scene suite](../tests/scenes.py) compares 106 frames against [reviewed native hashes](../tests/scenes.sha256). It also plays the B2 dialogue on a separate copy, saves through the menu, checks that 7.1 became 7.2 in the file and reloads that save. The playable packs stay unchanged. Scenario subdirectories contain the input events, trace and 640 × 480 BGRX frames.
 
 Separate Windows checks included an unattended opening and a copy of a pre-existing Lisbon save. DOSBox-X comparisons covered the town and status panels, Lisbon and Aden dialogue, overnight sailing, the battle menu and the movement grid. The BIOS font, animation phase and fleet positions can produce pixel differences. Full campaigns, natural progression into the endings, long voyages and complete battles remain unverified.
 
@@ -57,6 +57,21 @@ changes. At 959 coins the shipwright refuses the sale. At 960 the balance
 drops to zero and the naming screen opens. The replay selects Latin letters
 and stops before naming the ship. Both checks leave the disk slots intact.
 
+Nine more routes reuse the Lisbon saves. They follow the voyage past
+departure, try four tavern commands, seek a navigator at the inn, request
+guild information and inspect the shop and loan prompts. Each route checks
+two frames and the unchanged ten-slot file.
+
+Fourteen routes compare sea commands in A1 while the other fleet is still
+nearby. They check the chart, ship and officer details, assets, crew and
+cargo allocation, formation limits, rations, negotiation, settings and
+sailing. The ration check follows the water slider from 100% to 89%.
+These checks stop before saving or completing a long voyage.
+
+The sea commands add 950 gameplay blocks, 609 in MAIN at CS 14EAh.
+The current formation check stops at the single-ship warning. A fleet
+with a second ship can exercise the formation command further.
+
 ## Ending coverage
 
 With `--verify --coverage`, the launcher takes the successful MAIN exit
@@ -65,7 +80,7 @@ result words in the resident INT 65h data. END reads the record. Each run
 checks a distinct frame at 141 seconds and the return through the launcher
 to DOS.
 
-The 49 Windows x64 gameplay replays reach 8,882 of 26,667 eligible blocks (33.31%).
+The 72 Windows x64 gameplay replays reach 10,150 of 26,667 eligible blocks (38.06%).
 The six special entries add 1,909 blocks, including 1,720 in END. With
 12,519 DOS comparison paths, total coverage is 26,667 of 26,667 (100%).
 These include MAIN's relocated callbacks and the error handlers' return

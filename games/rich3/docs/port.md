@@ -23,7 +23,22 @@ The generator passes the unpacker's relocation sites to pcrecomp to find DGROUP 
 - The purchase replay buys land for 1,600, advances through the computer turns, and checks January 2, cash of 98,400 and savings of 100,700. A fresh process reloads slot two and must reproduce the same board frame. Paired copies of slot one check the purchase prompt at 1,599 and 1,600 cash.
 - Reload copies of the Sunday and Monday saves at road position 30. The quote screen shows the closure on January 1 and prices on January 2. Other checks open holdings, the balance sheet, the card and item list, the remote die selector and the robot animation.
 - On Monday choose 1 or 4 on the remote die before rolling. Check the property prompt on the first route. On the second, buy a Stop card, verify the drop from 100 points to 80 and leave the shop. Both replays preserve the source slot.
+- The card shop test saves the next turn in slot four. Eleven variants exchange the Stop card with a card in the deck. Each replay checks the first card in the menu and the resulting board or stock panel. The slot must stay unchanged.
 - Further replays open the Taiwan and mainland boards with two local players, check DMA playback under computer control and verify clean exit from the title.
+
+Nine replays load Monday in slot three and roll one with the remote die.
+Each checks the unchanged input and Tuesday's result in slot four.
+
+- At the bank, withdraw or deposit the full balance. After depositing,
+  borrow 0, 7 or 100,000. Check cash, deposits and outstanding debt.
+- Subscribe to 1,000 shares at 13 and verify the holding, unit price and
+  cash balance of 85,400.
+- Select Taipei, Gongguan or Wanhua at the station and check the resulting
+  road ID of 24, 28 or 8 respectively.
+
+Three more card replays continue through target selection and the next
+turn. Together these twelve routes add 166 gameplay blocks, 86 at CS
+0500h. Later loan repayments and sales of the new holding remain open.
 
 These tests cover selected paths. Full matches, every card and event, all combinations of players, audio fidelity and platforms beyond Windows x64 remain unverified.
 
@@ -35,7 +50,7 @@ runs three 12-minute computer-controlled matches. The reference assets have
 The tests check the precise missing PVS probes and the resulting board frames.
 A second resource set with the same executable produces different events.
 
-On Windows x64 the 29 gameplay replays reached 8,414 of 14,508 blocks (58.00%).
+The 52 Windows x64 gameplay replays reached 8,814 of 14,508 blocks (60.75%).
 Another 6,888 DOS comparison paths brought the union to 14,508 (100%).
 The count excludes 15 x87-only entries in MSEM87 because the BIOS reports
 no coprocessor. The comparisons exercise the linked MSEM87 interrupt handlers

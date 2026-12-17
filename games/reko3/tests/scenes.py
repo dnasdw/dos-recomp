@@ -219,20 +219,81 @@ def check(exe, game, work, seed, compare_flags):
                 (run / name).rename(evidence / name)
             print(f"Verified {title} in slot {slot + 1}", flush=True)
 
-    julu_attack(exe, game, work, seed)
+    julu_orders(exe, game, work, seed)
     inspect_enemy(exe, game, work, seed)
     if replay.coverage_dir is not None:
         extra_sections(exe, game, work, seed)
 
 
-def julu_attack(exe, game, work, seed):
-    run = smoke.prepare(game, work)
-    make_slots(seed, run, BATTLES[:1])
-    files = (run / "MSAVE0.R3S", run / "ESAVE0.R3S")
-    before = [path.read_bytes() for path in files]
+def julu_orders(exe, game, work, seed):
+    def play(orders, frames):
+        run = smoke.prepare(game, work)
+        make_slots(seed, run, BATTLES[:1])
+        files = (run / "MSAVE0.R3S", run / "ESAVE0.R3S")
+        before = [path.read_bytes() for path in files]
+        trace = smoke.play(exe, run, LOAD_FIRST + julu_start() + orders, frames)
+        assert "rb ESAVE0.R3S" in trace and "rb SNR1D.R3" in trace
+        assert [path.read_bytes() for path in files] == before
+
+    # Restart the battle, review its objectives or open display options.
+    for y, prompt, outcome in (
+        (135, "3630e065eb7b4540fbab11dbfd2619e8500f211b9c404380a1867fdc44b77c0c",
+         "9dc2b9811000b7e55a24153fa902159166efa87160932fc959654a2dc4e53e7d"),
+        (159, "170982eab23bb64be97739469d6fc8f5530d472b81118a01056a9bdc885a4db6",
+         "2e67e2d178b2fea4a68050268065583b271a5f7708031cf07084f3fc283d7a56"),
+        (234, "eebe20bee8a077b88c957ef1f2c4f61d0187e84fc41f10e4fc269fd5cd404785",
+         "d7db97c50116f2ad9831146f8a6555d5c96c1df1d4634f55d0b5efdcfc919a08"),
+    ):
+        orders = [(35000, 42, 54), (37200, 86, y), (39800, 250, 268)]
+        orders += [(42700 + 1750 * i, 300, 310) for i in range(17)]
+        play(orders, {41500: prompt, 72800: outcome})
+
+    # Vary the display settings before ending orders. Leave the troops in
+    # place and follow the computer attacks and reinforcement messages.
+    turns = []
+    for start in (42300, 118000, 208000, 308000, 408000):
+        turns += [(start, 42, 54), (start + 1900, 86, 107), (start + 3700, 220, 232)]
+        turns += [(start + 7500 + i * 2300, 300, 310) for i in range(28)]
+    for y, row, frames in [
+        (182, 206, {
+            59000: "06252c1fc583d869d65a70362640530098d0fb00dd00db6730b346108bd42709",
+            203000: "643b775016b9d8bd2c820472f979c0e9a638f38b6a2c471e1a94cd0c1f0de399",
+            491000: "18b3dfa007981d024825ffe8ac2b1aa493c25662fc8e6f6a134993825d92d3a4",
+        }),
+        (207, 158, {
+            59000: "c2d3d8a92c44c0546a7f7903d3cc6d90782d3e2fb6f0f48e16b9ab62f940af52",
+            203000: "87af5ed84a5d753c802912ae2796ccce1af01e3ac775ad86a0ed0e40fcb43a61",
+            491000: "cdcb06f6f08e1e1e3af6a515fdcfd7857dbc55ffc7ba42fd6b0f527af1e2db14",
+        }),
+        (232, 255, {
+            59000: "c2d3d8a92c44c0546a7f7903d3cc6d90782d3e2fb6f0f48e16b9ab62f940af52",
+            203000: "8d8857b0bef78abc227e3c457325149e8b81b7f93dc2b271957c2d874414dafc",
+            491000: "57ab18738361682f3715a3feb6613af86da0fe905fd9571b3ee10091491644c7",
+        }),
+        (257, 279, {
+            59000: "e6724ac5fc2aa1bef8258fc99075892ea952b7a06c1285bf45f35f432612dbc8",
+            203000: "17c2c66d21d767bbbaaa9531f1ae9898410d75f85badea7a5f35428ff302fb91",
+            491000: "57ab18738361682f3715a3feb6613af86da0fe905fd9571b3ee10091491644c7",
+        }),
+    ]:
+        play([(35000, 42, 54), (37200, 86, y), (39800, 135, row)] + turns, frames)
+
+    # After moving, check the distinct messages for an out-of-range
+    # attack, no available tactics and an empty inventory. Then wait.
+    move = [(35000, 545, 88), (37500, 470, 122), (42400, 190, 182)]
+    for y, digest in (
+        (180, "c7a9a1c43e1be3a204b5afd04dcfebd02a05e7702cde6f8f183f59cf59bb1fc9"),
+        (212, "bd4a72929e0bef922da1c11838f065bdfcd9e3312fd2aad83caebb3a6e4f8e36"),
+        (237, "a0ec6459206912c0fea0ab07111868ebdf6f7920e64b71e62ff0a4579ee6e9e1"),
+    ):
+        orders = move + [(48000, 245, y), (51000, 245, 256), (53000, 220, 203)]
+        play(orders, {
+            49500: digest,
+            53800: "9648352232d988445a141fa870d9b5a3f6170910f42fbf0252c551a93580e248",
+        })
+
     # Select Liu Bei from the friendly roster, advance and wait twice.
-    orders = [
-        (35000, 545, 88), (37500, 470, 122), (42400, 190, 182),
+    orders = move + [
         (48000, 245, 260), (51000, 220, 232),
         (119500, 470, 122), (124000, 255, 244), (129000, 200, 323), (132000, 220, 232),
     ]
@@ -248,9 +309,7 @@ def julu_attack(exe, game, work, seed):
         242000: "b0b6d589c2fc8ff000451f666cad90fa17fee9c11d52187c56af722b98b81e68",
         250000: "954c482fbf21c83ec2221412d1829ee25f080c605786f3bbceb1d4e333da69e2",
     }
-    trace = smoke.play(exe, run, LOAD_FIRST + julu_start() + orders, frames)
-    assert "rb ESAVE0.R3S" in trace and "rb SNR1D.R3" in trace
-    assert [path.read_bytes() for path in files] == before
+    play(orders, frames)
 
 
 def inspect_enemy(exe, game, work, seed):

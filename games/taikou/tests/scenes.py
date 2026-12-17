@@ -177,6 +177,9 @@ def battlefield(exe, root, pack, slot, frames):
             (88000, 144, 392), (91500, 140, 376), (94500, 427, 237),
             (97000, ENTER), (99300, ENTER),
         ],
+        "retreat": [
+            (88000, 144, 408), (91500, 144, 360), (94500, 317, 218),
+        ] + keys(22, 97500, 1500),
         "rally": [(88000, 144, 359), (91500, 144, 359)] + keys(20, 94000, 1400),
     }
     for name, clicks in orders.items():
@@ -186,6 +189,34 @@ def battlefield(exe, root, pack, slot, frames):
         trace = play(exe, run, route("okehazama", slot, {}) + clicks, expected, max(expected) + 100)
         assert "rb save.dat" in trace and "rb hex.put" in trace
         assert (run / "SAVE.DAT").read_bytes() == (pack / "SAVE.DAT").read_bytes()
+
+
+def calendar(exe, root, pack, slot, frames):
+    # Set the same departure date in the directory and the Owari record.
+    # Mid-month travel is uninterrupted. At month end a messenger intervenes.
+    entry, start = 5 + slot * 4, 25 + slot * RECORD
+    for name, month, day, arrival in [
+        ("mid-month", 5, 10, (65, 5, 22)),
+        ("april-27", 4, 27, (65, 5, 2)),
+        ("april-28", 4, 28, (65, 5, 2)),
+        ("new-year", 12, 27, (66, 1, 2)),
+    ]:
+        run = root / name
+        shutil.copytree(pack, run)
+        path = run / "SAVE.DAT"
+        before = bytearray(path.read_bytes())
+        before[entry : entry + 3] = before[start + 2 : start + 5] = bytes((65, month, day))
+        path.write_bytes(before)
+        actions = [(18000, 320, 142), (20000, 312, 176 + slot * 32), (25000, 184, 420)]
+        actions += keys(9, 30900, 1300) + [(43000, ESC)] + save(slot, 45900)
+        trace = play(exe, run, actions, frames.pop(name), 53900)
+        assert "rb save.dat" in trace
+        after = path.read_bytes()
+        assert after[entry : entry + 4] == bytes((*arrival, 17))
+        assert after[start + 2 : start + 5] == bytes(arrival)
+        assert before[:entry] == after[:entry]
+        assert before[entry + 4 : start] == after[entry + 4 : start]
+        assert before[start + RECORD :] == after[start + RECORD :]
 
 
 def travel(exe, root, pack, slot, frames):
@@ -202,6 +233,19 @@ def travel(exe, root, pack, slot, frames):
         ] + keys(4, 40200, 1500),
         "journey": [(25000, 184, 420)] + [(27300 + i * 1800, 316, 392) for i in range(5)],
     }
+    # Replay Owari without the council summons. Keep confirmation timing
+    # fixed when comparing visits, information panels and system settings.
+    for name, x, y in (
+        ("audience", 145, 273),
+        ("visit", 264, 273),
+        ("factions", 224, 273),
+        ("rank", 224, 365),
+        ("territory", 224, 303),
+        ("speed", 345, 335),
+        ("village", 65, 390),
+        ("mode", 345, 365),
+    ):
+        routes[name] = [(25000, x, 420), (26800, x, y)] + keys(16, 29900, 1500)
     for name, clicks in routes.items():
         run = root / name
         shutil.copytree(pack, run)
@@ -256,6 +300,7 @@ def check(exe, game, work, saved):
         # Hand off untouched copies. Each destructive replay used a different directory.
         (pack / "SAVE.DAT").write_bytes(data)
         stage_binary(exe, pack)
+    calendar(exe, root, root / "Actions", activities.index("gossip"), frames)
     travel(exe, root, root / "Actions", activities.index("gossip"), frames)
     battlefield(exe, root, root / "Story", stories.index("okehazama"), frames)
     assert sorted(frames) == sorted(expected + ["reload-" + name for name in WRITERS])

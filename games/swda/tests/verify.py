@@ -115,9 +115,33 @@ def field_menu(exe, game, out, name, direction, times):
     return f"Pier menu checked: {name}"
 
 
-def encounter(exe, game, out, enabled, hp=100, *, heal=False):
+# First-turn menu path and both party members' final HP. Ctrl backs out
+# of the unusable herb prompt and the item list before the normal attack.
+ORDERS = {
+    "herb-cancel": ((77, 28, 80, 28, 28, 29, 29), (83, 82)),
+    "defend": ((80, 28, 28), (61, 100)),
+    "escape-failed": ((80, 28, 77), (44, 85)),
+    "repair": ((75, 28, 80, 28, 77, 28), (61, 100)),
+}
+
+
+# Initial HP pair and the resulting silver, first HP, first XP and second HP.
+DEFENCE = {
+    (23, 100): (60, 1, 55, 100),
+    (22, 100): (60, 0, 40, 84),
+    (22, 17): (60, 0, 40, 1),
+    (22, 16): (50, 0, 40, 0),
+}
+
+
+def encounter(exe, game, out, enabled, hp=100, *, heal=False, order=None, defence=None):
     name = "encounter" if enabled else "safe"
-    if heal:
+    if defence:
+        order = "defend"
+        name = f"defend-{defence[0]}-{defence[1]}"
+    elif order:
+        name = order
+    elif heal:
         name = "healing"
     elif hp != 100:
         name = f"encounter-{hp}"
@@ -126,6 +150,10 @@ def encounter(exe, game, out, enabled, hp=100, *, heal=False):
     state = run / "SAVE/SAVE.ZA1"
     slot = bytearray(state.read_bytes())
     expect(fields(slot, 0x1E9, 0x1EB), (100, 100), name)
+    if defence:
+        expect(fields(slot, 0x14A, 0x1E9), (83, 100), name)
+        pack_into("<H", slot, 0x14A, defence[0])
+        hp = defence[1]
     pack_into("<H", slot, 0x1E9, hp)
     state.write_bytes(slot)
     path = run / "SAVE/MAPZ.ZA1"
@@ -133,7 +161,12 @@ def encounter(exe, game, out, enabled, hp=100, *, heal=False):
     pack_into("<H", data, map_record(data) + 2, int(enabled))
     path.write_bytes(data)
     keys = [(31500 + 2100 * n, 80 if n % 2 else 72, 1890) for n in range(8)]
-    if heal:
+    if order:
+        sequence, (first, remaining) = ORDERS[order]
+        keys.extend((t, 28) for t in range(55000, 58700, 750))
+        keys.extend((58700 + i * 800, key) for i, key in enumerate(sequence))
+        keys.extend((t, 28) for t in range(58700 + len(sequence) * 800, 86500, 750))
+    elif heal:
         # Choose magic instead of attacking on the first turn. Confirm
         # Healing and the first party member, then fight to the map return.
         keys.extend((t, 28) for t in range(55000, 58700, 750))
@@ -146,12 +179,16 @@ def encounter(exe, game, out, enabled, hp=100, *, heal=False):
     expect(result.exists(), enabled, run.name)
     if not enabled:
         return "Encounter switch off: same walk, no battle"
-    remaining = hp if heal else hp - 18
-    # The first member's reward changes when the second member falls.
-    expected = (60, 61 if heal else 83, 70 if hp == 18 else 55, remaining, 0)
+    if defence:
+        expected = (*DEFENCE[defence], 0)
+    else:
+        if not order:
+            first, remaining = (61, hp) if heal else (83, hp - 18)
+        # The first member's reward changes when the second member falls.
+        expected = (60, first, 70 if hp == 18 else 55, remaining, 0)
     expect(fields(result.read_bytes(), 0x11B, 0x14A, 0x156, 0x1E9, 0x610), expected, name)
     expect(state.read_bytes() == slot, True, name)
-    return f"Encounter won with 60 silver, second party member at {remaining} HP"
+    return f"{name} ended with {expected[0]} silver and {expected[1]}/{expected[3]} HP"
 
 
 def battle_fixture(game, out, name, selector):
@@ -270,6 +307,8 @@ def check(exe, game, work):
         jobs.extend(pool.submit(price, exe, game, out, n) for n in (49, 50))
         jobs.extend(pool.submit(encounter, exe, game, out, flag) for flag in (False, True))
         jobs.extend(pool.submit(encounter, exe, game, out, True, hp) for hp in (18, 19))
+        jobs.extend(pool.submit(encounter, exe, game, out, True, defence=pair) for pair in DEFENCE)
+        jobs.extend(pool.submit(encounter, exe, game, out, True, order=name) for name in ORDERS)
         results.extend(job.result() for job in jobs)
     results.append(f"{len(smoke.FRAMES) + sum(map(len, FRAMES.values()))} verified frames")
     report(out, results)

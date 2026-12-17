@@ -154,6 +154,7 @@ def check(exe, game, work):
             6300: "b13c7c48049016dafa2d30ac76d0485bdb51461c2c3a88bdb2b019216993e7c5",
             124000: "d4ace8ad9cc579715d6bb48e7c3e0000b7a7d41c3697dd716d51b30c5d144c33",
         },
+        special=True,
     )
     assert "overlay 3" in trace and "rb SARA2.G" in trace, trace
     print("Verified prologue, map entry, opening and isolated ending")

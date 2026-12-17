@@ -30,7 +30,7 @@ def prepare(game, work, *, name=None):
     return run
 
 
-def play(exe, run, actions, frames, until=None, *, keys=()):
+def play(exe, run, actions, frames, until=None, *, keys=(), special=False):
     """Click with (ms, x, y), hold with a button mask, or tap a scan code."""
     events = [(t, "f", 0, 0, t) for t in frames]
     events.extend((t, "k", 0, 0, scan) for t, scan in keys)
@@ -48,7 +48,7 @@ def play(exe, run, actions, frames, until=None, *, keys=()):
     if until:
         events.append((until, "w", 0, 0, 0))
     script = "".join(f"{t} {op} {x} {y} {arg}\n" for t, op, x, y, arg in sorted(events))
-    trace = replay(exe, run, script)
+    trace = replay(exe, run, script, special=special)
     assert "failed" not in trace and "vector 15=0200:0136" in trace, trace
     assert "vector 15=0746:0adc" in trace and "mouse ffff 0746:f9b4" in trace, trace
     assert re.search(r"OPL [1-9]\d+ PCM 0 peak [1-9]", trace), trace

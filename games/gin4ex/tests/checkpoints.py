@@ -246,8 +246,10 @@ def check(exe, game, work, saved):
 
     control = play("before", sources[3], turn, [12800], [5])
     assert "cd EVENT.MRG " not in control
+    encounters = {}
     for n in battles:
         data = slot(f"劇本{n:02}會戰", edit(sources[n], player=81))
+        encounters[n] = data
         tr = play(f"battle{n}", data, [(9200, 455, 383)], [9000, 15500], [5, 6])
         assert "exit 5 4c04" in tr
     for name, *coords in MENUS:
@@ -259,6 +261,27 @@ def check(exe, game, work, saved):
         if name == "tax":
             frames = [13200, 14600]
         play(name, ordinary, clicks, frames, [5])
+    # Select a strategy command and its submenu. The same follow-up
+    # clicks select a star system on the map or a row on the active panel.
+    for name, x, y, row in [
+        ("fleet-costs", 570, 333, 281),
+        ("fleet-plan", 570, 333, 307),
+        ("formation-edit", 570, 309, 307),
+        ("objectives", 570, 283, 380),
+        ("settings", 615, 358, 357),
+        ("fleet-number", 570, 309, 357),
+        ("budget", 570, 333, 357),
+        ("load-list", 615, 358, 307),
+        ("security", 615, 333, 307),
+        ("funds", 570, 358, 281),
+        ("music", 615, 358, 281),
+        ("appointment", 615, 283, 357),
+    ]:
+        clicks = [
+            (9200, x, y), (10600, 486, row), (12400, 393, 59),
+            (13700, 376, 190), (15200, 453, 378),
+        ]
+        play(name, ordinary, clicks, [11450, 16050], [5])
     for name, y in TACTICS:
         if name == "withdraw":
             clicks = [(9400, 455, 383), (13000, 589, 23)]
@@ -289,6 +312,20 @@ def check(exe, game, work, saved):
     ]
     combat += repeat(34000, 34, 2700, 595, 377) + [(147000, 410, 241)]
     play("combat", commander, combat, [145000, 165000], [5, 6])
+
+    # A commander's assignment determines whether the tactical map stays
+    # active. Compare the same orders across encounters and both sides.
+    for n, player, frames, modules in [
+        (7, 81, [21400, 47000, 96000, 165000], [5, 6, 5]),
+        (7, 1, [21000, 53000, 165000], [5, 6, 5]),
+        (9, 81, [21400, 23900, 30200], [5, 6]),
+        (2, 81, [23900, 47000, 165000], [5, 6]),
+        (2, 82, [21000, 53000, 165000], [5, 6, 5]),
+        (5, 81, [23900, 47000], [5, 6]),
+    ]:
+        orders = [event for event in combat if event[0] < frames[-1]]
+        data = edit(encounters[n], player=player)
+        play(f"orders-{n}-{player}", data, orders, frames, modules)
 
     end = advance + repeat(10400, 9, 1150) + repeat(21100, 12, 1150)
     for name, data, clicks, frame in [

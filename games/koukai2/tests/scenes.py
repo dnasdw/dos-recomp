@@ -145,7 +145,49 @@ COMMAND = [(23000, 630, 300), (24000, 577, 335)]
 ENGAGE = COMMAND + [(t, 28) for t in (26000, 30000, 32100, 34400, 37000, 40000)]
 LAND = [(23000, 630, 390), (24200, 575, 359), (27000, 28)]
 BUY_SHIP = ENTER + [(t, 28) for t in (40000, 42700, 45700, 48000, 51000)]
+
+
+def choose(row):
+    # Walk in, move down from the default option, then advance the dialogue.
+    return ENTER + [(38400 + i * 650, 80) for i in range(row)] + [
+        (42000 + i * 2700, 28) for i in range(8)
+    ]
+
+
+# At sea, compare commands before the adjacent fleet leaves range.
+SEA_COMMANDS = {
+    "chart": (120, 279),
+    "ship-status": (120, 135),
+    "navigator": (120, 159),
+    "assets": (120, 183),
+    "crew": (225, 247),
+    "stations": (225, 271),
+    "captain": (225, 295),
+    "cargo": (225, 319),
+    "formation": (300, 359),
+    "rations": (300, 383),
+    "parley": (300, 311),
+    "preferences": (390, 407),
+    "auto-sail": (390, 287),
+    "sail": (390, 311),
+}
+
+
 ROUTES = {
+    **{
+        name: [(23000, 630, tab), (24200, 575, row)]
+        + [(27000 + i * 2300, 28) for i in range(11)]
+        for name, (tab, row) in SEA_COMMANDS.items()
+    },
+    "voyage": choose(1),
+    "guild-info": choose(3),
+    "inn-hire": choose(3),
+    "dismiss": choose(1),
+    "barmaid": choose(4),
+    "talk": choose(3),
+    "shop-buy": choose(3),
+    "loan": choose(2),
+    "drink": choose(2),
     "battle": ENGAGE + [(43000, 576, 312), (45000, 335, 215), (47600, 28)],
     "counterattack": ENGAGE + [(43000, 576, 312), (45000, 335, 181), (47600, 28)],
     "move": ENGAGE + [(43000, 28), (45000, 207, 211), (48000, 1), (50500, 28)],
@@ -221,10 +263,14 @@ def check(exe, game, work, base):
             play(run, name, index, original)
         # Reuse the original slots. Each extra route starts a new process.
         extra = {
-            "battle": ("move", "ship-info", "stop"),
-            "bank": ("deposit",),
+            "battle": ("move", "ship-info", "stop", *SEA_COMMANDS),
+            "roundtrip": ("voyage",),
+            "guild": ("guild-info",),
+            "tavern": ("dismiss", "drink", "talk", "barmaid"),
+            "shop": ("shop-buy",),
+            "bank": ("deposit", "loan"),
             "market": ("quote",),
-            "inn": ("lodging",),
+            "inn": ("lodging", "inn-hire"),
         }
         for index, (scene, _) in enumerate(cases):
             for route in extra.get(scene, ()):

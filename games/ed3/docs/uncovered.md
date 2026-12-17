@@ -8,6 +8,12 @@ This snapshot covers the [Traditional Chinese CD release](port.md#supported-revi
 
 The second survey reached 365 of the previous 2,108 gaps. Adding the title error callback exposed 93 more blocks, of which 8 ran in replays. Separate instruction comparisons and runs that injected CPU state or driver arguments are excluded from the replay counts.
 
+Save verification is complete for this revision. The two surveys covered
+5,583 of 6,119 game and shared-script blocks and all chapter-specific blocks.
+The publisher title and menu alone account for 1,079 of the remaining 1,828
+gaps. Further save variants have limited reach in those programs. The
+536 unvisited game blocks remain eligible.
+
 Each block counts once by module and hexadecimal `CS:IP`. Several programs use the same addresses at different times.
 
 | Module | Block tests | Replay hits | Replay gaps | Replay coverage |

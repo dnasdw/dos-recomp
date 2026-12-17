@@ -251,11 +251,57 @@ def fields(exe, game, root, source, image, bank):
         5: ([5], 92), 11: ([11], 37), 21: ([21], 51), 22: ([22], 18),
         51: ([51, 0x1B8, 0x1EE], 0), 55: ([55], 39), 61: ([61, 0x1B5], 18),
         63: ([63, 0x2E8], 0), 69: ([69], 10), 80: ([80], 260),
+        0x100: ([0x100, 0x001], 0),
+        0x10E: ([0x10E], 53),
+        0x10F: ([0x10F], 0),
+        0x117: ([0x117], 5),
+        0x11E: ([0x11E], 70),
+        0x120: ([0x120], 47),
+        0x122: ([0x122], 0),
+        0x14A: ([0x14A], 0),
+        0x1A4: ([0x1A4], 59),
+        0x1A9: ([0x1A9, 0x1ED, 0x31], 0),
+        0x1B0: ([0x1B0], 0),
+        0x1B1: ([0x1B1], 1),
+        0x1BA: ([0x1BA, 0x22A], 0),
+        0x1BE: ([0x1BE], 8),
+        0x1C2: ([0x1C2, 0x1C3], 20),
+        0x1C3: ([0x1C3], 34),
+        0x1C7: ([0x1C7, 0x1EF, 0x1EC, 0x5A], 0),
+        0x1CB: ([0x1CB, 0x5B], 0),
+        0x1CC: ([0x1CC, 0x1E], 0),
+        0x1E8: ([0x1E8, 0x1E6, 0x1E6], 2),
+        0x206: ([0x206], 53),
+        0x20F: ([0x20F], 43),
+        0x211: ([0x211], 0),
+        0x217: ([0x217], 0),
+        0x262: ([0x262], 69),
+        0x299: ([0x299], 49),
+    }
+    # Some interiors occupy only part of the map. Use MAIN's entry
+    # tile or a point inside the saved bounds for that room.
+    entrances = {
+        0x10E: (24, 32),
+        0x10F: (24, 32),
+        0x117: (100, 32),
+        0x11E: (80, 80),
+        0x120: (100, 32),
+        0x122: (20, 144),
+        0x14A: (20, 116),
+        0x206: (88, 112),
+        0x20F: (28, 24),
+        0x211: (60, 20),
+        0x217: (40, 144),
+        0x262: (68, 24),
+        0x299: (60, 96),
+        0x1BA: (81, 22), 0x1BE: (37, 65), 0x1C2: (97, 97), 0x1C3: (97, 97),
+        0x1C7: (97, 97), 0x1CB: (58, 29), 0x1E8: (42, 36),
     }
     keys = [(t, 28) for t in range(3700, 18200, 350)]
     for area, (maps, count) in cases.items():
         run = prepare(game, root, name=f"party-{area}")
-        slot = checkpoint(source, area, 48, 48, party=True)
+        x, y = entrances.get(area, (48, 48))
+        slot = checkpoint(source, area, x, y, party=True)
         path = run / "DKGD.0"
         path.write_bytes(slot)
         trace = play(exe, run, [(800, 211, 214), (2350, 12, 16)] + keys, {}, 19000)

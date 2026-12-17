@@ -114,6 +114,32 @@ def check(exe, game, work, data, *, seed):
         play(name, data, [PINGYUAN, (22000, x, 146)] + follow)
 
     army = expedition(data)
+    # Reopen Pingyuan with the expedition treasury and troops. Vary the
+    # command, then use the same officer selection and confirmation clicks.
+    for name, x, column, y in [
+        ("adviser", 755, 755, 212),
+        ("envoy", 612, 612, 212),
+        ("military", 541, 541, 179),
+        ("development", 646, 646, 179),
+        ("recruit", 576, 576, 212),
+        ("commerce", 681, 681, 212),
+        ("intrigue", 718, 718, 212),
+        ("conscription", 541, 616, 212),
+        ("training", 541, 653, 212),
+        ("production", 541, 690, 212),
+        ("scout", 541, 727, 212),
+        ("officer-panel", 576, 764, 212),
+        ("charity", 576, 653, 212),
+        ("tribute", 612, 579, 212),
+        ("invitation", 612, 764, 212),
+        ("sell-rice", 681, 630, 212),
+        ("agitation", 718, 630, 212),
+    ]:
+        play(name, army, [
+            PINGYUAN, (22000, x, 146), (23500, column, y), (25800, 120, 150),
+            (28100, 401, 345), (30500, 405, 265), (32400, 464, 326),
+        ])
+
     orders = [
         ("end-orders", 370, [(60500, 379, 89)]),
         ("inspect-unit", 410, [(60500, 190, 483)]),
@@ -143,6 +169,12 @@ def check(exe, game, work, data, *, seed):
         months += [(start + 6800 + i * 3400, 380, 310) for i in range(8)]
     play("winter", data, months)
     play("campaign", army, months)
+
+    # Start at the end of January with a different player each time.
+    # Check the February news, computer moves and returning map or prompt.
+    february = [event for event in months if event[0] < 66500]
+    for faction in (13, 0, 11, 16, 5):
+        play(f"february-{faction}", last_turn(data, faction, 190, 1), february)
 
     events = sample(["coalition", "locusts", "march", "april"], 3)
     if "coalition" in events:

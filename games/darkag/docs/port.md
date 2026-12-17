@@ -57,9 +57,28 @@ all bytes from offset 0100h onward and the unchanged first slot.
 ## Extended coverage
 
 With the identified campaign, `--verify --coverage` starts a four-member
-party on thirteen more maps. It follows transitions to 01B5h, 01EEh and 02E8h,
-checks the initial event against DOS and verifies 583 damage results.
-The 45 Windows x64 gameplay replays reach 7,126 of 11,857 blocks (60.10%). With
+party on 39 more maps. The new routes include the four-map chain from
+01C7h to 005Ah and two visits to 01E6h. The suite checks the initial
+event against DOS and verifies 1,096 damage results. The isolated END.ASV
+substitution counts as one special replay. The Pantheon save reaches
+the ending normally. The special replay adds no unique blocks.
+
+Fourteen of these routes use a second set of field and interior coordinates.
+They include the exit from 0100h to 0001h and 389 damage comparisons.
+The tests check the complete map sequence and the unchanged slot. They
+leave unsampled event flags and encounters for further play.
+
+The fourteen starting positions add 190 gameplay blocks, 187 in MAIN
+at CS 0746h. The party follows the same inputs at each location.
+Changing the party or moving before the first encounter can alter the
+subsequent fights.
+
+When constructing more saves, skip the empty map records 001Fh through
+0030h. The original MAIN table at DS:BF0Bh gives them zero width and
+height. The coordinate calculation at 0746:CA85h divides by zero there.
+These invalid slots do not change the block inventory.
+
+The 70 Windows x64 gameplay replays reach 7,535 of 11,857 blocks (63.55%). With
 4,733 DOS comparison paths, total coverage is 11,857 of 11,857 (100%).
 The paths check the font driver's XMS calls, retrace polling, display
 buffer copies and overlay returns. See the

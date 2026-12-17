@@ -4,20 +4,22 @@
 
 DOS Ports builds games for desktop, web and mobile from original DOS installations using static recompilation. Each game has its own generator, runtime integration, tests and documentation. The repository contains no game data or generated code.
 
-| Game | Build ID | Changes | Code coverage |
-| --- | --- | --- | ---: |
-| [Empire of the Angel II (天使帝国 II)](games/angel2/README.md) | `angel2` | [Changelog](games/angel2/CHANGELOG.md) |  |
-| [Xuan-Yuan Sword Gaiden: Dance of the Maple Leaves (轩辕剑外传：枫之舞)](games/swda/README.md) | `swda` | [Changelog](games/swda/CHANGELOG.md) |  |
-| [Uncharted Waters II: New Horizons (大航海时代 II)](games/koukai2/README.md) | `koukai2` | [Changelog](games/koukai2/CHANGELOG.md) |  |
-| [First Queen IV (魔域传说 IV)](games/fq4/README.md) | `fq4` | [Changelog](games/fq4/CHANGELOG.md) |  |
-| [Dark Seraphim (黑暗天使)](games/darkag/README.md) | `darkag` | [Changelog](games/darkag/CHANGELOG.md) |  |
-| [Sangokushi Eiketsuden (三国志英杰传)](games/reko3/README.md) | `reko3` | [Changelog](games/reko3/CHANGELOG.md) |  |
-| [Taikou Risshiden (太阁立志传)](games/taikou/README.md) | `taikou` | [Changelog](games/taikou/CHANGELOG.md) |  |
-| [Richman 3 (大富翁 3)](games/rich3/README.md) | `rich3` | [Changelog](games/rich3/CHANGELOG.md) |  |
-| [Legend of the Galactic Heroes IV EX (银河英雄传说 IV EX)](games/gin4ex/README.md) | `gin4ex` | [Changelog](games/gin4ex/CHANGELOG.md) |  |
-| [Romance of the Three Kingdoms IV with Power Up Kit (三国志 IV 威力加强版)](games/san4pk/README.md) | `san4pk` | [Changelog](games/san4pk/CHANGELOG.md) |  |
-| [The Legend of Heroes III: The White Witch (英雄传说 III 白发魔女)](games/ed3/README.md) | `ed3` | [Changelog](games/ed3/CHANGELOG.md) | [100% in block tests, 83.57% in replays](games/ed3/docs/uncovered.md) |
-| [Super (超时空英雄传说)](games/super/README.md) | `super` | [Changelog](games/super/CHANGELOG.md) | [100% in block tests, 65.07% in replays](games/super/docs/port.md#coverage) |
+| Game | Build ID | Changes | Gameplay coverage | All tests | Save-based verification |
+| --- | --- | --- | ---: | ---: | --- |
+| [Empire of the Angel II (天使帝国 II)](games/angel2/README.md) | `angel2` | [Changelog](games/angel2/CHANGELOG.md) | [59.63%](games/angel2/docs/testing.md) | 100% | Open |
+| [Xuan-Yuan Sword Gaiden: Dance of the Maple Leaves (轩辕剑外传：枫之舞)](games/swda/README.md) | `swda` | [Changelog](games/swda/CHANGELOG.md) | [58.70%](games/swda/docs/testing.md) | 100% | Open |
+| [Uncharted Waters II: New Horizons (大航海时代 II)](games/koukai2/README.md) | `koukai2` | [Changelog](games/koukai2/CHANGELOG.md) | [38.06%](games/koukai2/docs/port.md) | 100% | Open |
+| [First Queen IV (魔域传说 IV)](games/fq4/README.md) | `fq4` | [Changelog](games/fq4/CHANGELOG.md) | [61.92%](games/fq4/docs/port.md) | 100% | Open |
+| [Dark Seraphim (黑暗天使)](games/darkag/README.md) | `darkag` | [Changelog](games/darkag/CHANGELOG.md) | [63.55%](games/darkag/docs/port.md) | 100% | Open |
+| [Sangokushi Eiketsuden (三国志英杰传)](games/reko3/README.md) | `reko3` | [Changelog](games/reko3/CHANGELOG.md) | [58.84%](games/reko3/docs/port.md) | 100% | Open |
+| [Taikou Risshiden (太阁立志传)](games/taikou/README.md) | `taikou` | [Changelog](games/taikou/CHANGELOG.md) | [33.44%](games/taikou/docs/port.md) | 100% | Open |
+| [Richman 3 (大富翁 3)](games/rich3/README.md) | `rich3` | [Changelog](games/rich3/CHANGELOG.md) | [60.75%](games/rich3/docs/port.md) | 100% | Open |
+| [Legend of the Galactic Heroes IV EX (银河英雄传说 IV EX)](games/gin4ex/README.md) | `gin4ex` | [Changelog](games/gin4ex/CHANGELOG.md) | [46.24%](games/gin4ex/docs/checkpoints.md) | 100% | Open |
+| [Romance of the Three Kingdoms IV with Power Up Kit (三国志 IV 威力加强版)](games/san4pk/README.md) | `san4pk` | [Changelog](games/san4pk/CHANGELOG.md) | [45.89%](games/san4pk/docs/port.md) | 100% | Open |
+| [The Legend of Heroes III: The White Witch (英雄传说 III 白发魔女)](games/ed3/README.md) | `ed3` | [Changelog](games/ed3/CHANGELOG.md) | [75.18%](games/ed3/docs/port.md) | 100% | [Complete · 83.57% in survey](games/ed3/docs/uncovered.md) |
+| [Super (超时空英雄传说)](games/super/README.md) | `super` | [Changelog](games/super/CHANGELOG.md) | [65.07%](games/super/docs/port.md#coverage) | 100% | Open |
+
+[Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 
 ## Build
 

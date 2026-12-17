@@ -111,6 +111,7 @@ def check(exe, game, work):
         )
 
     board_menus(exe, run, saved)
+    transactions(exe, run, saved)
     if replay.coverage_dir is not None:
         roads(exe, run)
 
@@ -197,10 +198,168 @@ def board_menus(exe, run, saved):
         ]
         if face == 4:
             clicks += [(12900, 63, 381), (14600, 241, 253)]
+            # Finish the round and save the purchased Stop card in slot four.
+            clicks += [(43000, 600, 29), (44000, 485, 166), (45000, 350, 251)]
         else:
             clicks.append((14500, 241, 253))
-        trace = smoke.play(exe, run, clicks, frames, max(frames))
+        trace = smoke.play(exe, run, clicks, frames, 47000 if face == 4 else max(frames))
         assert "rb+ 3.SAV" in trace and path.read_bytes() == slot
+        if face == 4:
+            assert "wb+ 4.SAV" in trace
+            cards(exe, run)
+
+
+def transactions(exe, run, monday):
+    # Reuse Monday's remote die. A roll of one reaches the bank, share
+    # offer or station depending only on the starting road position.
+    start, result = run / "3.SAV", run / "4.SAV"
+    previous = result.read_bytes()
+    roll = [
+        (600, 375, 295), (1400, 291, 251), (3000, 456, 25), (4300, 245, 315),
+        (6200, 162, 308), (7800, 292, 30),
+    ]
+
+    def next_day(position, actions, frames, save_at, keys=()):
+        slot = bytearray(monday)
+        struct.pack_into("<H", slot, 0x2A, position)
+        start.write_bytes(slot)
+        step = 1100 if position == 28 else 1000
+        save = [(save_at, 600, 29), (save_at + step, 485, 166), (save_at + 2 * step, 350, 251)]
+        trace = smoke.play(exe, run, roll + actions + save, frames, save_at + 4300, keys=keys)
+        assert "rb+ 3.SAV" in trace and "wb+ 4.SAV" in trace
+        assert start.read_bytes() == slot
+        after = result.read_bytes()
+        assert struct.unpack_from("<3H", after, 4) == (1995, 1, 3)
+        return after
+
+    # Withdraw or deposit the entire balance. After depositing, apply
+    # for credit with zero, seven or the maximum amount on the keypad.
+    for option, key, amount, frames in [
+        (85, None, 0, {
+            18100: "362e1ad6dc98ebd8ee7a64bd4efe862d26e8d011000f4313b8b7449ba551626a",
+            50700: "f9b871d770a0a370141309b38432c129998b00d7cd656d28e5569624d89d8b6f",
+        }),
+        (124, None, 0, {
+            18100: "750fa9701b44f26cb3ac7ce94c5eaecbcdc1241bc2642c3c40d21eee7f407402",
+            50700: "fd4bd402dd98f9f8ae02d5c813601d962a557e37405b2117bfe26734505e2d4e",
+        }),
+        (124, 395, 0, {
+            26500: "b9a797308b2e9182c6eb783b7d22e9cc1fb406c8a00097c357a8b83a3535a321",
+            50700: "fd4bd402dd98f9f8ae02d5c813601d962a557e37405b2117bfe26734505e2d4e",
+        }),
+        (124, 235, 7, {
+            26500: "dcb71345f1ccf4ba0b146926bef28a352e789c22d431bb2c0da9ad533d14b4e2",
+            50700: "6ef5ea0fb033d9d1d2416e6b68e7fd39013c825272d7ba85fb4cec86beb13595",
+        }),
+        (124, 355, 100000, {
+            26500: "2ee9085ab6b6672c01f5bbba122e2884f1b332629489e9beb309783ce3f01e02",
+            50700: "c296904b4b59a2dc6b2a5ff22b431905b3ca4dca331f4f1664b6a0a176d9ad47",
+        }),
+    ]:
+        actions = [(14500, 415, option), (17100, 355, 211), (18300, 398, 242)]
+        keys = [(30300, 1), (30380, 129)]
+        if key is None:
+            keys += [(22300, 1), (22380, 129)]
+            actions.append((25600, 412, 280))
+        else:
+            actions += [(22300, 188, 122), (25600, key, 211), (27500, 398, 242)]
+        after = next_day(28, actions, frames, 51500, keys)
+        balances = (199100, 0) if option == 85 else (amount, 199100)
+        assert struct.unpack_from("<II", after, 0x4C) == balances
+        assert struct.unpack_from("<I", after, 0x5E) == (amount,)
+
+    # Buy 1,000 shares at 13. Verify both the holding and the cash debit.
+    shares = [(14500, 241, 253), (17100, 355, 211), (18300, 398, 242), (20300, 241, 253)]
+    after = next_day(18, shares, {
+        18100: "f73380584ff898c613165584fa87d94b0678f19aa6bb390c3671d16a79913229",
+        19200: "80a8cb3a0fc3bbd2af4efa8e39880e1ab00509d01aca7da479768705fe006e45",
+        41500: "d784a7ad9ceccbc7ada79cfae39511ccb867b0ae4bd443e9b59de2fae65a3336",
+    }, 43000)
+    assert struct.unpack_from("<IH", after, 0x40) == (1000, 13)
+    assert struct.unpack_from("<II", after, 0x4C) == (85400, 100700)
+
+    # Taipei, Gongguan and Wanhua have different destination road IDs.
+    for y, road, digest in [
+        (149, 24, "f4e26e810135dd5c8f23e2a4f843b6ee335ff3e0b26a89cd5aa837284d07f931"),
+        (210, 28, "f8d6ff7a3b904fe6c171b162becce5ee2485c47a42d51ca2b9b2cd0b633365a9"),
+        (244, 8, "50624a3b293637d729a0f3062653940c08b8cb4ce288cfdaac79c6d4bcde66cf"),
+    ]:
+        actions = [(14500, 142, y), (17100, 241, 253)]
+        after = next_day(24, actions, {41500: digest}, 43000)
+        assert struct.unpack_from("<H", after, 0x2A) == (road,)
+    result.write_bytes(previous)
+
+
+def cards(exe, run):
+    path = run / "4.SAV"
+    source = path.read_bytes()
+    assert struct.unpack_from("<3H", source, 4) == (1995, 1, 3)
+    assert struct.unpack_from("<H", source, 0x6C) == (80,)
+    hand = 0x28CC
+    assert struct.unpack_from("<H", source, hand) == (15,)
+    clicks = [
+        (600, 375, 295), (1400, 350, 251), (3000, 390, 25), (4300, 130, 150),
+        (6000, 246, 253), (7600, 245, 254), (8900, 382, 144),
+    ]
+    # Exchange the Stop card with a word in the deck. Keep the card
+    # counts, the player's balance and all other players' hands intact.
+    count = struct.unpack_from("<H", source, 0x27F4)[0]
+    assert count == 98
+    deck = struct.unpack_from(f"<{count}H", source, 0x27F6)
+
+    def exchange(card):
+        slot = bytearray(source)
+        at = 0x27F6 + 2 * deck.index(card)
+        slot[at : at + 2], slot[hand : hand + 2] = slot[hand : hand + 2], slot[at : at + 2]
+        path.write_bytes(slot)
+        return slot
+
+    for card, menu, outcome in (
+        (1, "b212fe9d508d9941872b40bb16b092063aa854dc363cd656c69d7d937da5e4d9",
+         "4935ecd955350aa24f3626a62ff3be8ecb50b0e305a5b3e6d1ca411ce2a4a9c7"),
+        (2, "5bde72efb33646ca088b0fe87248e17175c33a12345ad6acc7f8b6e9a205e1ea",
+         "04f8361c5b4a16cefca38a854965daede995b499c4fcf01f9f8bd1ece81f64d2"),
+        (4, "42251b31b68c78acc6cbfd90fa3495ad4ed5e49433715e98c3d3f9e5d275195f",
+         "fa491c7633e20d5656c933ecac92fbf5625a0cc195cf96a4f3f772329c6696ca"),
+        (5, "a6a6b3af933d7405698e0b9d0dc81963cd73d7fdeb1a2c9ce76dce620b4bb49c",
+         "2df70d76449d3812443450ec0e93b45e7676fecba27bc70779555b618d083815"),
+        (6, "7bd1d5b5546f4bebd67ed1aaf134b13a01e5a544c1ea62069784f1f9e065bd92",
+         "c7a9a0afda7eb96a5067e4e5e9dea8fa75dc3f16321def5399c806db95ba4d64"),
+        (8, "76df8c8c3c1d2f2a264998f07559dacdbd667c21cb81e9e4929fa2125a7bdc0c",
+         "c7a9a0afda7eb96a5067e4e5e9dea8fa75dc3f16321def5399c806db95ba4d64"),
+        (16, "1a85bcf4a96a5b558b9b829c5b2ca1f81bea6c4f2ec45707430b31a9a527e322",
+         "5a70f1cd2c92ffa79337d5816178b6926b9063e5a0d5a06dcdd41c9e8e4f52ce"),
+        (23, "05aa5b1de82479040e27d9ef8b5dbcd34a611899523a549625eece4f3d812391",
+         "55c605c863e784a70474235407c949590f1cb6fe45ac0aa3978b2880f575735a"),
+        (24, "d34798d96a72bf5d1d23935d5703dd06ebe824c4ae6385434b52c2b3feb9d8b5",
+         "55c605c863e784a70474235407c949590f1cb6fe45ac0aa3978b2880f575735a"),
+        (25, "7cbb2919bf28b5af229fd29c13c6dfdf0654e9f130bf0571dfc423de762c4c60",
+         "c7a9a0afda7eb96a5067e4e5e9dea8fa75dc3f16321def5399c806db95ba4d64"),
+        (26, "689eafdc0e6ecbe3041e2fb76233892646c1de8e5bfc4de4e2ac9783d684d967",
+         "c7a9a0afda7eb96a5067e4e5e9dea8fa75dc3f16321def5399c806db95ba4d64"),
+    ):
+        slot = exchange(card)
+        # The two stock cards open the quote panel before the board returns.
+        frames = {4000: menu, 5400 if card in (23, 24) else 10200: outcome}
+        trace = smoke.play(exe, run, clicks, frames, 10200)
+        assert "rb+ 4.SAV" in trace and path.read_bytes() == slot
+    # Follow the target selection with a roll and the next player's turn.
+    for card, x, y, selected, outcome in [
+        (7, 175, 264, "3a49fcc48dd780906235a19406f55b3371649621d8ae20cc0afa8a067e609c16",
+         "580d3fee1985d51b85c6ff73eb76e0e53a681ca5dad78f0c360f131ceb5b02df"),
+        (9, 107, 108, "710eb3bd360fe035bcf6f03658e26c2649bb7a4c0da644ccf89a9dc07cb65eb2",
+         "c87aa6370995c2dbc022a53edad7597ce53e46e75025529b8ec2732272cf00da"),
+        (12, 461, 180, "fe158e466cca622e89bbd1810d9b81abc02f1d721892d84a9731357c36648fc9",
+         "8fe02db91f72fb8b5ca570b073cd9131dc4cdfd073f38dfeed9301b712dcad2b"),
+    ]:
+        slot = exchange(card)
+        actions = clicks[:4] + [
+            (6100, x, y), (7800, 240, 252), (9900, 383, 146),
+            (11900, 290, 30), (19700, 240, 250),
+        ]
+        trace = smoke.play(exe, run, actions, {7150: selected, 21600: outcome}, 21600)
+        assert "rb+ 4.SAV" in trace and path.read_bytes() == slot
+    path.write_bytes(source)
 
 
 def roads(exe, run):

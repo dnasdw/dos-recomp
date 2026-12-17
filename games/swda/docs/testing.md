@@ -62,7 +62,7 @@ The [native driver](../tests/rules.c) links the same generated objects as the de
 | 4 | FIG 2CC6h | Random table indexing and wrap at 2000h |
 | 6 | FIG 263Fh | Normal and doubled damage at one HP below, at and above lethal |
 
-The separate [MEO comparison](../tests/reference.py) checks all 320 × 200 pixels before the first palette rotation. The 66 frame hashes cover six [opening frames](../tests/smoke.py) and 60 [other frames](../tests/frames.py), including 14 main-story and 16 ending frames. They are reviewed native captures, separate from the DOS comparison.
+The separate [MEO comparison](../tests/reference.py) checks all 320 × 200 pixels before the first palette rotation. The 82 frame hashes cover six [opening frames](../tests/smoke.py) and 76 [other frames](../tests/frames.py), including 14 main-story and 16 ending frames. They are reviewed native captures, separate from the DOS comparison.
 
 ## Evidence
 
@@ -77,9 +77,24 @@ and persist actor two with the expected party HP. The last fight leaves
 both members at zero HP. The selector is a byte offset into a word table,
 so arbitrary consecutive numbers can produce invalid encounters.
 
-Of the 27 Windows x64 replays, 16 use the original chapter scripts and
-reach 5,340 of 9,438 eligible blocks (56.58%). The other 11 install short
-CHNA scripts to stage saves, test prices or trigger fights. Independent
+At the pier, the same prepared encounter also exercises defence, a failed
+escape, repair of the second party member and cancelling an unusable herb.
+Each fight checks both final HP values, the reward and the return to RPG.
+
+Four more saves repeat the defence order with different starting HP.
+The first member survives at 23 HP and falls at 22. With the first member
+at 22, the second survives at 17 and falls at 16. A party defeat leaves
+50 silver instead of 60. Each replay checks the battle frame, the return
+to RPG and the HP, experience and balance in SAVE.ZAQ.
+
+The four cases add 21 gameplay blocks across RPG and combat. Nine of
+these previously needed special entries. Other encounters and item
+effects remain open.
+
+Of the 35 Windows x64 replays, 24 use the original chapter scripts and
+reach 5,540 of 9,438 eligible blocks (58.70%). The other 11 install short
+CHNA scripts to stage saves, test prices or trigger fights. They add 112
+blocks beyond gameplay. Independent
 [path comparisons](../../../docs/build.md#guest-block-coverage) cover all
 9,438 blocks in 4,415 paths (100% combined). The launcher has 28 unreachable
 blocks. The fixed arena satisfies its allocation and the host reports no

@@ -46,11 +46,27 @@ By default, `--verify` samples three of six strategy menus, two of three battlef
 
 The DOS comparison runs MAIN at 1BDE:C65E and the corresponding compiled blocks on the same seven city tables. It covers the original divided map, two unified maps and four changes to the last city. A different owner, no owner or either status bit in mask 0300h prevents unification. UI comparisons use [SHA-256 hashes](../tests/frames.py) of reviewed native frames for this Traditional Chinese data set. They do not establish DOS pixel parity. Full campaigns, elimination through the loss of the player's last city, custom officer creation and other scenarios remain untested.
 
+Seven additional replays open Pingyuan with the expedition funds and troops.
+They compare military, personnel, diplomacy, domestic, trade, plot and advice
+commands. Each checks the response and a second frame after the same four
+follow-up clicks. The source slot must stay unchanged.
+
+Ten more Pingyuan routes vary the second menu column, including conscription,
+training, manufacturing, diplomacy and rice sales. They check the selection
+and response screens. Five January 190 saves give factions 13, 0, 11, 16
+and 5 the last turn. Identical clicks advance the date, then check February
+reports, computer turns and the resulting map or prompt.
+
+The additional menu and February cases add 554 gameplay blocks,
+164 in module 4 at CS 2BD2h. The menu checks stop at different prompts.
+They leave the resulting officer assignments and subsequent monthly
+income unverified.
+
 ## Extended coverage
 
 Use `--verify --coverage` to exercise all six strategy menus, the
-battlefield orders and four event setups in one run. The 29 Windows x64 gameplay
-replays reach 26,620 of 60,565 eligible blocks (43.95%). With 29,988 DOS
+battlefield orders and four event setups in one run. The 51 Windows x64 gameplay
+replays reach 27,793 of 60,565 eligible blocks (45.89%). With 29,988 DOS
 comparison paths, total coverage is 60,565 of 60,565 (100%). The paths
 include the linked overlays, virtual method tables and driver loops. The
 [coverage report](../../../docs/build.md#guest-block-coverage) excludes

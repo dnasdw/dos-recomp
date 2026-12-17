@@ -57,6 +57,43 @@ STAGES = {
     ("stage-38", 86000): "d8888ca852440fdf388be5b1758dd9ca09661fcf3948f145aa9ddf65cb11d701",
 }
 FRAMES = {
+    ("counter-8-160", 42000): "71d016e84222769978032ea26e2d5e9ff99df89334042388883f57cc4a3fbce3",
+    ("counter-8-160", 50300): "3b76c81171c09e3cb3200eb315480584fc9bb49d9f63b9256df8c64b6414f7ef",
+    ("counter-14-160", 42000): "0ba6f9a8ebf54f2bc1cbe7dcbeaf5c57618512ad5355fe4cc505e59a049176c1",
+    ("counter-14-160", 50300): "9f4f362a3d2e8637bd2a1f4f24d9a6ee2bd7f94d3ef3d623e830b7cfe177c2e6",
+    ("counter-16-160", 42000): "4bca355de544e22a798ebba0ab515d21e510967bdc903f225bfeb1aee2da20f9",
+    ("counter-16-160", 50300): "9155410797ec10d89210879192a8207e0754abc8ea30391679e208dcbf8f0ff4",
+    ("counter-23-160", 42000): "22fa93a7fea6814a8f8c92f9efd57a97ff960a870b108437cd03c3428308a356",
+    ("counter-23-160", 50300): "04dd4585f3786b1ec7b505aedacc0ed5e83b99c3bbbbc3cfdeeed1e9a787d244",
+    ("counter-33-160", 42000): "1eedcca327f1c61f6bfd6c7bfb0bb66e32b680a8dec0e7e0847627bdb40d4a82",
+    ("counter-33-160", 50300): "9a4142688a6d4487abdf44efc9e9a979309c7dce437cecca995a387e76948af5",
+    ("promote-793-203", 42000): "6dfc220477882c821ecd44e9171b7f0983baff653ac5cfa40ec0426b551647dc",
+    ("promote-793-203", 45400): "9e83fc0420332a26402a44a4f4ce0cbb2c672c175889947a29bbd8b2132f9d5e",
+    ("promote-793-203", 54000): "85380a6cd8e2aa9b8ef4ef12ed45b2dddf53cd7226258f12f2dec31464e75124",
+    ("promote-794-203", 42000): "1f349e03d2ad700a0131815a0d843c73be85deab09c95503369a461daaa0ffcf",
+    ("promote-794-203", 45400): "fae44efd1a502fc16071d1a488ea80c8edec70dfcc51ff1637e6275327a3509d",
+    ("promote-794-203", 54000): "330a17455e5d033823682ce8929f316c0e6ddf113cd20eed5e9919137f5e3f2f",
+    ("promote-794-258", 42000): "1f349e03d2ad700a0131815a0d843c73be85deab09c95503369a461daaa0ffcf",
+    ("promote-794-258", 45400): "343ebcd67b3083aa07f251103af11e3389bdc042a1361872ffedbcf48f70b638",
+    ("promote-794-258", 54000): "4292e65ccb641010e876e0ce9be76b6b27b1e6c421c2915ac10be0db6e6580c8",
+    ("promote-794-316", 42000): "1f349e03d2ad700a0131815a0d843c73be85deab09c95503369a461daaa0ffcf",
+    ("promote-794-316", 45400): "516a71fefdd1339749a5dcda89698eaf00fd0e94a8d49e9526fbc65971050e0d",
+    ("promote-794-316", 54000): "91ff877b0eb3ecf64626ac785f09a90a89e691d70883e0834abc0e1d623366be",
+    ("class-19", 26500): "e08d3ad041c6166e7f6772b61690c969366b3bdedfa84beb6c7e5ef38b924e0f",
+    ("class-19", 37000): "c8fd7c146367f0924a382302619f5205d381a6b48dcfaa081db70e6d9950af14",
+    ("class-19", 42300): "98d99f3e8ec5305b7a1b8a48fad5c2ff3d4f150c3f753af0925e9bb49eca72dc",
+    ("greater-fire", 26500): "064ee31e822434a01996c7ac11e2f3531592ad5621d4d0ea8edfc5c1cba56fc4",
+    ("greater-fire", 37000): "4188cf4f54ee076400de0bb841cb4fd1950f7c4bae71f7dbd4821aecab04212a",
+    ("greater-fire", 42300): "d96dfd642a446cc26252a7a9ad193075fa29664b4ce386016951dc4351daadf6",
+    ("greater-lightning", 26500): "80e912e3355d0c47a604bef1d4ac813e3db2db9c45e6451cfb11e9d6ff4b6d86",
+    ("greater-lightning", 37000): "d3cd97bff206ce19909f28d87c89ce8df2a0f37f35eec6d6b0f65ca77a5315bf",
+    ("greater-lightning", 42300): "eabe7664ac8259540f69af653157fc209cacf079d79cfbb729fae5883d3ae5f9",
+    ("greater-ice", 26500): "1a9c83c830dbf2fbe834261b4387337db7a9beb0f83ad9003583587f2f46151d",
+    ("greater-ice", 37000): "63f7aeb300db920506f196e42d7918ace5690d74cf0e0c94249256f8763c80c5",
+    ("greater-ice", 42300): "03bd6b9a32124baaf4fc689eb5c6340bc5a11e11dfa864e98ad9f2f71a9ae2e7",
+    ("weaken", 26500): "bf556c0c6ee72c84a1941bc5b386dae5591beac6b2bb4fd80fa857ed6c2303d1",
+    ("weaken", 37000): "e89f6a0a7df0b1057693d101b51f5589edaf561750e1cbc22f433cf369ba3f1c",
+    ("weaken", 42300): "aecf1d56c602d1df948d7361a6ec257c1de07644ed461edb845cab22729125ce",
     ("counter-6-3", 42000): "b2cbd3c9ea461c287fe9496b6129d805619a2917754aba1bfb2f6022c868225b",
     ("counter-6-3", 50300): "e051d2bcb8ee11f6fd2f6430af8145a79ae285627d0bd68e039d11792bc23b19",
     ("counter-6-4", 42000): "c07c72c93951ae784b16ba8e03b7add83274766b9ff22cb52e6965dde0bee2cf",
@@ -290,6 +327,13 @@ def skill(base, seed, name, role, y, expected):
         put(wanted, offset, value)
     wanted[1285] |= 128
     wanted[11529] = ice
+    if name == "greater-ice":
+        # The frozen enemy moves one row down. Check both occupancy planes.
+        for plane in (8, 2508):
+            wanted[plane + 1325] = wanted[plane + 1275]
+            wanted[plane + 1275] = 0
+    elif name == "weaken":
+        put(wanted, 10320, 0x8003)
     diff = [(i, wanted[i], after[i]) for i in range(8, 11600) if wanted[i] != after[i]]
     expect(diff[:10], [], name)
     return f"{name}: caster {own}, ally {ally}, enemy {enemy}, XP {xp}, freeze {ice}"
@@ -324,6 +368,21 @@ def counterattack(base, seed, job, hp, remaining, enemy_hp, enemy_xp):
     expect(unpack_from("<HH", after, 10304), (enemy_hp, enemy_xp), name)
     expect((after[1285], after[1235]), (128, 44), name)
     return f"{name}: attacker {remaining} HP, defender {enemy_hp} HP"
+
+
+def promotion(base, seed, xp, x, job, final_xp):
+    # This attack earns six XP. The last point opens the three class choices.
+    name = f"promote-{xp}-{x}"
+    r = attack(base, seed, name, 6, 160, 130)
+    put(r.save.body, 7810, xp)
+    r.click(43500, x, 179)
+    r.save_slot(47400)
+    after = Save(r.play([42000, 45400, 54000], saved=(0, 2))).body
+    expect(word(after, 5158), job, name)
+    expect(unpack_from("<HH", after, 7808), (157, final_xp), name)
+    expect(unpack_from("<HH", after, 10304), (91, 108), name)
+    expect((after[1285], after[1235]), (128, 44), name)
+    return f"{name}: class {job}, {final_xp} XP"
 
 
 def melee(base, seed, hp):
@@ -539,15 +598,24 @@ def check(exe: Path, game: Path, work: Path):
             (6, 3, 0, None, None), (6, 4, 1, 92, 108),
             (1, 160, 160, 41, 109), (2, 160, 160, 62, 109),
             (7, 160, 160, 33, 109), (9, 160, 160, 65, 109),
-            (12, 160, 159, 88, 108),
+            (8, 160, 159, 69, 108), (12, 160, 159, 88, 108),
+            (14, 160, 160, 49, 109), (16, 160, 160, 57, 109),
+            (23, 160, 160, 67, 108), (33, 160, 160, 41, 109),
         ):
             jobs.append(pool.submit(counterattack, base, seed, *args))
+        for args in ((793, 203, 6, 799), (794, 203, 11, 0), (794, 258, 32, 0), (794, 316, 31, 0)):
+            jobs.append(pool.submit(promotion, base, seed, *args))
         jobs.extend(pool.submit(commanders, base, seed, ids) for ids in [(25, 26), (25,), (26,)])
         for args in [
             ("fire", 6, 207, (160, 30, 140, 614, 0)),
             ("lightning", 6, 233, (160, 30, 120, 614, 0)),
             ("ice", 6, 255, (160, 30, 170, 614, 1)),
             ("heal", 30, 230, (205, 90, 170, 616, 0)),
+            ("class-19", 19, 207, (160, 30, 150, 610, 0)),
+            ("greater-fire", 11, 207, (160, 30, 116, 619, 0)),
+            ("greater-lightning", 32, 207, (160, 30, 80, 619, 0)),
+            ("greater-ice", 31, 207, (160, 30, 170, 619, 1)),
+            ("weaken", 5, 233, (160, 30, 170, 617, 0)),
         ]:
             jobs.append(pool.submit(skill, base, seed, *args))
         for args in [

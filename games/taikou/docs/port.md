@@ -26,7 +26,7 @@ Static discovery follows relocated callbacks and near jump tables. It also inclu
 
 The campaign replay spends the starting bonus on diplomacy, follows the messenger to the castle council and issues two Wait commands in the first battle. A separate save test enables the first slot of the newly formatted file and dates it 24 May 1560 to reach the map outside the opening sequence. It saves through the game menu to slot five, verifies that the other records are unchanged, restarts from slot five and exits through the launcher. These four replays cover 21 frame hashes.
 
-The [scene tests](../tests/scenes.py) check 51 frame checks across 19 scenarios and three restarts. Three replays load the same Okehazama council and verify the first field menu before choosing unit information, a challenge or a rally. Each checks the resulting battlefield and the unchanged five-slot file. Five more routes use the same Owari slot. Three check the information menus and officer details. The others travel to Kyoto or cross the field map. Each route preserves the five-slot file.
+The [scene tests](../tests/scenes.py) compare 70 frame hashes across 28 scenarios and three restarts. Four replays load the same Okehazama council and check the first field menu before choosing unit information, a challenge, a rally or retreat. Thirteen routes use the same Owari slot without the council summons. They cover the information panels, officer details, visits, system settings, travel to Kyoto and movement across the field map. Each checks that the five-slot file stays unchanged.
 
 The dice reference test enters MAIN at 4006:4E56 after the roll animation. It compares the sorted faces, result code and stack pointer for all 216 ordered rolls with the DOS routine. A separate DOSBox-X run of the Azuchi save matched the messenger dialogue, castle and portrait frames pixel for pixel after palette mapping and matching the blinking dialogue marker.
 
@@ -54,6 +54,17 @@ The sample uses seed `1103922735` to draw five story events and three menu activ
 
 For the councils, click the castle icon in the bottom toolbar, choose 織田信長 and confirm 清洲城. For Okazaki, use the town icon immediately to its left, select 岡崎 and confirm. At the gate, the inn is on the right and the tavern is farther up the street. Choose 賭博 after the first drink. The opponents and results can change with input timing. The replays check each balance in the written slot and again in the character panel after restart. They also check that the other four slots remain byte-identical.
 
+Four calendar replays load Actions 3 with matching departure dates in the
+directory and the Owari record. With the same travel and confirmation
+inputs, May 10 advances to May 22. Departures on April 27 and 28 both
+trigger the council summons and reach May 2. December 27, 1565 advances
+to January 2, 1566. Save back to slot three and check both date fields,
+Owari and every byte outside that slot and its directory entry.
+
+The calendar cases add 964 gameplay blocks, 748 in MAIN at CS 12FEh.
+They stop after the save. Following the summons to the next council
+remains open.
+
 ## Ending coverage
 
 With `--verify --coverage`, the launcher sees the result of a successful
@@ -61,7 +72,7 @@ campaign in place of MAIN. END validates a five-byte `END.STA` for variant
 0 or 8. Each run checks a distinct frame, removal of the record and the
 return through the launcher to DOS.
 
-The 26 Windows x64 gameplay replays reach 9,375 of 31,933 eligible blocks (29.36%).
+The 39 Windows x64 gameplay replays reach 10,679 of 31,933 eligible blocks (33.44%).
 Two special entries add 1,393 blocks, including 1,390 in END. With 15,230
 DOS comparison paths, total coverage is 31,933 of 31,933 (100%). The paths
 include initialized blitter slots and the CRT's stack-generated interrupt
