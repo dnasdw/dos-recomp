@@ -8,6 +8,18 @@ from common import replay as runs
 from common.dos import checked_file
 
 from ..generate import package_assets
+from . import campaign
+from .controls import (
+    BATTLE,
+    HERB,
+    LOAD,
+    MOVE,
+    SETTINGS,
+    SWORD,
+    SYSTEM,
+    USE_ITEM,
+    auto_turn,
+)
 from .smoke import BOOT, TITLE, click, frame, key
 
 SAVES = {
@@ -15,26 +27,8 @@ SAVES = {
     "UJ09.SAV": "9ac6b2ca7e8b6399acec9d19593c18bc3d1c5e613060ad3b783792655baae6ba",
     "UJ10.SAV": "f6ba31860d07a26f05951801a04d2c895d624af9cfcceb7f286bfd243ea80887",
 }
-LOAD = BOOT + click(3000, 315, 330)
-BATTLE = LOAD + click(3380, 320, 388) + key(4950)
-SYSTEM = BATTLE + key(5350) + click(5550, 360, 220, 2) + key(5900)
-SETTINGS = SYSTEM + click(6200, 320, 250)
-MOVE = BATTLE + click(5350, 270, 190) + click(5680, 224, 212) + click(6400, 379, 260)
-SWORD = MOVE + click(6900, 351, 145) + click(7320, 415, 143) + click(7600, 40, 410)
-
-
 # One side starts at 1 HP. Turn three adds a unit to the automatic save.
 BATTLES = {"leader": range(1), "party": range(6), "enemy": range(6, 20)}
-
-
-def auto_turn(t):
-    return (
-        key(t + 5350)
-        + click(t + 5550, 360, 220, 2)
-        + key(t + 5900)
-        + click(t + 6200, 320, 280)
-        + click(t + 6500, 395, 282)
-    )
 
 
 def cases():
@@ -79,27 +73,9 @@ def cases():
             + click(6500, 580, 169)
         ),
     )
-    herb = (
-        BATTLE
-        + click(5400, 305, 190)
-        + click(5800, 300, 190)
-        + click(6200, 155, 293)
-        + click(6600, 323, 37)
-    )
-    yield "herb", herb
-    heal = (
-        herb
-        + click(7140, 348, 318)
-        + click(7520, 380, 211)
-        + key(8100)
-        + click(8300, 360, 220, 2)
-        + key(8660)
-        + click(9050, 320, 250)
-        + click(9500, 321, 250)
-        + click(9950, 320, 104)
-    )
-    yield "hp1", heal
-    yield "hp80", heal
+    yield "herb", HERB
+    yield "hp1", USE_ITEM
+    yield "hp80", USE_ITEM
     yield (
         "strike",
         MOVE
@@ -238,8 +214,7 @@ def check(exe, game, work):
                 pass
         return shutil.copyfile(src, dest)
 
-    def verify(case):
-        name, events = case
+    def stage_run(name):
         run = root / name
         shutil.copytree(assets, run, copy_function=stage)
         if name != "start":
@@ -258,6 +233,14 @@ def check(exe, game, work):
                         hp = 0x1CF + unit * 0x127
                         data[hp : hp + 2] = (1).to_bytes(2, "little")
                 (run / "SAVE" / filename).write_bytes(data)
+        return run
+
+    def verify_campaign(case):
+        campaign.run_case(case, exe, stage_run(case[0]), saves["UJ10.SAV"])
+
+    def verify(case):
+        name, events = case
+        run = stage_run(name)
         play(exe, run, name, events)
         if name in ("hp1", "hp80"):
             slot = (run / "SAVE/uj01.sav").read_bytes()
@@ -284,8 +267,15 @@ def check(exe, game, work):
                 raise AssertionError("Slot one or its directory record changed")
             play(exe, run, "cold", LOAD + click(3380, 320, 104) + key(4950))
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(verify, cases()))
+    expanded = list(campaign.suite())
+    parents = [case for case in expanded if case[0] not in campaign.PARENTS]
+    children = [case for case in expanded if case[0] in campaign.PARENTS]
+    with ThreadPoolExecutor(max_workers=min(12, os.cpu_count() or 1)) as pool:
+        original = [pool.submit(verify, case) for case in cases()]
+        list(pool.map(verify_campaign, parents))
+        list(pool.map(verify_campaign, children))
+        for task in original:
+            task.result()
     if runs.coverage_dir:
         from . import paths
 
