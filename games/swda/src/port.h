@@ -2,7 +2,37 @@
 static CPU launcher;
 static uint16_t launcher_heap;
 
-static int code_module(const CPU *c) {
+static SDL_IOStream *game_file(const char *, const char *);
+
+static bool slot_available(unsigned slot) {
+    static const struct {
+        const char *stem;
+        int bytes;
+    } parts[] = {{"SAVE.ZA", 1665}, {"MAPZ.ZA", 65490}, {"NAME.DA", 514}, {"BOOK.ZA", 30}};
+    if (slot >= 5)
+        return false;
+    for (unsigned i = 0; i < SDL_arraysize(parts); i++) {
+        char path[32];
+        SDL_snprintf(path, sizeof path, "SAVE/%s%u", parts[i].stem, slot + 1);
+        SDL_IOStream *file = game_file(path, "rb");
+        if (!file)
+            return false;
+        Sint64 size = SDL_GetIOSize(file);
+        SDL_CloseIO(file);
+        if (size < parts[i].bytes)
+            return false;
+    }
+    return true;
+}
+
+static int code_module(CPU *c) {
+    // RPG ignores the file error at 4D41 and copies stale data to the working
+    // files. Use the book's cancel branch before it starts the transfer.
+    if (module == 2 && c->cs == images[2].base && c->ip == 0x4d0e &&
+        !mem_read8(c, c->ds, 0x78d8) && !slot_available(c->ax)) {
+        LOG("cancel incomplete book slot %u\n", (unsigned)c->ax + 1);
+        mem_write8(c, c->ds, 0x78d8, 1);
+    }
     // INT 61h enters the resident launcher's resource service.
     return c->cs == images[0].base ? 0 : module;
 }

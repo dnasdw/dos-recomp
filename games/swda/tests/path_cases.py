@@ -1,6 +1,6 @@
 """SWDA entry states for the path comparisons."""
 
-from common.tests.paths import BP, DS, DX, ES, SI, DI, put
+from common.tests.paths import BP, DI, DS, DX, ES, SI, put
 
 COUNTS = {0: 113, 1: 640, 2: 4656, 3: 4057}
 

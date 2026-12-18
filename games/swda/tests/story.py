@@ -1,11 +1,11 @@
 """Resume real chapter events from game-generated checkpoints."""
 
-from struct import pack, pack_into
+from struct import pack
 
 from common.dos import checked_file, word
 
 from . import smoke
-from .fixtures import FILES, RESOURCES, expect, fields, fixture, play, save_keys, script
+from .fixtures import FILES, RESOURCES, expect, fields, fixture, play, save_keys, script, strengthen
 
 
 def party_names(run, state):
@@ -93,11 +93,7 @@ def ending(exe, game, out):
     run = checkpoint(exe, game, out, "ending", 16, 0x370, 2, 6)
     path = run / "SAVE/SAVE.ZA1"
     state = bytearray(path.read_bytes())
-    # The opening party has no late-game gear. Change only their combat stats.
-    for member in (0x11D, 0x1BC):
-        pack_into("<HH", state, member + 0x2D, 9999, 9999)
-        pack_into("<HH", state, member + 0x0C, 3000, 1000)
-        pack_into("<H", state, member + 0x5D, 500)
+    strengthen(state)
     path.write_bytes(state)
     log = play(exe, run, dialogue(558000), battle=True, until=565000)
     before, _, after = log.partition("return 3 434f")

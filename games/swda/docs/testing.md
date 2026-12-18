@@ -62,7 +62,7 @@ The [native driver](../tests/rules.c) links the same generated objects as the de
 | 4 | FIG 2CC6h | Random table indexing and wrap at 2000h |
 | 6 | FIG 263Fh | Normal and doubled damage at one HP below, at and above lethal |
 
-The separate [MEO comparison](../tests/reference.py) checks all 320 × 200 pixels before the first palette rotation. The 82 frame hashes cover six [opening frames](../tests/smoke.py) and 76 [other frames](../tests/frames.py), including 14 main-story and 16 ending frames. They are reviewed native captures, separate from the DOS comparison.
+The separate [MEO comparison](../tests/reference.py) checks all 320 × 200 pixels before the first palette rotation. The 448 native frame hashes cover six [opening frames](../tests/smoke.py) and 442 [other frames](../tests/frames.py), including 14 main-story, 16 ending and 179 map and encounter frames.
 
 ## Evidence
 
@@ -87,15 +87,163 @@ at 22, the second survives at 17 and falls at 16. A party defeat leaves
 50 silver instead of 60. Each replay checks the battle frame, the return
 to RPG and the HP, experience and balance in SAVE.ZAQ.
 
-The four cases add 21 gameplay blocks across RPG and combat. Nine of
-these previously needed special entries. Other encounters and item
-effects remain open.
+### Walking and encounters
 
-Of the 35 Windows x64 replays, 24 use the original chapter scripts and
-reach 5,540 of 9,438 eligible blocks (58.70%). The other 11 install short
-CHNA scripts to stage saves, test prices or trigger fights. They add 112
-blocks beyond gameplay. Independent
-[path comparisons](../../../docs/build.md#guest-block-coverage) cover all
-9,438 blocks in 4,415 paths (100% combined). The launcher has 28 unreachable
-blocks. The fixed arena satisfies its allocation and the host reports no
-XMS manager, leaving the launcher's cache disabled.
+The [map replays](../tests/routes.py) follow the step counter and encounter
+check at RPG:2367h. The Windows x64 survey tried four directions from
+34 entries on 33 maps with an encounter flag. Two entries lead to E00Ah.
+Across 322 successful trials, 38 replays from 16 entries reproduce all
+340 additional blocks, 137 in RPG and 203 in FIG.
+
+Four entries use the book menu. For the others a separate command 48
+run writes the party and map before combat. The test clears the pending
+actor at 0610h and checks the whole map against the pier save. At entry
+212 the resulting party matches the menu save byte for byte. At 528 the
+menu save has 1 at offset 0016h where the working save has 0. The replay
+keeps the menu value. Only these preparation runs use modified scripts.
+Each walk loads a fresh copy through the title menu with original resources.
+
+Of the 38 walks, 25 enter FIG and return to RPG. The suite checks silver,
+HP, maximum HP, experience, map entry and pending actor in the working
+save. At entry 840, with defence 30 and maximum HP 500, the second
+member's survival changes the result of the same attack and escape orders.
+
+| Starting HP | Final HP |
+| --- | --- |
+| 266 / 266 | 0 / 0 |
+| 267 / 266 | 0 / 0 |
+| 266 / 267 | 78 / 1 |
+| 267 / 267 | 79 / 1 |
+
+With both health caps set to the starting value, 266 / 266 still loses
+and 267 / 267 leaves both members at 1. After defeat the tests check all
+four slot reads. Selecting slot one returns to the same map and RI066.
+Slot two returns to the pier and RI057. The suite checks the defeat
+record separately from the reloaded map. The new frame captures and all
+25 working saves matched in the regular and coverage builds.
+
+### Menus, equipment and items
+
+The [menu replays](../tests/menus.py) exercise the opening selections,
+name editor, status pages, journal, sound and speed controls. The supported
+installation lacks NAME.DSK. The star opens the empty panel in this
+revision. These checks do not verify glyphs from an installation with that file.
+
+The [inventory suite](../tests/inventory.py) uses the pier save. It checks
+25 equipment choices, 18 field items and a separate cancellation. Swaps
+and removals use the signed modifiers in ITEM.EXE. For 16 single exchanges
+and removals, a separate run of DOS RPG 0700:449F–44ED matched all 80
+saved attribute words. Item 26 can write slot one itself. The test checks
+all four writes and verifies that cancelling leaves the source unchanged.
+Item 181 changes map and music. Its map check allows exactly four changed bytes.
+
+Eight refinement replays and six item actions check monster cards, equipment,
+discarding and the resulting bag in slot five. RPG 0700:3B9A tests bit
+zero at 04F8h. The locked control keeps the pier value. Clearing that bit
+enables refinement. Two copies of item 314 produce 458, while 314 and
+315 stay in the bag. Cancelling the combination of 110 and 95 preserves
+both items. The full party comparison ignores only the refreshed
+random index at 0590h.
+
+### Reading incomplete saves
+
+In an isolated game with only slot one, confirming slot two in the field
+book used to overwrite working files with stale data and eventually return
+to unmapped 0700:3001. Running the original RPG instructions from 4D0Eh
+with a simulated DOS open failure reached 4D41h with the file error set
+at 6E6Ch. The loader continues without checking it. The same comparison
+with a complete party file read 142 silver.
+
+The [port](../src/port.h) now takes the book's cancel branch before the
+transfer if any component is missing or short. Four replays start at
+50 silver, select slot two, then save the result in slot five. An empty
+slot, a missing NAME.DA2 and a MAPZ.ZA2 one byte short preserve 50 silver.
+A complete slot loads 142. Each case compares all four components and
+checks the original slot. This guard applies to the field book. It does
+not validate the contents of full-length files.
+
+### Chapter events and trading
+
+The survey followed MAPZ actor records to 438 distinct chapter script
+addresses. It tried the pending actor field at 0610h, then repeated all
+20 battle-producing cases with more HP and longer input. The retained
+[event tests](../tests/actors.py) cover 20 original scripts, six stronger
+party variants and two extended fights. Five extra checkpoint runs stage
+entries 216, 794, 802, 818 and 820. The staging run uses a script override
+and counts as special. Each gameplay run starts from the title on a fresh
+copy with the original chapter file. It checks the actor's script index,
+loaded modules and frame. When a working or numbered save exists, the
+test also checks party fields and the MAPZ changes. Some captures stop
+during combat or dialogue.
+
+At the pier, actor 56 offers a headcloth for 12 silver. With 11 the bag
+and balance stay unchanged. Starting at 12 or 13 adds item 109 and leaves
+0 or 1. Cancelling a second purchase leaves one headcloth and 38 of the
+original 50 silver. Selling items 110 and 255 yields 23 and 15. The merchant at
+entry 818 has a separate storage menu. The frame checks cover the last
+free word and full capacity in both the 50-item bag and 120-item store.
+The book refuses saves there, so storage checks stop at the menu.
+
+### Battle commands
+
+The [battle replays](../tests/commands.py) cover 35 item and spell
+selections, seven equipped relic pairs, two pier actions and ten capture
+attempts. Spell 40 leaves 0 or 1 MP from 80 or 81. With 79 the party
+backs out and finishes with a normal attack. Every case checks the return
+to RPG and the working party file.
+
+FIG 0700:20BC uses the refinement unlock bit. The capture check at
+0EE4h rejects a full bag before testing the target and party levels.
+At map entry 260, levels 10, 11 and 12 straddle the first level check.
+Against the same full-health target, level 22 fails and 23 and 24 add
+monster 542 followed by item 48. At level 30 the same inputs succeed
+with room and leave all 50 items intact when full. Entry 840 also checks
+how the timing of the command changes the result for monster 538.
+
+### Measured coverage
+
+On Windows x64 with the [pinned DOS revision](port.md#supported-revision-and-loader),
+249 normal replays reach **7,238 / 9,438** eligible blocks (**76.69%**).
+The 34 special replays include 23 map preparations. Together they
+reach 4,230 blocks, adding 20 beyond gameplay. Independent
+[DOS comparisons](../../../docs/build.md#guest-block-coverage) cover all
+9,438 blocks in 4,415 paths. The union is 9,438 / 9,438 (100%),
+including 2,180 blocks seen only in the DOS comparisons.
+The launcher has 28 excluded blocks. The fixed arena satisfies its
+allocation and the host reports no XMS manager, leaving the cache disabled.
+
+| Module | Gameplay | Special | DOS comparisons | Gameplay gaps |
+| --- | ---: | ---: | ---: | ---: |
+| Launcher | 64 | 45 | 85 | 21 |
+| MEO | 254 | 251 | 640 | 386 |
+| RPG | 3,860 | 1,869 | 4,656 | 796 |
+| FIG | 3,060 | 2,065 | 4,057 | 997 |
+| Total | 7,238 | 4,230 | 9,438 | 2,200 |
+
+The regular build ran 281 replays together and the last two cancellation
+cases separately. The coverage build ran all 283 together. All 283 input
+files, 636 raw frames and 2,300 save components matched byte for byte.
+The suite pins 448 frame hashes and captures the other frames at replay
+endpoints.
+
+Save-based verification is **Complete** for this revision. The remaining
+2,200 blocks are still eligible. The following limits apply to normal play.
+
+- The launcher and MEO run before the save picker. Examples include the
+  launcher's hexadecimal output at 0200:03BA and MEO's self-modifying
+  graphics routines at 0700:0F76–16FA. The opening input survey varied
+  palette choices and timing without reaching those routines.
+- RPG still has graphics paths such as the size mismatch at 0700:7AEE,
+  plus chapter command 80 at 0700:6941 calling 6AB9. The scanned actor
+  entries did not reproduce that command with their original scripts.
+  Earlier chapter progression and all possible flag combinations remain
+  untested.
+- FIG selects 0700:0F8E for a combatant index above nine at 085Ah and
+  281Dh for effect four at 2721h. The encounter walks, extended fights
+  and command variants did not reproduce those live formations and
+  effects. A level-70 experiment reached 055Dh but produced 42,062 HP
+  on level-up. The test suite keeps that block eligible and omits the
+  unverified party state.
+- The RIX and DSP segments still have device and interrupt paths outside
+  the normal save flow. The checks cover the Windows host's sound setup.
+  Other platforms and a continuous playthrough remain untested.

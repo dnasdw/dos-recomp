@@ -9,7 +9,7 @@ from struct import pack, pack_into
 
 from common.dos import checked_file, word
 
-from . import reference, rules, smoke, story
+from . import actors, commands, inventory, menus, reference, routes, rules, smoke, story
 from .fixtures import FILES, RESOURCES, expect, fields, fixture, play, save_keys, script
 from .frames import FRAMES
 
@@ -286,7 +286,8 @@ def check(exe, game, work):
     seed = make_seed(exe, game, out)
     driver = exe.with_name("swda_rules" + exe.suffix)
     results = [hashlib.sha256(exe.read_bytes()).hexdigest(), "DOS and native MEO boards match"]
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    record = map_record((out / "seed/SAVE/MAPZ.ZA1").read_bytes())
+    with ThreadPoolExecutor(max_workers=6) as pool:
         jobs = [
             pool.submit(story.ending, exe, game, out),
             pool.submit(rules.check, driver, game, out, seed),
@@ -309,6 +310,42 @@ def check(exe, game, work):
         jobs.extend(pool.submit(encounter, exe, game, out, True, hp) for hp in (18, 19))
         jobs.extend(pool.submit(encounter, exe, game, out, True, defence=pair) for pair in DEFENCE)
         jobs.extend(pool.submit(encounter, exe, game, out, True, order=name) for name in ORDERS)
+        for check_case, cases in (
+            (inventory.check, inventory.cases()),
+            (menus.start_screen, menus.screens()),
+            (menus.menu, menus.menus()),
+            (menus.bag, menus.PAIRS + menus.ACTIONS),
+        ):
+            jobs.extend(pool.submit(check_case, exe, game, out, case) for case in cases)
+        jobs.extend(
+            pool.submit(commands.check, exe, game, out, case, record) for case in commands.CASES
+        )
+        jobs.extend(
+            pool.submit(commands.relics, exe, game, out, i, record) for i in commands.RELICS
+        )
+        jobs.extend(pool.submit(commands.action, exe, game, out, record, key) for key in (72, 77))
+        jobs.extend(pool.submit(actors.trade, exe, game, out, seed, case) for case in actors.TRADES)
+        for mode in ("empty", "partial", "short", "complete"):
+            jobs.append(pool.submit(menus.reload_slot, exe, game, out, mode))
+        results.extend(job.result() for job in jobs)
+        entries = set(routes.WALKS) | {entry for entry, *_ in actors.CASES if entry != 8}
+        pending = {i: pool.submit(routes.prepare, exe, game, out, i) for i in sorted(entries)}
+        states = {i: job.result() for i, job in pending.items()}
+        states[8] = seed
+        jobs = [
+            pool.submit(routes.check, exe, game, out, states[case.entry], case)
+            for case in routes.cases()
+        ]
+        jobs.extend(
+            pool.submit(actors.check, exe, game, out, states, case) for case in actors.CASES
+        )
+        jobs.extend(
+            pool.submit(actors.storage, exe, game, out, states, case) for case in actors.STORAGE
+        )
+        jobs.extend(
+            pool.submit(commands.capture, exe, game, out, states, case)
+            for case in commands.CAPTURES
+        )
         results.extend(job.result() for job in jobs)
     results.append(f"{len(smoke.FRAMES) + sum(map(len, FRAMES.values()))} verified frames")
     report(out, results)
