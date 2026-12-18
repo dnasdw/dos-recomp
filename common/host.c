@@ -657,7 +657,11 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
     for (int i = 1; i < argc; ++i)
         if (!strcmp(argv[i], "--replay"))
             headless = 1;
+#ifdef DOS_REQUIRE_MPU
+    bool midi_enabled = true;
+#else
     bool midi_enabled = !headless;
+#endif
     for (int i = 1; i < argc; ++i) {
         const char *value;
         if ((value = option_value(argc, argv, &i, "--scale")))

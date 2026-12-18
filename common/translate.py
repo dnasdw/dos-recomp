@@ -12,7 +12,7 @@ def blocks(module, code, heads):
         raise ValueError(f"Module {module}: {exc}") from exc
 
 
-def generate_images(out, images, analyze):
+def generate_images(out, images, analyze, *, movable=()):
     """Emit one translation unit per image and a sparse module table."""
     table = ['#include "host.h"']
     entries = []
@@ -27,7 +27,14 @@ def generate_images(out, images, analyze):
             addresses.append(f"{module} {cs:04X}:{ip:04X}\n")
         print(f"{module}: {len(code)} instructions, {len(heads)} blocks")
         lines = ['#include "host.h"']
-        dispatch = [f"void step{module}(CPU *cpu) {{ switch ((cpu->cs<<5)|(cpu->ip>>11)) {{"]
+        # Single-segment drivers can be allocated at a different paragraph on
+        # each EXEC. Normalize only the page selector, never the guest CS.
+        selector = "cpu->cs"
+        if module in movable:
+            if any(cs != base for cs, _ in chunks):
+                raise ValueError(f"Module {module}: expected a single movable segment")
+            selector = str(base)
+        dispatch = [f"void step{module}(CPU *cpu) {{ switch (({selector}<<5)|(cpu->ip>>11)) {{"]
         for (cs, page), body in chunks.items():
             fn = f"code_{cs:x}_{page}"
             lines += [

@@ -192,6 +192,11 @@ static int sound_read(unsigned p) {
     p = sound_port(p);
     if (p == 0x388)
         return opl_status;
+#ifdef DOS_REQUIRE_MPU
+    // Some drivers wait indefinitely for UART mode even with sound muted.
+    if (mpu_present && (p == 0x330 || p == 0x331) && dos_midi_read_status() == 0xff)
+        return p == 0x330 ? 0xfe : 0;
+#endif
     if (p == 0x330)
         return dos_midi_read_data();
     if (p == 0x331)
