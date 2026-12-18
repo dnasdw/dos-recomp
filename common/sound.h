@@ -242,6 +242,9 @@ static void audio_advance(unsigned us) {
                     sb_adpcm4_next(&dsp.decoder, dsp.decoder.pending ? 0 : dma_byte());
             }
         }
+#ifdef DOS_PCM_MIX
+        DOS_PCM_MIX(&l, &r);
+#endif
         l = SDL_clamp(l, -32768, 32767);
         r = SDL_clamp(r, -32768, 32767);
         unsigned p = (unsigned)SDL_max(abs(l), abs(r));

@@ -24,6 +24,8 @@ Use [DOS helpers](../common/dos.py) to validate inputs. The [pcrecomp fork](http
 
 For a flat DOS/4GW LE image, use `le_parse.LEImage` to relocate the program and `le_parse.code_pointers` to seed its callbacks. Give `blocks32.discover` the image, base, exclusive code end and verified entry points. The statements from `step32.Step32().lift(block)` return the next linear EIP. Use [generate_flat](../common/translate32.py) for the page dispatcher. A port can list additional coverage-only CMake targets in `COVERAGE_TARGETS`.
 
+For Watcom code with a known frame layout, `blocks32.watcom_frames` can supply additional roots. Use `blocks32.audit_switch_tables` to check that uncovered bytes in the game code are padding or verified inline targets. A CALL may push the address of inline data for its callee to consume. Pass the verified CALL address in `noreturn_calls` to prevent decoding the data as a continuation. See [Super 2 SP](../games/super2sp/generate.py).
+
 For runtime callback tables, `le_parse.relocated_stores` yields fixup sites and values stored by immediate MOV instructions. Check the destination code range before accepting these candidates. Use `blocks32.interrupt_stubs` to validate a known 256-entry INT/RET table. See [Super 2](../games/super2/generate.py) for both patterns.
 
 Use `blocks32.watcom_frames(image, base, end)` to find candidate procedure entries in unoptimized Watcom code that uses stack frames. After discovery, use `blocks32.audit_switch_tables(image, base, end, blocks)` where all gaps should be zero fill or inline tables. Supply linear addresses for known data gaps in `skip` or map gap starts to their first pointer in `table_starts`. See [Super](../games/super/generate.py) and [Super 2](../games/super2/generate.py).

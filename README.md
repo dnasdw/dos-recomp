@@ -20,6 +20,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [The Legend of Heroes IV: A Tear of Vermilion (英雄传说 IV 朱红血)](games/ed4/README.md) | `ed4` | [Changelog](games/ed4/CHANGELOG.md) | [78.26%](games/ed4/docs/port.md#coverage) | 100% | Complete |
 | [Super (超时空英雄传说)](games/super/README.md) | `super` | [Changelog](games/super/CHANGELOG.md) | [69.15%](games/super/docs/port.md#coverage) | 100% | Complete |
 | [Super 2 (超时空英雄传说 2 复仇魔神)](games/super2/README.md) | `super2` | [Changelog](games/super2/CHANGELOG.md) | [50.28%](games/super2/docs/port.md#coverage) | 100% | Complete |
+| [Super 2 SP (超时空英雄传说 2 外传 北方密使)](games/super2sp/README.md) | `super2sp` | [Changelog](games/super2sp/CHANGELOG.md) | [40.10%](games/super2sp/docs/port.md#coverage) | 100% | Complete |
 | [Dragon Knight 4 (龙骑士4)](games/dra4/README.md) | `dra4` | [Changelog](games/dra4/CHANGELOG.md) | [80.46%](games/dra4/docs/port.md#coverage) | 100% | Complete |
 | [Wo Long Zhuan (卧龙传)](games/wdragon/README.md) | `wdragon` | [Changelog](games/wdragon/CHANGELOG.md) | [80.47%](games/wdragon/docs/port.md#coverage) | 100% | Complete |
 | [Romance of the Three Kingdoms III (三国志 III)](games/san3/README.md) | `san3` | [Changelog](games/san3/CHANGELOG.md) | [70.62%](games/san3/docs/port.md#coverage) | 100% | Complete |

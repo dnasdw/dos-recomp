@@ -1,0 +1,12 @@
+# Changelog
+
+Changes to the [Super 2 SP desktop port](README.md) follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Static recompilation of the Traditional Chinese DOS/4GW CD edition, version 1.3.
+- SDL3 display and input, VBE video, writable local saves, digital sound effects, XMIDI and automatic CD selection.
+- Menu-driven regression tests for both protagonists, combat, town services, local versus mode, saving, restarting and credits.
+- Per-block comparisons with the relocated DOS program and separate gameplay coverage reports.

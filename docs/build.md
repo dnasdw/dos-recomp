@@ -133,7 +133,8 @@ memory and requests to the interrupt and I/O stubs. It fails on a mismatch or
 any eligible block missing from these paths. See `paths.tsv` for the paths
 and `blocks.tsv` for visit counts and the first path through each block.
 
-[Super](../games/super/docs/port.md#coverage) and [Super 2](../games/super2/docs/port.md#coverage)
+[Super](../games/super/docs/port.md#coverage), [Super 2](../games/super2/docs/port.md#coverage)
+and [Super 2 SP](../games/super2sp/docs/port.md#coverage)
 use linear 32-bit addresses and compare each eligible block independently.
 Each game's `probes.tsv` records the input
 fixture, instruction count and next EIP for each comparison.

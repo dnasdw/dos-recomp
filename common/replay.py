@@ -35,13 +35,15 @@ def stage_binary(exe: Path, dest: Path, *, verify=False) -> Path:
     return dest / exe.name
 
 
-def replay(exe: Path, run: Path, events: str, *, timeout=90, special=False):
+def replay(exe: Path, run: Path, events: str, *, timeout=90, special=False, expected_exit=0):
     binary = stage_binary(exe, run)
     (run / "replay.txt").write_text(events, encoding="ascii")
     # Several suites reuse a directory to test a save followed by a cold restart.
     if coverage_dir is not None:
         (run / "blocks.bin").unlink(missing_ok=True)
-    subprocess.run([binary, "--replay"], check=True, cwd=run.parent, timeout=timeout)
+    result = subprocess.run([binary, "--replay"], cwd=run.parent, timeout=timeout)
+    if result.returncode != expected_exit:
+        raise subprocess.CalledProcessError(result.returncode, result.args)
     if coverage_dir is not None:
         # An entry event starts a module directly, bypassing the normal launcher.
         special = special or any(line.split()[1:2] == ["e"] for line in events.splitlines())

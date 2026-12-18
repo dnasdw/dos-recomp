@@ -1,9 +1,10 @@
 """Emit the DOS Ports paged dispatcher for a statically lifted LE program."""
 
 
-def generate_flat(out, module, image, entry, stack, blocks, handlers, lifter):
+def generate_flat(out, module, image, entry, stack, blocks, handlers, lifter, *, executable=None):
+    executable = executable or f"{module.upper()}.EXE"
     print(
-        f"{module.upper()}.EXE: {len(blocks)} blocks, {sum(map(len, blocks.values()))} instructions",
+        f"{executable}: {len(blocks)} blocks, {sum(map(len, blocks.values()))} instructions",
         flush=True,
     )
     (out / "blocks.txt").write_text(
