@@ -54,17 +54,19 @@ The machine tests cover decimal and hexadecimal conversion, signed palette arith
 
 ### Reading the block results
 
+On Windows x64, the [game table](../../../README.md#description) reports gameplay coverage from the 41 standard replays in `--verify --coverage`. The [extended survey](uncovered.md) used additional replay inputs and lists the 1,828 blocks it missed.
+
+| Test scope | Blocks reached | Coverage |
+| --- | ---: | ---: |
+| Gameplay (41 standard replays) | 8,366 of 11,128 | 75.18% |
+| Extended replay survey | 9,300 of 11,128 | 83.57% |
+| All tests (including 8,748 DOS comparison paths) | 11,128 of 11,128 | 100% |
+
 In the fresh replay directory, `blocks.tsv` gives each module and `CS:IP`, its visit count and the first matching path ID. Look up that ID in `paths.tsv` for the starting state and the ordered list of blocks. Only paths with 2–12 distinct blocks count. Each step uses the previous step's destination. A repeated address, an unknown destination or a change to the next block's instruction bytes ends the path.
 
 The [test library](../tests/paths.c) links the same compiled images as the game. The tests start both CPUs with matching registers and memory. The four starting states use zeroed data, patterned data, prepared stack frames and callbacks, or a script call through opcode 50h. After each block the tests compare registers, a conservative mask of defined flags, all guest RAM and the sequence of interrupt and port requests. The test supplies fixed input values and records interrupts without running device or DOS services. The separate replays exercise the host and game together.
 
-With `--verify --coverage`, the [coverage report](../../../docs/build.md#guest-block-coverage)
-includes both TSV files and counts the compared paths in the all-tests column.
-On Windows x64 the 41 standard replays reached 8,366 of 11,128 blocks (75.18%).
-The 8,748 DOS comparison paths brought the union to 11,128 (100%).
-The [larger replay survey](uncovered.md) used additional inputs and reached
-9,300 blocks. A synthetic entry can exercise a routine even if the normal
-game never calls it.
+The [coverage report](../../../docs/build.md#guest-block-coverage) includes both TSV files and counts DOS comparisons only in the all-tests column. A synthetic entry can exercise a routine even if the normal game never calls it.
 
 ## Playing the checkpoints
 

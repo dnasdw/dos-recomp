@@ -1,10 +1,14 @@
 # ED3 block coverage and replay gaps
 
-The Windows x64 [block tests](port.md#reading-the-block-results) matched the original DOS code at **11,128 of 11,128 compiled basic blocks (100%)**. No blocks were excluded as dead code. The tests recorded 58,048 block visits in 8,748 paths, including calls to 58 script routines. Each counted block ran in a path with at least one other distinct block. The set of addresses matched all ten generated dispatchers.
+On Windows x64, the 41 [standard replays](port.md#reading-the-block-results) in `--verify --coverage` reached **8,366 of 11,128 blocks (75.18%)**. This is the gameplay coverage in the [game table](../../../README.md#description).
 
-The game replays reached **9,300 of 11,128 blocks (83.57%)**. The **1,828** entries listed below ran in block tests but have no recorded game replay hit. Synthetic CPU states can reach code outside normal play. Full block coverage leaves individual branch outcomes and the full campaign from New Game unverified.
+The extended replay survey reached **9,300 of 11,128 blocks (83.57%)**. The module table and address list below show the **1,828** blocks the survey missed.
 
-This snapshot covers the [Traditional Chinese CD release](port.md#supported-revision) built with pcrecomp `3dbedcd`. It combines the opening and checkpoint replays with two surveys of 2,159 and 730 successful runs. The second survey included constructed saves, long battles, chip exchanges, missing files and alternate settings. A set of 143 representative inputs reproduced the survey coverage. The instrumented and standard builds matched on 434 sampled frames and the ordered CD tracks. Running [`--verify`](port.md#verification) alone exercises a subset of those inputs.
+Coverage across all tests reached **11,128 of 11,128 compiled basic blocks (100%)**. Every block matched the original DOS code in at least one path with another distinct block. No blocks were excluded as dead code. The tests recorded 58,048 block visits in 8,748 paths, including calls to 58 script routines. The set of addresses matched all ten generated dispatchers.
+
+Synthetic CPU states can reach code outside normal play. Full block coverage leaves individual branch outcomes and the full campaign from New Game unverified.
+
+The extended survey covers the [Traditional Chinese CD release](port.md#supported-revision) built with pcrecomp `3dbedcd`. It combines the opening and checkpoint replays with two surveys of 2,159 and 730 successful runs. The second survey included constructed saves, long battles, chip exchanges, missing files and alternate settings. A set of 143 representative inputs reproduced the survey coverage. The instrumented and standard builds matched on 434 sampled frames and the ordered CD tracks.
 
 The second survey reached 365 of the previous 2,108 gaps. Adding the title error callback exposed 93 more blocks, of which 8 ran in replays. Separate instruction comparisons and runs that injected CPU state or driver arguments are excluded from the replay counts.
 
@@ -16,7 +20,7 @@ gaps. Further save variants have limited reach in those programs. The
 
 Each block counts once by module and hexadecimal `CS:IP`. Several programs use the same addresses at different times.
 
-| Module | Block tests | Replay hits | Replay gaps | Replay coverage |
+| Module | Block tests | Survey hits | Survey gaps | Survey coverage |
 | --- | ---: | ---: | ---: | ---: |
 | [0. Timer driver](#0-timer-driver) | 58 | 29 | 29 | 50.00% |
 | [1. CD driver](#1-cd-driver) | 196 | 133 | 63 | 67.86% |
