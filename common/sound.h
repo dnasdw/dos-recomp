@@ -1,3 +1,5 @@
+#include "adpcm.h"
+
 // The lifted FM/RIX sequencers write OPL2/OPL3 registers; MIDI drivers write
 // MPU-401 or Sound Blaster DSP MIDI ports; the VOC player programs DMA channel 1
 // and chains blocks on Sound Blaster IRQs.
@@ -5,6 +7,8 @@ static struct {
     int command, byte, test, time_constant;
     unsigned reply, replies;
     unsigned addr, page, length, remaining, irq, silent, flip;
+    Adpcm4 decoder;
+    bool adpcm, low;
     double fraction;
 } dsp;
 static unsigned opl_index, opl_count, opl_status;
@@ -35,6 +39,20 @@ static void audio_close(void) {
     }
 }
 
+static uint8_t dma_byte(void) {
+#ifdef DOS_DMA_24BIT
+    return dma_read(dsp.page + dsp.addr);
+#else
+    return memory[dsp.page + dsp.addr];
+#endif
+}
+
+static void dma_advance(void) {
+    dsp.addr = (dsp.addr + 1) & 65535;
+    if (!--dsp.remaining)
+        dsp.irq = 1;
+}
+
 static void dsp_command(unsigned v) {
     if (!dsp.command) {
         switch (v) {
@@ -51,6 +69,8 @@ static void dsp_command(unsigned v) {
         case 0x38:
         case 0x40:
         case 0x14:
+        case 0x74:
+        case 0x75:
         case 0x80:
         case 0xe0:
         case 0xe2:
@@ -75,6 +95,8 @@ static void dsp_command(unsigned v) {
         dsp.time_constant = v;
         break;
     case 0x14:
+    case 0x74:
+    case 0x75:
     case 0x80:
         if (!dsp.byte) {
             dsp.length = v;
@@ -83,8 +105,19 @@ static void dsp_command(unsigned v) {
         }
         dsp.remaining = dsp.length + (v << 8) + 1;
         dsp.silent = dsp.command == 0x80;
+        dsp.adpcm = dsp.command == 0x74 || dsp.command == 0x75;
         dsp.fraction = 0;
-        LOG("PCM %05x %u\n", dsp.page + dsp.addr, dsp.remaining);
+        LOG("%s %05x %u\n", dsp.adpcm ? "ADPCM4" : "PCM", dsp.page + dsp.addr, dsp.remaining);
+        if (dsp.adpcm) {
+            // 75h includes the predictor in the byte count. 74h continues it.
+            if (dsp.command == 0x75) {
+                dsp.decoder = (Adpcm4){dma_byte(), 0};
+                dma_advance();
+            }
+            dsp.low = false;
+            if (dsp.remaining)
+                adpcm4_decode(&dsp.decoder, dma_byte() >> 4);
+        }
         break;
     }
     dsp.command = 0;
@@ -194,11 +227,7 @@ static void audio_advance(unsigned us) {
 #endif
         if (dsp.remaining) {
             if (!dsp.silent) {
-#ifdef DOS_DMA_24BIT
-                int pcm = (dma_read(dsp.page + dsp.addr) - 128) * 160;
-#else
-                int pcm = (memory[dsp.page + dsp.addr] - 128) * 160;
-#endif
+                int pcm = ((dsp.adpcm ? dsp.decoder.sample : dma_byte()) - 128) * 160;
                 l += pcm;
                 r += pcm;
                 pcm_count++;
@@ -206,9 +235,13 @@ static void audio_advance(unsigned us) {
             dsp.fraction += 1000000.0 / (rate * (256 - dsp.time_constant));
             while (dsp.fraction >= 1 && dsp.remaining) {
                 dsp.fraction -= 1;
-                dsp.addr = (dsp.addr + 1) & 65535;
-                if (!--dsp.remaining)
-                    dsp.irq = 1;
+                // Each compressed byte lasts two sample periods, high nibble first.
+                if (!dsp.adpcm || dsp.low)
+                    dma_advance();
+                if (dsp.adpcm && dsp.remaining) {
+                    dsp.low = !dsp.low;
+                    adpcm4_decode(&dsp.decoder, dsp.low ? dma_byte() & 15 : dma_byte() >> 4);
+                }
             }
         }
         l = SDL_clamp(l, -32768, 32767);
