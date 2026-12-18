@@ -1,8 +1,8 @@
 """Translate the Taikou launcher, resident sound driver and three MZ children."""
 
-from analyze import load_com, load_mz, mz_far_pointers
-from blocks16 import ax_switch_count, discover, near_table, stack_interrupt
-from step16 import opcode_variants
+from analyze import load_dos, mz_far_pointers
+from blocks16 import bx_switch_hook, discover, near_table, stack_interrupt
+from step16 import opcode_patch, opcode_variants
 
 from common.dos import checked_file, dos_file
 from common.translate import generate_images
@@ -31,11 +31,8 @@ ENTRY = (0x100, 0x100, 0x479C, 0x47FC, 0x1D48)
 
 def images(inputs):
     for module, raw in enumerate(inputs):
-        load = load_com if module == 1 else load_mz
         base = (0x200, 0x300, 0x500, 0x500, 0x500)[module]
-        data, ss, sp, cs, ip = load(raw, base)
-        assert (cs, ip) == (base, ENTRY[module])
-        yield module, base, data, ss, sp
+        yield module, base, *load_dos(raw, base, entry=(base, ENTRY[module]), com=module == 1)
 
 
 def analyze(module, base, data, raw):
@@ -61,20 +58,11 @@ def analyze(module, base, data, raw):
         }
         roots.extend((base, ip) for ip in handlers[module])
 
-    def indirect(cs, inst, add):
-        op = inst.op1
-        if inst.mnemonic != "jmp" or op.seg != "cs" or module < 2:
-            return
-        start = (cs - base) * 16 + (op.disp & 0xFFFF)
-        if cs == base and start == inst.address - 38:
-            # Planar graphics dispatches on modes 0..4.
-            count = 5
-        else:
-            count = ax_switch_count(data, base, inst)
-        if not count:
-            raise ValueError(f"{module}: unknown switch at {cs:04x}:{inst.address:04x}")
-        for target in near_table(data, cs, start, count):
-            add(*target)
+    def unguarded(cs, delta):
+        # Planar graphics dispatches on modes 0..4.
+        return 5 if cs == base and delta == 38 else None
+
+    indirect = bx_switch_hook(module, base, data, unguarded=unguarded) if module >= 2 else None
 
     # The three EXEs link the same VGA routines at different offsets.
     blit = (0, 0, 0x273A, 0x802, 0xD0)[module]
@@ -94,15 +82,13 @@ def analyze(module, base, data, raw):
             # The ES prefix stays fixed. The opaque blitter writes either
             # MOV ES:[BX],AL (glyph) or MOV ES:[BX],AH (zero).
             if ip - 0xB60 in (0, 12, 24, 56, 68, 80):
-                assert inst.raw == b"\x26\x88\x07"
-                return opcode_variants(ip, (inst.raw, b"\x26\x88\x27"), invalid="missing")
+                return opcode_patch(inst, (b"\x26\x88\x07", b"\x26\x88\x27"), invalid="missing")
             # Flood fill selects NOT AL or two NOPs for each plane.
             if ip in (0x1397, 0x13A7, 0x13B7):
                 return opcode_variants(ip, (b"\xf6\xd0", b"\x90\x90"), invalid="missing")
         # Two glyph loops rewrite the logical operation on each of three planes.
         if ip - glyph in (0, 16, 32, 72, 88, 104):
-            assert inst.raw == b"\x0a\xc6"
-            return opcode_variants(ip, (inst.raw, b"\x08\xf0", b"\x20\xd0"), invalid="missing")
+            return opcode_patch(inst, (b"\x0a\xc6", b"\x08\xf0", b"\x20\xd0"), invalid="missing")
         if ip in sites[module]:
             stack_interrupt(inst, 6)
 

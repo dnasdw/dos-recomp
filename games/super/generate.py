@@ -1,9 +1,8 @@
 """Super (U&J 1.70, DOS/4GW)."""
 
-import re
 import shutil
 
-from blocks32 import discover, interrupt_stubs
+from blocks32 import audit_switch_tables, discover, interrupt_stubs, watcom_frames
 from le_parse import LEImage, code_pointers
 from step32 import Step32
 
@@ -90,8 +89,7 @@ def analyze(game):
     roots = set(code_pointers(objects, relocs, image, base))
     roots.update([entry, *HANDLERS, *CALLBACKS])
     # Unoptimised game procedures include switch owners with no direct callers.
-    frames = rb"(?<![\x50-\x57])[\x51-\x53\x56\x57]*\x55\x89\xe5\x81\xec"
-    roots.update(base + m.start() for m in re.finditer(frames, image[:0x5AE18]))
+    roots.update(watcom_frames(image, base, 0x45AE18))
     # Assembly routines between the game and the Watcom runtime.
     roots.update(
         (
@@ -156,28 +154,8 @@ def analyze(game):
             a <= v < blocks[a][-1].end_address for v in incoming if v is not None
         ):
             raise ValueError(f"Unexpected control flow at excluded block {a:08x}")
-    # Audit the game and driver code up to the Watcom library. Remaining
-    # nonzero bytes are inline jump tables (possibly with alignment) or the
-    # real-mode driver scratch area. Every table target must dispatch.
-    covered = bytearray(0x45BE10 - BASE)
-    for a, block in blocks.items():
-        if a < 0x45BE10:
-            n = block[-1].end_address - a
-            covered[a - BASE : a - BASE + n] = b"\1" * n
-    for gap in re.finditer(b"\0+", covered):
-        a, b = gap.span()
-        if not any(image[a:b]) or BASE + a == 0x45BA19:
-            continue
-        table = (a + 3) & ~3
-        if (
-            image[a:table] not in (b"", b"\x90", b"\x8b\xc0", b"\x8d\x40\0")
-            or table >= b
-            or b % 4
-        ):
-            raise ValueError(f"Unclassified gap {BASE + a:08x}")
-        for pos in range(table, b, 4):
-            if int.from_bytes(image[pos : pos + 4], "little") not in blocks:
-                raise ValueError(f"Unknown table target at {BASE + pos:08x}")
+    # The real-mode driver scratch area is not a switch table.
+    audit_switch_tables(image, base, 0x45BE10, blocks, skip={0x45BA19})
     return image, entry, le.stack(objects), blocks
 
 

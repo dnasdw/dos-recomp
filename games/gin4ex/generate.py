@@ -1,14 +1,12 @@
 """Translate G4X and its CD-ROM children, including Microsoft LINK overlays."""
 
 import shutil
-import struct
 
 from analyze import (
     Analyzer,
-    link_overlay_stubs,
+    link_mz_overlays,
     load_com,
     load_mz,
-    load_mz_overlays,
     relocated_far_immediates,
     relocated_far_pointers,
     relocated_far_tables,
@@ -128,23 +126,16 @@ def prepare(module, raw):
     if module:
         heap = data.index(bytes.fromhex("1e5657ffd7")) + 3
         roots.extend((crt, word(data, k)) for k in (heap - 13, heap + 45))
-    body = bytearray(data)
+    body = data
     if module in OVL:
         # Assign each overlay a distinct code segment for static dispatch.
         # Only the resident MZ is copied to guest RAM, leaving the heap free.
         start, count, bias, number = OVL[module]
-        segments = [0]
-        body.extend(bytes((OVERLAY_CS - base) * 16 - len(data)))
-        for part, relocations in load_mz_overlays(raw, base):
-            callbacks(part, relocations)
-            segments.append(base + len(body) // 16)
-            body.extend(part)
-            body.extend(bytes(-len(body) % 16))
-        for at, overlay, off in link_overlay_stubs(
-            data, start, count, bias_table=ds + bias, number_table=ds + number
-        ):
-            struct.pack_into("<BHH", body, at, 0xEA, off, segments[overlay])
-            roots.append((base + start // 16, at - start + start % 16))
+        body, stubs = link_mz_overlays(
+            raw, base, data, OVERLAY_CS, start, count,
+            bias_table=ds + bias, number_table=ds + number, on_overlay=callbacks,
+        )
+        roots.extend(stubs)
         data = bytearray(data)
         data[init + 36 : init + 40] = bytes(4)  # Skip the overlay manager initializer.
         seg, off = EMU87_RETF

@@ -5,10 +5,8 @@ import struct
 
 from analyze import (
     Analyzer,
-    link_overlay_stubs,
-    load_com,
-    load_mz,
-    load_mz_overlays,
+    link_mz_overlays,
+    load_dos,
     relocated_far_immediates,
     relocated_far_pointers,
     relocated_far_tables,
@@ -47,9 +45,8 @@ OVERLAY = 0x6200
 
 def prepare(module, raw):
     base = BASE[module]
-    load = load_com if module < 2 else load_mz
-    data, ss, sp, cs, ip = load(raw, base)
-    assert (cs, ip) == ((0x1ADD, 0xBE5) if module == 4 else (base, ENTRY[module]))
+    entry = (0x1ADD, 0xBE5) if module == 4 else (base, ENTRY[module])
+    data, ss, sp = load_dos(raw, base, entry=entry, com=module < 2)
     image = module, base, data, ss, sp
     roots = [(base, ENTRY[module])]
     # Shell interrupt vectors, FM services and IRQ0, GRP600C blitters
@@ -101,20 +98,12 @@ def prepare(module, raw):
         roots.extend(near_table(data, 0xF91, 0x4910 + 0x1CAE, 11))
         # Enter at the CRT after the overlay loader. Only the resident portion
         # occupies guest RAM. Give each overlay a unique CS for dispatch.
-        body = bytearray(data)
-        body.extend(bytes((OVERLAY - base) * 16 - len(body)))
-        segments = [0]
-        for part, relocs in load_mz_overlays(raw, base):
-            callbacks(part, relocs)
-            segments.append(base + len(body) // 16)
-            body.extend(part)
-            body.extend(bytes(-len(body) % 16))
         # INT 3Fh handler at 1add:07ca reads these two DGROUP tables.
-        for at, number, off in link_overlay_stubs(
-            data, 0xF0B6, 507, bias_table=ds + 0xA984, number_table=ds + 0xAA64
-        ):
-            struct.pack_into("<BHH", body, at, 0xEA, off, segments[number])
-            roots.append((0x1A0B, at - 0xF0B0))
+        body, stubs = link_mz_overlays(
+            raw, base, data, OVERLAY, 0xF0B6, 507,
+            bias_table=ds + 0xA984, number_table=ds + 0xAA64, on_overlay=callbacks,
+        )
+        roots.extend(stubs)
         # The CRT walks this termination list at 0b00:39a0. Omit the
         # overlay manager's vector and EMS cleanup along with its startup.
         resident = bytearray(data)

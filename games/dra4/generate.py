@@ -3,7 +3,7 @@
 import struct
 
 import unexepack
-from analyze import load_com, load_mz
+from analyze import load_dos
 from blocks16 import bx_switch_targets, discover, near_tables, writable_far
 from step16 import host_far_call
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc, x86_const as x
@@ -25,13 +25,10 @@ XMS_CALLS = (0x1A46, 0x1AB9, 0x1B4E, 0x1C2B)
 
 
 def images(game):
-    data, ss, sp, _, _ = load_com(checked_file(game, "DRA4.COM", HASHES), SHELL)
-    yield 0, SHELL, data, ss, sp
+    shell = checked_file(game, "DRA4.COM", HASHES)
+    yield 0, SHELL, *load_dos(shell, SHELL, entry=(SHELL, 0x100), com=True)
     exe = unexepack.unpack(checked_file(game, "DRA4.EXE", HASHES))
-    data, ss, sp, cs, ip = load_mz(exe, BASE)
-    if (cs, ip) != (MAIN, 0):
-        raise ValueError("Unexpected DRA4.EXE entry")
-    yield 1, BASE, data, ss, sp
+    yield 1, BASE, *load_dos(exe, BASE, entry=(MAIN, 0))
 
 
 def loaded_image(shell, data):

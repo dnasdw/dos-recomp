@@ -1,8 +1,8 @@
 """Static translation of the REKO3 shell, resident drivers and DOS children."""
 
-from analyze import load_com, load_mz, mz_far_pointers, mz_pushed_far_pointers
+from analyze import load_dos, mz_far_pointers, mz_pushed_far_pointers
 from blocks16 import (
-    ax_switch_count,
+    bx_switch_hook,
     discover,
     near_table,
     stack_interrupt,
@@ -10,7 +10,7 @@ from blocks16 import (
     writable_far,
 )
 from lift16 import patch_immediates
-from step16 import opcode_variants
+from step16 import opcode_patch, opcode_variants
 
 from common.dos import checked_file, word
 from common.translate import generate_images
@@ -44,11 +44,8 @@ BASE = (0x200, 0x300, 0x480, 0xA00, 0xB00, 0xB00, 0xB00)
 
 def images(inputs):
     for module, raw in enumerate(inputs):
-        load = load_com if module in (0, 1, 3) else load_mz
         base = BASE[module]
-        data, ss, sp, cs, ip = load(raw, base)
-        assert (cs, ip) == (base, ENTRY[module])
-        yield module, base, data, ss, sp
+        yield module, base, *load_dos(raw, base, entry=(base, ENTRY[module]), com=module in (0, 1, 3))
 
 
 def analyze(module, base, data, raw):
@@ -108,16 +105,12 @@ def analyze(module, base, data, raw):
         callees = {(base, ip) for ip in (0xC208, 0xC22E, 0xC35A)}
         roots.extend(mz_pushed_far_pointers(raw, data, callees))
 
+    switches = bx_switch_hook(module, base, data)
+
     def indirect(cs, inst, add):
         # MAIN's C++ switches use a guarded, doubled AX index.
-        if module != 5 or cs == base or inst.mnemonic != "jmp" or inst.op1.seg != "cs":
-            return
-        count = ax_switch_count(data, base, inst)
-        if count is None:
-            raise ValueError(f"Unknown MAIN switch at {cs:04x}:{inst.address:04x}")
-        start = (cs - base) * 16 + (inst.op1.disp & 0xFFFF)
-        for target in near_table(data, cs, start, count):
-            add(*target)
+        if module == 5 and cs != base:
+            switches(cs, inst, add)
 
     def replace(cs, inst):
         ip = inst.address
@@ -127,7 +120,7 @@ def analyze(module, base, data, raw):
         if module == 3:
             # TF-DED switches between MOV AX,AX and ROL BL,1.
             if ip in (0x508, 0x50A):
-                return opcode_variants(ip, (inst.raw, b"\xd0\xc3"), invalid="missing")
+                return opcode_patch(inst, (inst.raw, b"\xd0\xc3"), invalid="missing")
             if ip == 0x646:
                 # Two initial NOPs, then one of four instructions from the driver.
                 choices = [data[ip : ip + 2]]
@@ -139,10 +132,10 @@ def analyze(module, base, data, raw):
                 writable_disp16(inst)
             if ip == 0x2050:
                 # INC DL or DEC DL selects the horizontal direction.
-                return opcode_variants(ip, (inst.raw, b"\xfe\xca"), invalid="missing")
+                return opcode_patch(inst, (inst.raw, b"\xfe\xca"), invalid="missing")
             if ip in range(0x6A18, 0x6A46, 15):
                 # Both encodings of OR AL,DH occur, along with AND AL,DL.
-                return opcode_variants(ip, (inst.raw, b"\x08\xf0", b"\x20\xd0"), invalid="missing")
+                return opcode_patch(inst, (inst.raw, b"\x08\xf0", b"\x20\xd0"), invalid="missing")
         # int86 and int86x generate interrupt stubs on the stack.
         sites = {4: (0x21FD, 0x2287), 5: (0xC551, 0xC5DB), 6: (0x2575, 0x25FF)}
         if cs == base and inst.address in sites.get(module, ()):

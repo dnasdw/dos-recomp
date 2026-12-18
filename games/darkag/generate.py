@@ -1,7 +1,7 @@
 """Translate the resident font driver and Dark Seraphim's packed main program."""
 
 import unexepack
-from analyze import load_com, load_mz
+from analyze import load_dos
 from blocks16 import discover, near_tables, writable_far
 from step16 import host_far_call
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
@@ -35,10 +35,7 @@ OVERLAY = 0x3381
 
 
 def unpack(raw):
-    data, ss, sp, cs, ip = load_mz(unexepack.unpack(raw), BASE)
-    if (cs, ip) != (MAIN, 0):
-        raise ValueError("Unexpected unpacked MAIN.EXE entry")
-    return data, ss, sp
+    return load_dos(unexepack.unpack(raw), BASE, entry=(MAIN, 0))
 
 
 def overlay(data, raw):
@@ -65,8 +62,8 @@ def overlay(data, raw):
 
 
 def images(game):
-    data, ss, sp, *_ = load_com(checked_file(game, "FONT.COM", HASHES), FONT)
-    yield 0, FONT, data, ss, sp
+    font = checked_file(game, "FONT.COM", HASHES)
+    yield 0, FONT, *load_dos(font, FONT, entry=(FONT, 0x100), com=True)
     data, ss, sp = unpack(checked_file(game, "MAIN.EXE", HASHES))
     yield 1, BASE, data, ss, sp
     for module, name in enumerate(("OPEN.ASV", "END.ASV"), 2):

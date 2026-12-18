@@ -3,9 +3,9 @@
 from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_MEM_WRITE
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
 
-from analyze import Analyzer, load_com, load_mz, relocated_far_immediates, relocated_far_pointers
-from blocks16 import bx_switch_targets, discover, near_table, stack_interrupt
-from step16 import opcode_variants
+from analyze import Analyzer, load_dos, load_mz, relocated_far_immediates, relocated_far_pointers
+from blocks16 import bx_switch_hook, discover, near_table, stack_interrupt
+from step16 import opcode_patch
 
 from common.dos import checked_file
 from common.translate import generate_images
@@ -52,9 +52,7 @@ def prepare(game):
         if m == 3:
             data, ss, sp, sites = unpack_main(raw, base)
         else:
-            load = load_com if m < 2 else load_mz
-            data, ss, sp, cs, ip = load(raw, base)
-            assert (cs, ip) == (base, ENTRY[m])
+            data, ss, sp = load_dos(raw, base, entry=(base, ENTRY[m]), com=m < 2)
             sites = list(Analyzer(raw).relocation_sites()) if m >= 2 else ()
         yield (m, base, data, ss, sp), sites
 
@@ -83,17 +81,11 @@ def analyze(m, base, data, sites):
         if m == 3:
             roots.extend(near_table(data, base, 0x2F90, 5))
 
-    def indirect(cs, inst, add):
-        if inst.mnemonic == "jmp" and inst.op1.seg == "cs" and m >= 2:
-            # The blitter and decompressor tables precede their jump sites.
-            delta = inst.address - (inst.op1.disp & 0xFFFF)
-            count = {43: 5, 44: 5, 15: 6, 73: 6, 86: 6, 98: 8}.get(delta)
-            targets = bx_switch_targets(data, base, cs, inst, default_count=count)
-            if targets:
-                for target in targets:
-                    add(*target)
-                return
-            raise ValueError(f'{m}: unknown switch at {cs:04x}:{inst.address:04x}')
+    def unguarded(cs, delta):
+        # The blitter and decompressor tables precede their jump sites.
+        return {43: 5, 44: 5, 15: 6, 73: 6, 86: 6, 98: 8}.get(delta)
+
+    indirect = bx_switch_hook(m, base, data, unguarded=unguarded) if m >= 2 else None
 
     # The renderer selects OR or AND independently for each of four planes.
     glyph = (0, 0, 0x75F, 0x2A67, 0x75F)[m]
@@ -101,8 +93,7 @@ def analyze(m, base, data, sites):
 
     def replace(cs, inst):
         if cs == base and glyph and inst.address in range(glyph, glyph + 60, 15):
-            assert inst.raw == b"\x0a\xc6"
-            return opcode_variants(inst.address, (inst.raw, b"\x08\xf0", b"\x20\xd0"), invalid="missing")
+            return opcode_patch(inst, (b"\x0a\xc6", b"\x08\xf0", b"\x20\xd0"), invalid="missing")
         # int86 and int86x build an interrupt stub on the guest stack.
         if cs == base and inst.address in interrupts.get(m, ()):
             stack_interrupt(inst, 6)

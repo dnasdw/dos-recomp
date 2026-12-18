@@ -1,6 +1,6 @@
 """Translate the three programs run by FQ4.BAT."""
 
-from analyze import load_mz
+from analyze import load_dos
 from blocks16 import discover, near_tables, stack_interrupt, writable_far
 from step16 import host_far_call
 
@@ -20,9 +20,8 @@ ENTRY = (BASE, 0x45F, 0xA59)
 
 def images(game):
     for module, name in enumerate(HASHES):
-        data, ss, sp, cs, ip = load_mz(checked_file(game, name, HASHES), BASE)
-        assert (cs, ip) == (ENTRY[module], 0)
-        yield module, BASE, data, ss, sp
+        raw = checked_file(game, name, HASHES)
+        yield module, BASE, *load_dos(raw, BASE, entry=(ENTRY[module], 0))
 
 
 def analyze(module, base, data):

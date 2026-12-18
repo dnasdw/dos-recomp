@@ -1,7 +1,7 @@
 """Static translation of the YNVSHELL launch chain."""
 
-from step16 import opcode_variants
-from analyze import load_com, load_mz
+from step16 import opcode_patch
+from analyze import load_dos
 from blocks16 import discover, near_table, writable_far
 
 from common.dos import checked_file
@@ -27,10 +27,8 @@ ENTRY = (0x100, 0, 0x11E, 0x100, 0, 0, 0, 0, 0)
 def images(game):
     for module, name in enumerate(HASHES):
         base = BASES[module]
-        loader = load_com if name.endswith('.COM') else load_mz
-        data, ss, sp, cs, ip = loader(checked_file(game, name, HASHES), base)
-        assert (cs, ip) == (base, ENTRY[module])
-        yield module, base, data, ss, sp
+        raw = checked_file(game, name, HASHES)
+        yield module, base, *load_dos(raw, base, entry=(base, ENTRY[module]), com=name.endswith(".COM"))
 
 
 def analyze(module, base, data):
@@ -73,8 +71,6 @@ def analyze(module, base, data):
 
     # Dialogue skips, sorting direction and tactical branch overrides.
     branches = {0x2239: 0x9090, 0x85F1: 0x0573, 0xA06A: 0x10EB, 0xBE33: 0x03EB, 0xC604: 0x05EB}
-    if module == 6:
-        roots.extend((base, ip + 2 + data[ip + 1]) for ip in branches)
 
     # Both glyph calls are populated by STR's INT 15h service at startup.
     font_call = {5: 0xEF4, 6: 0xF789, 7: 0x168B, 8: 0x731}.get(module)
@@ -83,10 +79,10 @@ def analyze(module, base, data):
         ip = inst.address
         if module == 6 and cs == base:
             if ip in (0x85E8, 0x85EF, 0x85F3):
-                return opcode_variants(ip, (data[ip:ip + 2], bytes([data[ip] ^ 1, 0])), invalid="missing")
+                return opcode_patch(inst, (inst.raw, bytes([data[ip] ^ 1, 0])), invalid="missing")
             if ip in branches:
                 choices = inst.raw, branches[ip].to_bytes(2, "little")
-                return opcode_variants(ip, choices, invalid="missing", short_branches=True)
+                return opcode_patch(inst, choices, invalid="missing", short_branches=True)
         if module == 3 and inst.address in (0x93D, 0x94C):
             writable_far(inst)
         if font_call and ip in (font_call, font_call + 7):

@@ -2,7 +2,7 @@
 
 import shutil
 
-from analyze import load_com, load_mz
+from analyze import load_dos
 from blocks16 import discover_parts, near_tables
 
 from common.dos import checked_file, dos_file, word
@@ -178,16 +178,15 @@ def analyze(module, base, data, scripts):
 
 def programs(game):
     for i, (name, base) in enumerate((("NONE.COM", 0x200), ("CDDRV.COM", 0x240), ("ED3.EXE", BASE))):
-        data, ss, sp, _, _ = (load_com if i < 2 else load_mz)(checked_file(game, name, HASHES), base)
-        yield i, base, data, ss, sp
+        raw = checked_file(game, name, HASHES)
+        yield i, base, *load_dos(raw, base, entry=(base, ROOTS[i][0]), com=i < 2)
     files = {n: checked_file(game, f"ED3_DT{n}.DAT", HASHES) for n in (10, 11, 13, 14)}
     if member(files[13], 0) != member(files[14], 0):
         raise ValueError("Opening and ending programs differ")
     overlays = ((10, 0, BASE), (10, 1, SHELL), (13, 0, SHELL + 0x100), (11, 0, SHELL))
     for i, (n, part, base) in enumerate(overlays, 3):
         yield i, base, member(files[n], part), 0, 0
-    data, ss, sp, _, _ = load_mz(checked_file(game, "TITLE.EXE", HASHES), BASE)
-    yield 7, BASE, data, ss, sp
+    yield 7, BASE, *load_dos(checked_file(game, "TITLE.EXE", HASHES), BASE, entry=(BASE, 0))
     # Dispatch only. INT 65h reads the actual map bytes at runtime.
     for module in (8, 9):
         yield module, MAP_CS, b"\0", 0, 0

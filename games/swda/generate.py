@@ -1,6 +1,6 @@
 """Build SWDA's resident launcher and its child DOS programs."""
 
-from analyze import load_mz
+from analyze import load_dos
 from blocks16 import discover, near_table
 
 from common.dos import checked_file
@@ -30,9 +30,7 @@ HASHES = {
 def images(game):
     for module, name in enumerate(HASHES):
         base = 0x200 if module == 0 else 0x700
-        data, ss, sp, cs, ip = load_mz(checked_file(game, name, HASHES), base)
-        assert (cs, ip) == (base, 0)
-        yield module, base, data, ss, sp
+        yield module, base, *load_dos(checked_file(game, name, HASHES), base, entry=(base, 0))
 
 
 def analyze(module, base, data):

@@ -1,9 +1,8 @@
 """Super 2 (U&J, DOS/4GW)."""
 
-import re
 import shutil
 
-from blocks32 import discover, interrupt_stubs
+from blocks32 import audit_switch_tables, discover, interrupt_stubs, watcom_frames
 from le_parse import LEImage, code_pointers, relocated_stores
 from step32 import Step32
 
@@ -57,8 +56,7 @@ def analyze(game):
     entry = le.entry(objects)
     roots = set(code_pointers(objects, relocs, image, base))
     roots.update([base, base + 3, entry, *HANDLERS])
-    frames = rb"(?<![\x50-\x57])[\x51-\x53\x56\x57]*\x55\x89\xe5\x81\xec"
-    roots.update(base + m.start() for m in re.finditer(frames, image[:0x6939C]))
+    roots.update(watcom_frames(image, base, 0x46939C))
     # Assembly routines and resident sound driver wrappers.
     roots.update(
         (
@@ -173,36 +171,9 @@ def analyze(game):
     stores = relocated_stores(image, base, relocs, base, end)
     roots.update(target for _, target in stores if 0x4693C4 <= target < end)
     blocks = discover(image, base, end, roots)
-    audit(image, blocks)
+    # REPNE SCASB at 440D81 scans byte keys before the CS jump table.
+    audit_switch_tables(image, base, 0x4693C4, blocks, table_starts={0x440CFA: 0x440D12})
     return image, entry, le.stack(objects), blocks
-
-
-def audit(image, blocks):
-    """Classify the gaps through the end of the game and sound wrappers."""
-    covered = bytearray(0x693C4)
-    for address, block in blocks.items():
-        offset = address - BASE
-        if offset < len(covered):
-            size = block[-1].end_address - address
-            covered[offset : offset + size] = b"\1" * size
-    for gap in re.finditer(b"\0+", covered):
-        start, stop = gap.span()
-        if not any(image[start:stop]):
-            continue
-        # REPNE SCASB at 440d81 scans byte keys before the CS jump table.
-        table = 0x40D12 if start == 0x40CFA else (start + 3) & ~3
-        if start != 0x40CFA and image[start:table] not in (
-            b"",
-            b"\x90",
-            b"\x8b\xc0",
-            b"\x8d\x40\0",
-        ):
-            raise ValueError(f"Unexpected table alignment at {BASE + start:08x}")
-        if table >= stop or (stop - table) % 4:
-            raise ValueError(f"Unclassified bytes at {BASE + start:08x}")
-        for pos in range(table, stop, 4):
-            if int.from_bytes(image[pos : pos + 4], "little") not in blocks:
-                raise ValueError(f"Missing switch target at {BASE + pos:08x}")
 
 
 def generate(game, out):

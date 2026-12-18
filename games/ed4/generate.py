@@ -2,7 +2,7 @@
 
 import shutil
 
-from analyze import load_com, load_mz
+from analyze import load_dos
 from blocks16 import discover_parts, near_tables
 from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, x86_const as x
 
@@ -89,8 +89,8 @@ def unpack(loader, packed):
 
 def programs(game):
     for i, (name, base) in enumerate((("NONE.COM", 0x200), ("CDDRV.COM", 0x240), ("ED4.EXE", BASE))):
-        data, ss, sp, _, _ = (load_com if i < 2 else load_mz)(checked_file(game, name, HASHES), base)
-        yield i, base, data, ss, sp
+        raw = checked_file(game, name, HASHES)
+        yield i, base, *load_dos(raw, base, entry=(base, ROOTS[i][0]), com=i < 2)
     archive = checked_file(game, "DATA10.DAT", HASHES)
     loader = member(archive, 0)
     yield 3, BASE, loader, 0, 0
@@ -98,8 +98,7 @@ def programs(game):
     for i, name in enumerate(("DATA11.DAT", "DATA_H.DAT", "DATA_I.DAT"), 5):
         packed = member(checked_file(game, name, HASHES), 0)
         yield i, SHELL, unpack(loader, packed), 0, 0
-    data, ss, sp, _, _ = load_mz(checked_file(game, "TITLE.EXE", HASHES), BASE)
-    yield 8, BASE, data, ss, sp
+    yield 8, BASE, *load_dos(checked_file(game, "TITLE.EXE", HASHES), BASE, entry=(BASE, 0))
     yield 9, MAP_CS, b"\0", 0, 0  # Dispatch only
 
 

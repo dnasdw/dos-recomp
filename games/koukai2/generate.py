@@ -1,8 +1,8 @@
 """Translate the KOUKAI2 launcher, resident AdLib driver and DOS children."""
 
-from analyze import load_com, load_mz, mz_far_pointers
-from blocks16 import ax_switch_count, discover, near_table, stack_interrupt
-from step16 import opcode_variants
+from analyze import load_dos, mz_far_pointers
+from blocks16 import bx_switch_hook, discover, near_table, stack_interrupt
+from step16 import opcode_patch
 
 from common.dos import checked_file
 from common.translate import generate_images
@@ -31,13 +31,8 @@ ENTRY = (0x100, 0x100, 0x2D1E, 0x3374, 0x6734)
 
 def images(inputs):
     for module, raw in enumerate(inputs):
-        if module < 2:
-            load, base = load_com, (0x200, 0x300)[module]
-        else:
-            load, base = load_mz, 0x500
-        data, ss, sp, cs, ip = load(raw, base)
-        assert (cs, ip) == (base, ENTRY[module])
-        yield module, base, data, ss, sp
+        base = (0x200, 0x300)[module] if module < 2 else 0x500
+        yield module, base, *load_dos(raw, base, entry=(base, ENTRY[module]), com=module < 2)
 
 
 def analyze(module, base, data, raw):
@@ -69,21 +64,11 @@ def analyze(module, base, data, raw):
         if module == 3:
             roots.append((base + 0x1FD9, 0x1B15))
 
-    def indirect(cs, inst, add):
-        op = inst.op1
-        if inst.mnemonic != "jmp" or op.seg != "cs" or module < 2:
-            return
-        at = (cs - base) * 16 + inst.address
-        start = (cs - base) * 16 + (op.disp & 0xFFFF)
+    def unguarded(cs, delta):
         # Graphics and decompression tables precede their jumps.
-        if start < at:
-            count = {42: 5, 46: 5, 73: 6, 86: 6}.get(at - start)
-        else:
-            count = ax_switch_count(data, base, inst)
-        if not count:
-            raise ValueError(f"{module}: unknown switch at {cs:04x}:{inst.address:04x}")
-        for target in near_table(data, cs, start, count):
-            add(*target)
+        return {42: 5, 46: 5, 73: 6, 86: 6}.get(delta)
+
+    indirect = bx_switch_hook(module, base, data, unguarded=unguarded) if module >= 2 else None
 
     # Each EXE calls the CRT exit routine indirectly just before inline data.
     exit_call = {2: 0x2E0F, 3: 0x3465, 4: 0x6825}
@@ -97,8 +82,7 @@ def analyze(module, base, data, raw):
         # for a clear foreground bit. The lifter handles the MOV immediate.
         ip = inst.address
         if first and cs == base and ip in range(first, first + 60, 15):
-            assert data[ip : ip + 2] == b"\x0a\xc6"
-            return opcode_variants(ip, (inst.raw, b"\x08\xf0", b"\x20\xd0"), invalid="missing")
+            return opcode_patch(inst, (b"\x0a\xc6", b"\x08\xf0", b"\x20\xd0"), invalid="missing")
         # int86 and int86x build INT n / RETF on the stack. Lift the call
         # as a direct host interrupt with the original vector argument.
         if cs == base and inst.address in sites.get(module, ()):
