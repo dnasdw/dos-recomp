@@ -45,9 +45,14 @@ static void deliver(int state) {
 
 static void point(float x, float y) {
     float u, v;
-    if (SDL_RenderCoordinatesFromWindow(renderer, x, y, &u, &v))
+    if (SDL_RenderCoordinatesFromWindow(renderer, x, y, &u, &v)) {
+#ifdef DOS_MOUSE_POINT
+        game_mouse_point((int)u, (int)v, buttons);
+#else
         mouse_input(SDL_clamp((int)u, 0, SCREEN_WIDTH - 1),
                     SDL_clamp((int)v, 0, SCREEN_HEIGHT - 1), buttons);
+#endif
+    }
 }
 
 SDL_AppResult SDL_AppEvent(void *state, SDL_Event *e) {

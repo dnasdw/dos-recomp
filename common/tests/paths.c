@@ -8,7 +8,8 @@ static int math_vectors;
 static jmp_buf stop;
 
 static void record(unsigned value) {
-    if (events[0] >= 512)
+    // A VGA palette upload can issue 768 byte writes in one REP OUTSB.
+    if (events[0] >= 2048)
         longjmp(stop, 2);
     events[++events[0]] = value;
 }

@@ -48,7 +48,9 @@ For a guarded word jump through `CS:[BX+disp]`, `ax_switch_count` recognizes dou
 
 Alternatively, `blocks16.bx_switch_targets` reads the guarded table directly. Pass `default_count` only for known unguarded tables. In overlays outside guest RAM, enqueue the targets and use `step16.static_bx_jump` for immutable tables. For inline 8087 operands, reserve writable space before a compiled RETF and pass its address to `step16.staged_emu87`.
 
-Inside the replacement hook, call `blocks16.writable_disp16(inst)` when a direct memory operand's trailing offset changes at runtime. For a whole instruction that changes, return `step16.opcode_variants(inst.address, encodings, invalid="missing")`. Supply every allowed encoding, including the original bytes and any segment prefixes. They must be one to four bytes long, have equal lengths and contain no control transfers. The host reports any unexpected encoding at its guest address. See the [KOUKAI2 glyph renderer](../games/koukai2/generate.py).
+Inside the replacement hook, call `blocks16.writable_disp16(inst)` when a direct memory operand's trailing offset changes at runtime. For a whole instruction that changes, return `step16.opcode_variants(inst.address, encodings, invalid="missing")`. Supply every allowed encoding, including the original bytes and any segment prefixes. They must be one to four bytes long, have equal lengths and normally contain no control transfers. The host reports any unexpected encoding at its guest address. See the [KOUKAI2 glyph renderer](../games/koukai2/generate.py).
+
+For a two-byte slot that can become a short JMP or Jcc, pass `short_branches=True` and add the taken destinations to the discovery roots. See [Wo Long Zhuan](../games/wdragon/generate.py) for branches that alternate with two NOPs or another jump.
 
 Pass the relocated images and the analysis function to [`generate_images`](../common/translate.py). It wraps the C statements from `step16.lift_blocks` in the host's paged dispatcher and writes the module table.
 

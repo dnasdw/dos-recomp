@@ -184,7 +184,7 @@ class Runner:
                               ct.c_void_p, ct.POINTER(ct.c_uint), ct.c_int]
         self.compare = lib.dos_compare
         self.compare.argtypes = [ct.c_void_p, ct.c_void_p]
-        self.events = (ct.c_uint * 513)()
+        self.events = (ct.c_uint * 2049)()
         self.native = ct.create_string_buffer(SIZE)
         self.dos = ct.create_string_buffer(SIZE)
         self.log = []
