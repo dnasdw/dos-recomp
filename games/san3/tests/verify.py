@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from struct import pack_into, unpack_from
 
 from common import replay
-from . import smoke
+from . import extended, smoke
 from .smoke import MENU, NEW, play, prepare
 
 
@@ -92,6 +92,7 @@ def check(exe, game, work):
     })
     assert "rb NAME.16P" in trace
     print("Verified save, cold load, exit, budget limits, battle deployment and officer entry")
+    extended.check(exe, game, work, data, LOAD, attack, choices)
     if replay.coverage_dir is None:
         return
 

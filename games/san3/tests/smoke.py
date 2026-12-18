@@ -18,7 +18,7 @@ def prepare(game, work):
     return run
 
 
-def play(exe, run, actions, frames, *, until=0, modules="0123", ending=False):
+def play(exe, run, actions, frames, *, until=0, modules="0123", ending=False, timeout=180):
     events = [(t, "f", 0, 0, t) for t in frames]
     for t, *args in actions:
         if len(args) == 1:
@@ -32,7 +32,7 @@ def play(exe, run, actions, frames, *, until=0, modules="0123", ending=False):
     if ending:
         events.append((0, "e", 0, 0, 1))
     script = "".join(f"{t} {op} {x} {y} {arg}\n" for t, op, x, y, arg in sorted(events))
-    trace = replay(exe, run, script, timeout=180, special=ending)
+    trace = replay(exe, run, script, timeout=timeout, special=ending)
     assert re.findall(r"^\d+ load (\d+)", trace, re.MULTILINE) == list(modules), trace
     assert re.search(r"OPL [1-9]\d* PCM 0 peak [1-9]", trace), trace
     for t, digest in frames.items():

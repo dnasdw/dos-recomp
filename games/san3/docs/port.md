@@ -29,26 +29,70 @@ The first scenario-start replay reached 2,312 blocks. The first inventory of 34,
 - The smoke test checks the opening logo, six-scenario menu, 189 map and audible FM output. The longer intro exercises playback without skipping.
 - A one-player 189 campaign selects Gongsun Zan, saves through the city menu, then restarts through the launcher. The test checks slot one, Beiping's population, gold and grain, and the restored order screen. The two development cases differ only in the 16-bit gold at file offset 540. The game accepts both saves without a checksum change and offers limits of 99 and 100.
 - Cold loads cover military, personnel, diplomacy, information, development, strategy, trade, special and system commands. The attack on city 5 reaches deployment at Yijing. Two expeditions send either Gongsun Yue or Gongsun Zan. The ruler's expedition also selects a governor and checks the February treasury after delegated combat. The quit case verifies MAIN result 64h and restoration of the BIOS timer vector. Officer creation opens the Chinese name picker.
-- Zero-player campaigns let the original AI issue orders in all six scenarios. These are normal menu entries. The longer 235 run reaches November.
-- The coverage-only ending uses the shell's zero MAIN result because reaching unification through a campaign requires a separate long playthrough. This skips MAIN and checks END's graphics from `ENDSTIL.DAT`. It is counted separately and runs through END and the shell's exit.
-- The path suite compares actual compiled blocks to the DOS instructions in the same relocated images. It supplies valid callback indices, drawing limits and arithmetic operands where generic register patterns cannot form a path. Neither path tests nor the ending fixture count as gameplay.
+- Zero-player campaigns use the original AI in all six scenarios. The long replays run for 105 minutes of game time in scenarios 1, 2, 3 and 6 and 38 minutes 20 seconds in scenarios 4 and 5. The final frames show July 194, May 199, October 206, December 210, September 222 and May 241 respectively. Dates in the battle HUD can differ from the strategy map.
+- The normal victory replay occupies the last neutral city and finishes the turn. MAIN displays the unification message and exits with result zero. The launcher then runs END. The test checks the move, victory message, two ending frames, resource reads and the exit of both END and KOEI. A separate special replay skips MAIN to test the launcher's handling of a zero result.
+- The path suite compares native blocks with the DOS instructions in the same relocated images. It supplies valid callback indices, drawing limits and arithmetic operands where generic register patterns cannot form a path. The special entry and path tests are counted separately from gameplay.
+
+### Prepared saves and checks
+
+The [save builders](../tests/saves.py) start with the game's own January 189 save. Each [replay](../tests/extended.py) runs on a separate writable copy. The tests select slot one through the keyboard or mouse menu. The host never loads guest registers from these checkpoints.
+
+| Checkpoint | Preparation and expected result |
+| --- | --- |
+| Beiping and Xiangping | Transfer the last subordinate from Beiping to Xiangping. Update both city and officer lists. A variant assigns an advisor and raises ability, troops and training for military and personnel orders. |
+| Last neutral city | Assign governors to cities 2–46, move reserves from large garrisons and check that the set of serving officers is unchanged and unique. Rebuild the first faction's city links and turn order. City 1 stays empty until a unit moves there in play. |
+| Calendar | Change the one-based month in the slot directory and the zero-based month in the campaign together. Compare December with and without gold, food and popular support. Check January 190 after settlement. |
+| Visitors | Each byte at 178–185 is a city index. Move one visitor at a time to Beiping. The game checks human control at 18F1:4E2D, then the capital and a random roll. The call at 18F1:4E5B dispatches the event via the table at DS:42BC. Confirm the audience and check the portrait and dialogue. |
+| Wandering | Abandon Beiping with and without followers. The turn loop at 18F1:92D0 checks for a ruler without a city. The call at 18F1:933B leads to 381B:165D. Check the next month's movement, information, waiting and resettlement screens. |
+| Yijing | Change defender strength and supplies while keeping the roster. Delegate combat, check the prisoner prompt and try recruitment, release and execution. Separate manual runs cover movement, attacks, tactics, inspection and withdrawal. |
+| Two players | Create a separate save through the new-game menu. Check player flags at 5452–5453. Reload for requests for reinforcements, defender selection and manual deployment on both sides. |
+| Original officers | Start with empty records on an isolated copy. Select characters, date of birth, age, sex, abilities and portrait. Check the entire saved `NBDATA.DAT` by SHA-256. Reopen it, run the new ruler's first turn, add a regular officer and restart with a subordinate. |
+
+The city table starts at file offset 446 with 74-byte records. A city link is relative to byte 84. The head of its officer list is at offset 2 in the record. Officer indices refer to 49-byte records starting at 21,585. A next index of FFFFh ends the list. All offsets are specific to this revision and slot.
+
+### Diplomacy regression
+
+Offering an alliance or requesting surrender from an unmodified menu save used to abort with EMS status 83h. The portrait buffer can reside in conventional memory. MAIN still calls the mapping routine at 28B5:5BFF with page 3 and handle zero. The SAN3 host now returns the EMS manager's invalid-handle status to the game. In the original DOS instructions the wrapper returns 83h at 4683:6C49, the loop replaces AX and the caller uses its original buffer at 28B5:5C04. The two regular-build regressions check the envoy scene and the negotiation or return to the map.
 
 ### Windows x64 results
 
-The first extended batch reached 16,085 blocks through normal inputs (45.79%). The battle and February replays added 441 further blocks. The final suite includes 65 ordinary replays and one special ending replay. All 35,128 eligible blocks were compared with the DOS instructions. No blocks were excluded.
+| Batch | Gameplay replays | Distinct blocks | Gameplay |
+| --- | ---: | ---: | ---: |
+| Initial campaign and battle tests | 65 | 16,526 | 47.05% |
+| Campaigns, unification, officers, orders and prisoners | 158 | 23,910 | 68.07% |
+| Visitors, wandering, staffing and additional menu choices | 185 | 24,638 | 70.14% |
+| Two-player campaign and defense | 195 | 24,806 | 70.62% |
 
 | Module | Gameplay | Special | DOS paths (distinct blocks) | Union / eligible |
 | --- | ---: | ---: | ---: | ---: |
-| KOEI | 29 | 32 | 63 | 63 / 63 |
-| FMDRV | 507 | 468 | 636 | 636 / 636 |
+| KOEI | 32 | 32 | 63 | 63 / 63 |
+| FMDRV | 512 | 468 | 636 | 636 / 636 |
 | OPEN | 1,019 | 496 | 1,706 | 1,706 / 1,706 |
-| MAIN | 14,971 | 0 | 30,688 | 30,688 / 30,688 |
-| END | 0 | 1,403 | 2,035 | 2,035 / 2,035 |
-| Total | 16,526 (47.05%) | 2,399 | 35,128 | 35,128 / 35,128 (100%) |
+| MAIN | 21,841 | 0 | 30,688 | 30,688 / 30,688 |
+| END | 1,402 | 1,403 | 2,035 | 2,035 / 2,035 |
+| Total | 24,806 | 2,399 | 35,128 | 35,128 / 35,128 (100%) |
 
-The special run adds 1,410 distinct blocks to gameplay. The 16,490 DOS comparison paths contain 138,997 visits. The union counts each module and CS:IP pair once.
+One special replay adds a single block beyond gameplay, END 0900:3BAE. The 16,490 DOS comparison paths contain 138,997 visits. Each module and CS:IP pair counts once. No blocks are excluded.
 
-The 18,602 blocks outside gameplay include shell error and fallback paths (0200:0298 and 0200:02D4), FM services, skipped intro paths, all of END and 15,717 MAIN blocks. MAIN gaps by segment are 2,151 at 0900, 4,389 at 18F1, 4,122 at 28B5, 3,340 at 381B and 1,715 at 4683. The command and battle menus are reached by cold-loading slot one. A menu visit does not establish that every order completed. Save-based verification remains open for additional campaign events, full officer registration and tactical outcomes. A normal unification ending, all mouse-only routes, physical sound hardware and other platforms have not been verified.
+The Windows x64 release passed `--verify` with coverage disabled. Eleven additional cold starts repeated the coverage build's inputs for two-player aid and deployment, mouse orders, visitors, wandering, dismissal, prisoner decisions and a custom ruler with a subordinate. All 14 captured frames matched byte for byte. The campaign and officer files also matched after each replay.
+
+### Remaining gameplay gaps
+
+Save-based verification is complete for this revision. The remaining 10,322 blocks are still eligible. MAIN accounts for 8,847 of them.
+
+| MAIN segment | First gap | Unreached blocks |
+| --- | --- | ---: |
+| 0900 | 0100 | 1,265 |
+| 18F1 | 02C4 | 2,372 |
+| 28B5 | 0017 | 2,706 |
+| 381B | 03E7 | 1,589 |
+| 4683 | 0058 | 915 |
+
+The survey included over 700 trial replays, including different answers to the same menu, alternative troop selections and several lengths of AI play. Some alternative input sequences reached additional prompts without a distinct verified outcome. Only the retained cases contribute to the table. For menu-only replays the assertion covers the visible prompt. Outcomes beyond that prompt remain unverified.
+
+Strategic saves cannot capture a cursor position, a battle already in progress, a particular opponent's reaction or an ongoing audience. For example, the branch at 381B:7B2D gates the tactical selection call at 381B:7B5F into 4683:43E0. Reproducing a specific selection requires reaching that state again through deployment and intervening orders. The visitor callbacks also test the current city, officer lists and random decisions after loading. Further save edits alone cannot select those internal branches. Outside MAIN the gaps include shell errors, FM services and unused intro and ending paths.
+
+A continuous campaign from a historical start to unification, every ruler and succession event, every tactical and duel outcome, physical sound hardware and other platforms remain unverified.
 
 ### Generator review
 

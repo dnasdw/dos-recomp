@@ -35,6 +35,12 @@ static bool game_interrupt(CPU *c, unsigned n) {
     }
     if (n == 0x16 && c->ah == 0x13)
         return true;
+    if (n == 0x67 && c->ah == 0x44 && !c->dx) {
+        // MAIN 28B5:5BFF maps a portrait page even when its buffer is in
+        // conventional memory. The caller ignores the invalid-handle status.
+        ems_int67(c->mem, &c->ax, &c->bx, &c->dx);
+        return true;
+    }
     if (n == 0x67)
         return dos_ems(c);
     if (n == 0x1a && c->ah == 2) {

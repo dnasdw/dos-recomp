@@ -21,7 +21,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Super (超时空英雄传说)](games/super/README.md) | `super` | [Changelog](games/super/CHANGELOG.md) | [69.15%](games/super/docs/port.md#coverage) | 100% | Complete |
 | [Dragon Knight 4 (龙骑士4)](games/dra4/README.md) | `dra4` | [Changelog](games/dra4/CHANGELOG.md) | [80.46%](games/dra4/docs/port.md#coverage) | 100% | Complete |
 | [Wo Long Zhuan (卧龙传)](games/wdragon/README.md) | `wdragon` | [Changelog](games/wdragon/CHANGELOG.md) | [80.47%](games/wdragon/docs/port.md#coverage) | 100% | Complete |
-| [Romance of the Three Kingdoms III (三国志 III)](games/san3/README.md) | `san3` | [Changelog](games/san3/CHANGELOG.md) | [47.05%](games/san3/docs/port.md#coverage) | 100% | In progress |
+| [Romance of the Three Kingdoms III (三国志 III)](games/san3/README.md) | `san3` | [Changelog](games/san3/CHANGELOG.md) | [70.62%](games/san3/docs/port.md#coverage) | 100% | Complete |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 
