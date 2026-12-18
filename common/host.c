@@ -83,6 +83,10 @@ static void step(CPU *c) {
     if (trace)
         history[cursor++ & 31] = (unsigned)c->cs << 16 | c->ip;
     if (c->cs == 0xf000) {
+#ifdef DOS_BIOS_SERVICE
+        if (bios_service(c))
+            return;
+#endif
 #ifdef DOS_MOUSE_CHAIN
         if (c->ip == 0x33)
             interrupt(c, 0x33);
@@ -741,6 +745,9 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
 
 void SDL_AppQuit(void *state, SDL_AppResult result) {
     audio_close();
+#ifdef DOS_PORT_CLOSE
+    DOS_PORT_CLOSE();
+#endif
 #ifdef DOS_CD_AUDIO
     cd_stop();
 #endif

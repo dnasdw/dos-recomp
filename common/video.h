@@ -211,6 +211,10 @@ uint8_t port_in8(CPU *c, uint16_t port) {
     case 0x3c9:
         return ((uint8_t *)dac)[dac_read++ % 768];
     case 0x3da:
+#ifdef DOS_VGA_70HZ
+        // A 400-line VGA mode uses retrace both for fades and for input pacing.
+        return elapsed % 14286 < 1000 ? 9 : 0;
+#endif
 #ifdef DOS_DOUBLE_MODE13
         // The 320x200 logo counts VGA retraces to pace its animation.
         if (indexed)

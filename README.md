@@ -27,6 +27,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [灰石传说～魔界之泉～](games/bgs/README.md) | `bgs` | [Changelog](games/bgs/CHANGELOG.md) | [44.92%](games/bgs/docs/port.md#coverage) | 100% | Complete |
 | [魔界之泉 外传 ～动乱的魔都～](games/gse/README.md) | `gse` | [Changelog](games/gse/CHANGELOG.md) | [81.13%](games/gse/docs/port.md#coverage) | 100% | Complete |
 | [Lords of Ancient Kingdom (古文明霸王传)](games/loak/README.md) | `loak` | [Changelog](games/loak/CHANGELOG.md) | [37.98%](games/loak/docs/port.md#coverage) | 100% | Complete |
+| [天晴傳](games/orfd/README.md) | `orfd` | [Changelog](games/orfd/CHANGELOG.md) | [73.07%](games/orfd/docs/port.md#coverage) | 100% | Complete |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 
