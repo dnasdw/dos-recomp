@@ -17,6 +17,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Legend of the Galactic Heroes IV EX (银河英雄传说 IV EX)](games/gin4ex/README.md) | `gin4ex` | [Changelog](games/gin4ex/CHANGELOG.md) | [52.70%](games/gin4ex/docs/checkpoints.md#extended-coverage) | 100% | Complete |
 | [Romance of the Three Kingdoms IV with Power Up Kit (三国志 IV 威力加强版)](games/san4pk/README.md) | `san4pk` | [Changelog](games/san4pk/CHANGELOG.md) | [53.02%](games/san4pk/docs/port.md#extended-coverage) | 100% | Complete |
 | [The Legend of Heroes III: The White Witch (英雄传说 III 白发魔女)](games/ed3/README.md) | `ed3` | [Changelog](games/ed3/CHANGELOG.md) | [75.18%](games/ed3/docs/port.md#reading-the-block-results) | 100% | Complete · [83.57% in extended survey](games/ed3/docs/uncovered.md) |
+| [The Legend of Heroes IV: A Tear of Vermilion (英雄传说 IV 朱红血)](games/ed4/README.md) | `ed4` | [Changelog](games/ed4/CHANGELOG.md) | [78.26%](games/ed4/docs/port.md#coverage) | 100% | Complete |
 | [Super (超时空英雄传说)](games/super/README.md) | `super` | [Changelog](games/super/CHANGELOG.md) | [69.15%](games/super/docs/port.md#coverage) | 100% | Complete |
 | [Dragon Knight 4 (龙骑士4)](games/dra4/README.md) | `dra4` | [Changelog](games/dra4/CHANGELOG.md) | [80.46%](games/dra4/docs/port.md#coverage) | 100% | Complete |
 
