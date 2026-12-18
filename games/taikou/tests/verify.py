@@ -1,6 +1,5 @@
 """DOS comparisons, a fresh campaign and a dated save/restart fixture."""
 
-import hashlib
 import struct
 import subprocess
 
@@ -16,11 +15,10 @@ from unicorn.x86_const import (
     UC_X86_REG_SS,
 )
 
-from common import replay
 from common.dos import checked_file
 
 from ..generate import HASHES
-from . import scenes, smoke
+from . import campaigns, scenes, smoke
 from .smoke import ENTER, ESC, play
 
 
@@ -193,33 +191,9 @@ def save_and_restart(exe, run):
 
 def check(exe, game, work):
     compare_rules(exe, game)
+    smoke.openings(exe, game, work)
     run = smoke.check(exe, game, work)
     campaign(exe, run)
     save_and_restart(exe, run)
-    scenes.check(exe, game, work, (run / "save.dat").read_bytes())
-    if replay.coverage_dir is not None:
-        endings(exe, game, work)
-
-
-def endings(exe, game, work):
-    # END:7166 checks a five-byte record. With a zero payload the final
-    # big-endian word is (variant + 1) * 1102h. Variant 8 retains a
-    # different pair of drawing callbacks.
-    for variant, expected in (
-        (0, "64ec1033815384b45f7f311328fa2422d41e45bb3921f1f89466ac11192702a4"),
-        (8, "e2d6a447b0d1a3be325bea955963bf2c03c12138f80c5cad39ab3b824696ec1a"),
-    ):
-        run = replay.directory(work, "ending-")
-        smoke.package_assets(game, run)
-        status = run / "end.sta"
-        status.write_bytes(bytes([variant, 0, 0]) + ((variant + 1) * 0x1102).to_bytes(2, "big"))
-        events = "0 e 0 0 1\n10000 k 0 0 28\n10080 k 0 0 156\n"
-        for t in range(15000, 540000, 1500):
-            if t in (21000, 51000, 141000):
-                events += f"{t} f 0 0 {t}\n"
-            events += f"{t} k 0 0 28\n{t + 80} k 0 0 156\n"
-        trace = replay.replay(exe, run, events, timeout=180)
-        assert "frame 141000 module 4 " in trace and "failed" not in trace
-        assert "exit 0 4c00" in trace.partition("exit 4 4c00")[2]
-        assert "rb end.sta " in trace and not status.exists()
-        assert hashlib.sha256((run / "frame21000.raw").read_bytes()).hexdigest() == expected
+    root = scenes.check(exe, game, work, (run / "save.dat").read_bytes())
+    campaigns.check(exe, game, root)

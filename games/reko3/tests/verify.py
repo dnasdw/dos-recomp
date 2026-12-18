@@ -1,7 +1,8 @@
-"""Run DOS references, a fresh campaign, script checkpoints and all three endings."""
+"""Run DOS references, a fresh campaign, script checkpoints and both ending scripts."""
 
 import struct
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 
 from analyze import load_mz
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
@@ -13,10 +14,11 @@ from unicorn.x86_const import (
     UC_X86_REG_SS,
 )
 
+from common import replay
 from common.dos import checked_file, word
 
 from ..generate import BASE, HASHES
-from . import scenes, smoke
+from . import campaign, scenes, smoke
 
 
 def compare_viewports(exe, game):
@@ -48,8 +50,7 @@ def compare_viewports(exe, game):
     print("DOS and native TF-SSC viewport and dirty-tile results matched")
 
 
-def compare_flags(game, run):
-    # Execute MAIN's event-flag reader on the bytes used by the native replays.
+def main_machine(game):
     data, _, _, _, _ = load_mz(checked_file(game, "MAIN.EXE", HASHES), BASE[5])
     machine = Uc(UC_ARCH_X86, UC_MODE_16)
     machine.mem_map(0, 0x100000)
@@ -58,6 +59,12 @@ def compare_flags(game, run):
     machine.reg_write(UC_X86_REG_CS, cs)
     machine.reg_write(UC_X86_REG_DS, 0x8000)
     machine.reg_write(UC_X86_REG_SS, 0x8000)
+    return machine, cs
+
+
+def compare_flags(game, run):
+    # Execute MAIN's event-flag reader on the bytes used by the native replays.
+    machine, cs = main_machine(game)
     for slot, present in enumerate(scenes.PRESENT):
         event = (run / f"ESAVE{slot}.R3S").read_bytes()
         machine.mem_write(0x80011, event[0x395:0x3B5])
@@ -68,6 +75,21 @@ def compare_flags(game, run):
             assert machine.reg_read(UC_X86_REG_SP) == 0xF000
             assert machine.reg_read(UC_X86_REG_AX) == int(flag in present)
     print("Verified the three sets of ending flags with DOS MAIN")
+
+
+def compare_inventory(game, saves):
+    # MAIN:628C takes a unit pointer and an item. The first eight bytes
+    # at unit + 23h hold the inventory. AX == 8 means there was no space.
+    machine, cs = main_machine(game)
+    for count, (before, after) in saves.items():
+        machine.mem_write(0x80123, before)
+        machine.reg_write(UC_X86_REG_SP, 0xEFF8)
+        machine.mem_write(0x8EFF8, struct.pack("<4H", 0xFFFF, cs, 0x100, campaign.BLADE))
+        machine.emu_start(cs * 16 + 0x628C, cs * 16 + 0xFFFF, count=128)
+        assert machine.reg_read(UC_X86_REG_SP) == 0xF000
+        assert machine.reg_read(UC_X86_REG_AX) == count
+        assert machine.mem_read(0x80123, 8) == after
+    print("Verified empty, last-free and full inventory transfers against DOS MAIN")
 
 
 def check(exe, game, work):
@@ -137,4 +159,17 @@ def check(exe, game, work):
     for vector in ("08", "18", "62", "65", "66"):
         assert f"vector {vector}=f000:00{vector}" in trace
     print("Verified intro return, new game, save, restart, Sishui Pass movement and exit")
-    scenes.check(exe, game, work, run, compare_flags)
+    compare_inventory(game, campaign.inventory(exe, game, work, run))
+
+    # Groups only read the seed pair. Each stages its own assets and writable slots.
+    groups = [
+        scenes.julu_orders, campaign.cinema, campaign.julu, scenes.inspect_enemy,
+        campaign.trade, campaign.roster,
+    ]
+    if replay.coverage_dir is not None:
+        groups.extend([campaign.attacks, scenes.extra_sections, campaign.sections, campaign.menus])
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        jobs = [pool.submit(group, exe, game, work, run) for group in groups]
+        scenes.check(exe, game, work, run, compare_flags)
+        for job in jobs:
+            job.result()

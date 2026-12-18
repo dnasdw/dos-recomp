@@ -36,6 +36,18 @@ static void trace_game(const CPU *c) {
     case 0xc5af:
         LOG("dialogue %u\n", c->ax);
         break;
+    case 0x68f3: {
+        // The buy and sell routines refresh the display after updating
+        // both the purse and the stack. Other callers are not trades.
+        uint16_t caller = mem_read16(&cpu, c->ss, c->sp);
+        if (mem_read16(&cpu, c->ss, c->sp + 2) == 0x172c &&
+            (caller == 0x3081 || caller == 0x3342)) {
+            unsigned item = caller == 0x3081 ? c->di - 0x9129 : mem_read8(&cpu, c->es, 0x2e60);
+            LOG("trade %u %u %u\n", item, mem_read8(&cpu, c->ds, 0x9129 + item),
+                mem_read16(&cpu, c->ds, 0x9227));
+        }
+        break;
+    }
     case 0x0238: {
         static uint16_t last_x, last_y;
         uint16_t x = mem_read16(&cpu, c->ds, 0xa9a);

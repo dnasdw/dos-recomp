@@ -208,3 +208,4 @@ def check(exe, game, work, data, *, seed):
     assert "rb ENDDAT.S4" in trace and "rb EDMUSIC.S4" in trace
     assert "exit 5 4c00" in trace and "exit 0 " in trace
     assert "vector 18=f000:0018" in trace and "vector 08=f000:0008" in trace
+    return root

@@ -1,13 +1,16 @@
-"""Compare the DOS currency routine and replay both sides of a land purchase."""
+"""Compare DOS currency and date routines and replay Richman 3 board scenarios."""
 
 import re
 import struct
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
 from unicorn.x86_const import (
     UC_X86_REG_CS,
+    UC_X86_REG_DS,
     UC_X86_REG_EFLAGS,
+    UC_X86_REG_IP,
     UC_X86_REG_SP,
     UC_X86_REG_SS,
 )
@@ -16,13 +19,12 @@ from common import replay
 from common.dos import checked_file
 
 from ..generate import BASE, HASHES, unpack
-from . import smoke
+from . import checkpoints, smoke
 
 DAY_TWO = "9d784bd237653d6d47de3efc7745fc25e68fd917505b124bd11e59d3085444c1"
 
 
-def compare_prices(exe, game):
-    data, *_ = unpack(checked_file(game, "RICH3.DAT", HASHES))
+def compare_prices(exe, data):
     machine = Uc(UC_ARCH_X86, UC_MODE_16)
     machine.mem_map(0, 0x100000)
     machine.mem_write(BASE * 16, data)
@@ -57,13 +59,42 @@ def compare_prices(exe, game):
     print(f"{len(cases)} DOS/native long comparison results matched")
 
 
+def next_date(data, date):
+    # DOS callee receives the offset of the day increment on the stack.
+    cs, ss = 0x1AC5, 0x3A35
+    machine = Uc(UC_ARCH_X86, UC_MODE_16)
+    machine.mem_map(0, 0x100000)
+    machine.mem_write(BASE * 16, data)
+    machine.reg_write(UC_X86_REG_CS, cs)
+    machine.reg_write(UC_X86_REG_SS, ss)
+    machine.reg_write(UC_X86_REG_DS, ss)
+    machine.reg_write(UC_X86_REG_SP, 0xEFFA)
+    base = ss * 16
+    machine.mem_write(base + 0xEFFA, struct.pack("<3H", 0xFFFF, cs, 0x11E))
+    machine.mem_write(base + 0x11E, struct.pack("<H", 1))
+    machine.mem_write(base + 0x202, struct.pack("<4H", *date))
+    machine.mem_write(base + 0x594, struct.pack("<H", ss))
+    machine.mem_write(base + 0x59C, struct.pack("<H", 0x8000))
+    # The original routine recalculates February before stepping the date.
+    months = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    machine.mem_write(base + 0x8002, struct.pack("<12H", *months))
+    machine.emu_start(cs * 16 + 0x33, cs * 16 + 0xFFFF, count=512)
+    assert machine.reg_read(UC_X86_REG_SP) == 0xF000
+    assert machine.reg_read(UC_X86_REG_IP) == 0xFFFF
+    return struct.unpack("<4H", machine.mem_read(base + 0x202, 8))
+
+
 def check(exe, game, work):
     # The same RICH3.DAT ships with different board resources. Identify the
     # replay revision before relying on pixel hashes and timed clicks.
     checked_file(game, "DATE.BLK", {
         "DATE.BLK": "71e82558769cd1004fca8b0c77de45c190be71d524d2da2582d3411603df1b3c",
     })
-    compare_prices(exe, game)
+    data, *_ = unpack(checked_file(game, "RICH3.DAT", HASHES))
+    compare_prices(exe, data)
+    for date, expected in checkpoints.BILL_DATES.items():
+        assert next_date(data, date) == expected, date
+    print(f"Verified {len(checkpoints.BILL_DATES)} DOS date transitions at 1AC5:0033")
     run = smoke.check(exe, game, work)
     trace = smoke.play(
         exe,
@@ -111,9 +142,13 @@ def check(exe, game, work):
         )
 
     board_menus(exe, run, saved)
-    transactions(exe, run, saved)
-    if replay.coverage_dir is not None:
-        roads(exe, run)
+    loan, shares = transactions(exe, run, saved)
+    tuesday = (run / "4.SAV").read_bytes()
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        routes = pool.submit(roads, exe, run) if replay.coverage_dir is not None else None
+        checkpoints.check(pool, exe, game, work, saved, loan, shares, tuesday)
+        if routes:
+            routes.result()
 
     # Choose two local human players on the other maps.
     for x, time, digest in (
@@ -267,6 +302,8 @@ def transactions(exe, run, monday):
         balances = (199100, 0) if option == 85 else (amount, 199100)
         assert struct.unpack_from("<II", after, 0x4C) == balances
         assert struct.unpack_from("<I", after, 0x5E) == (amount,)
+        if amount == 100000:
+            loan = after
 
     # Buy 1,000 shares at 13. Verify both the holding and the cash debit.
     shares = [(14500, 241, 253), (17100, 355, 211), (18300, 398, 242), (20300, 241, 253)]
@@ -277,6 +314,7 @@ def transactions(exe, run, monday):
     }, 43000)
     assert struct.unpack_from("<IH", after, 0x40) == (1000, 13)
     assert struct.unpack_from("<II", after, 0x4C) == (85400, 100700)
+    holding = after
 
     # Taipei, Gongguan and Wanhua have different destination road IDs.
     for y, road, digest in [
@@ -288,6 +326,7 @@ def transactions(exe, run, monday):
         after = next_day(24, actions, {41500: digest}, 43000)
         assert struct.unpack_from("<H", after, 0x2A) == (road,)
     result.write_bytes(previous)
+    return loan, holding
 
 
 def cards(exe, run):
@@ -295,22 +334,12 @@ def cards(exe, run):
     source = path.read_bytes()
     assert struct.unpack_from("<3H", source, 4) == (1995, 1, 3)
     assert struct.unpack_from("<H", source, 0x6C) == (80,)
-    hand = 0x28CC
-    assert struct.unpack_from("<H", source, hand) == (15,)
     clicks = [
         (600, 375, 295), (1400, 350, 251), (3000, 390, 25), (4300, 130, 150),
         (6000, 246, 253), (7600, 245, 254), (8900, 382, 144),
     ]
-    # Exchange the Stop card with a word in the deck. Keep the card
-    # counts, the player's balance and all other players' hands intact.
-    count = struct.unpack_from("<H", source, 0x27F4)[0]
-    assert count == 98
-    deck = struct.unpack_from(f"<{count}H", source, 0x27F6)
-
     def exchange(card):
-        slot = bytearray(source)
-        at = 0x27F6 + 2 * deck.index(card)
-        slot[at : at + 2], slot[hand : hand + 2] = slot[hand : hand + 2], slot[at : at + 2]
+        slot = checkpoints.exchange_card(source, card)
         path.write_bytes(slot)
         return slot
 

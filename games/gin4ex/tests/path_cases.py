@@ -1,8 +1,25 @@
 """GIN4EX entry states and hardware contracts for the DOS comparisons."""
 
-from common.tests.paths import BP, BX, CX, DI, DS, DX, EFLAGS, ES, IP, REGS, SI, SP, SS, put
+from common.tests.paths import (
+    BP,
+    BX,
+    CX,
+    DI,
+    DS,
+    DX,
+    EFLAGS,
+    ES,
+    IP,
+    REGS,
+    SI,
+    SP,
+    SS,
+    put,
+)
 from common.tests.paths import Runner as PathRunner
-from ..generate import EMU87_RETF, MATH as LIBRARIES
+
+from ..generate import EMU87_RETF
+from ..generate import MATH as LIBRARIES
 
 COUNTS = dict(enumerate((
     1302, 1373, 3326, 1888, 7824, 36111, 25144, 2946, 2845, 3410, 701, 854,

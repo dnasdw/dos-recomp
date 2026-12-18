@@ -363,3 +363,4 @@ def check(exe, game, work, saved):
     assert not expected, expected
     check_roster(exe, run, pack, len(slots))
     print(f"Verified {len(slots)} loadable saves in {pack} with evidence in {evidence}")
+    return pack

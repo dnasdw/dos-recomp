@@ -48,6 +48,16 @@ A four-member party also opens the inventory on map 5. The replay
 checks the medicine description, selection and four rows of party statistics.
 The slot must remain unchanged.
 
+The empty-slot replay starts the same party with the leader at 15 HP.
+It clicks empty stone and item cells, cancels the formation dialog,
+opens the load list and saves to the second row. Five frames cover the
+menus and the return to the party screen. The original slot stays intact.
+The load counter advances once and all 11,998 bytes after the second
+slot's header match the source. The DOS header comparison matched in
+both builds. The replay, five frames and four slot files were identical
+in the regular and coverage builds. This one replay covers the new
+branches from 64 menu trials, including MAIN 172C:017B, 02CF and 07F2.
+
 Three separate replays load four members on map 5 and open the bonus menu.
 Spending two points manually, undoing those two points or choosing Auto
 leaves 3, 5 or 0 points respectively. Each replay moves the second member
@@ -55,6 +65,15 @@ to reserve and saves to slot two. The tests compare the remaining points,
 all bytes from offset 0100h onward and the unchanged first slot.
 
 ## Extended coverage
+
+Save-based verification is complete for the tested Windows x64 release.
+The 233 gameplay replays reach **9,681 of 11,857 blocks (81.65%)**.
+One special entry reaches 1,478 blocks, all shared with gameplay.
+The 4,733 DOS comparison paths bring the union to 11,857 of 11,857
+(100%). No blocks are excluded. The comparisons include the font
+driver's XMS calls, retrace polling, display copies and overlay returns.
+See the [coverage report](../../../docs/build.md#guest-block-coverage)
+for the address list.
 
 With the identified campaign, `--verify --coverage` starts a four-member
 party on 39 more maps. The new routes include the four-map chain from
@@ -65,8 +84,7 @@ the ending normally. The special replay adds no unique blocks.
 
 Fourteen of these routes use a second set of field and interior coordinates.
 They include the exit from 0100h to 0001h and 389 damage comparisons.
-The tests check the complete map sequence and the unchanged slot. They
-leave unsampled event flags and encounters for further play.
+The tests check the complete map sequence and the unchanged slot.
 
 The fourteen starting positions add 190 gameplay blocks, 187 in MAIN
 at CS 0746h. The party follows the same inputs at each location.
@@ -78,8 +96,62 @@ When constructing more saves, skip the empty map records 001Fh through
 height. The coordinate calculation at 0746:CA85h divides by zero there.
 These invalid slots do not change the block inventory.
 
-The 70 Windows x64 gameplay replays reach 7,535 of 11,857 blocks (63.55%). With
-4,733 DOS comparison paths, total coverage is 11,857 of 11,857 (100%).
-The paths check the font driver's XMS calls, retrace polling, display
-buffer copies and overlay returns. See the
-[coverage report](../../../docs/build.md#guest-block-coverage) for the address list.
+### Field, party and merchant tests
+
+The [encounter tests](../tests/encounters.py) use the Traditional Chinese
+release with MAIN.EXE SHA-256 starting with `c900cd783c89ee5e` and DKGD.0
+starting with `762d20e5ea0356a8`. Each case starts a fresh copy and loads
+the first slot from the title screen. Map numbers below are decimal.
+
+These 162 cases add 2,109 distinct gameplay blocks. The suite checks
+132 frame hashes and 6,522 HP results, including 6,517 melee rolls
+recomputed in DOS. The regular build repeats 20 cases. All 33 captured
+frames and the first two save files in each sample match the coverage build.
+
+- The search covered 490 map records, including both states of 101
+  entry flags, in 591 launches. The suite keeps 30 entrances, including
+  ten flag pairs. MAIN selects the script and evaluates the conditional
+  branch in the DOS comparison. Map 284 has no entry script. The first
+  script after the transition belongs to map 285.
+- Field tests distinguish keypad movement from DOS E0 cursor codes,
+  drag the party display and change battle settings. Four, five and
+  eight active members exercise the scrolling threshold and the last
+  row. Saving after scrolling must preserve the whole slot body.
+- The recovery item and its cancel control start with the same damage
+  sequence. The next attack sees 100 HP after treatment and 75 HP after
+  cancellation. The test runs the DOS recovery arithmetic at 172C:2565.
+  Each of the eight summon stones uses the unit table at DS:F540.
+  Tests check the saved unit, stone and inventory as well as the call,
+  cancel and recall screens in combat.
+- From 201 candidate NPC locations, the suite keeps conversations,
+  combat and both sides of merchant limits. On map 8, 90 G fails and
+  100 G buys one medicine. Buying ten succeeds with 89 in stock and
+  fails with 90. On map 650, asking to sell ten with nine in stock
+  sells nine. The tests compare stock and cash with the original buy
+  and sell routines starting at 172C:300D and 172C:3310.
+- The 75-second replay from map 456 continues onto map 91 until
+  unit 85h's timer rolls over. The travel cases walk toward the field
+  boundaries, check the last tile and follow two routes through world
+  map 256 to maps 12 and 345.
+
+### Remaining gameplay gaps
+
+The 2,176 gameplay gaps consist of 1,686 blocks in MAIN segment 0746,
+390 in MAIN segment 172C, 67 in the font driver, 12 in the opening and
+21 in the ending. Further progress with the prepared saves would require
+reproducing transient combat, event and interface states for which the
+map, party, equipment and input trials found no reliable route.
+
+The largest continuous gap starts at 0746:4D94. The effect dispatcher
+at 0746:488F reads live effect records. Its table selects this handler
+for effects 92h–94h and 9Ch–9Eh. Assigning items with similar numbers
+does not create those effects. The branch at 0746:1F7B depends on two
+counter carries and a random roll during combat. The normal saves do
+not preserve the intermediate field state needed to repeat those paths.
+
+The restore path at 172C:3619 requires bit 7 in a bank record. Walking
+the 160 DKIBANK entries with MAIN's record stride found that bit clear
+in all 897 records on disk. Runtime modifications remain possible.
+These blocks stay in the inventory. The tests do not establish full
+campaign continuity, every possible battle or support for other
+releases and platforms.

@@ -23,7 +23,7 @@ from common.iso9660 import iso_file
 from common.replay import directory, replay
 
 from ..generate import HASHES
-from . import checkpoints, smoke
+from . import campaigns, checkpoints, smoke
 
 
 def compare(exe, game, work):
@@ -179,4 +179,5 @@ def check(exe, game, work):
     smoke.check(exe, game, work)
     opening(exe, game, work)
     saved = campaign(exe, game, work)
-    checkpoints.check(exe, game, work, saved)
+    pack = checkpoints.check(exe, game, work, saved)
+    campaigns.check(exe, game, work, pack)

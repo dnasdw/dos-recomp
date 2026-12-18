@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Static translation of the Traditional Chinese DOS game, QuickBASIC runtime and linked graphics and sound drivers.
 - Desktop mouse controls, 640 × 400 planar graphics, FM music, Sound Blaster playback and six save slots.
 - Replay tests for land purchases, saving, loading, computer control and local multiplayer setup, plus comparisons with the DOS long integer routine.
+- Save-based checks for repayments, stock sales, credit statements, equipment, card targets and board events. Computer-controlled games reach victories on all three maps.
+- DOS calendar comparisons for month boundaries, leap day and the year change.
 
 ### Fixed
 

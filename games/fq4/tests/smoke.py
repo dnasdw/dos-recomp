@@ -33,9 +33,15 @@ def play(exe, run, actions, frames, until, *, keys=()):
         if len(args) == 1:
             key = args[0]
             events.extend([(t, "k", 0, 0, key), (t + 50, "k", 0, 0, key + 128)])
+        elif args[0] == "drag":
+            _, x, y, dest_x, dest_y = args
+            events.extend([
+                (t, "m", x, y, 0), (t + 60, "m", x, y, 1),
+                (t + 415, "m", dest_x, dest_y, 1), (t + 920, "m", dest_x, dest_y, 0),
+            ])
         else:
-            x, y = args
-            events.extend([(t, "m", x, y, 0), (t + 60, "m", x, y, 1), (t + 140, "m", x, y, 0)])
+            x, y, button = args if len(args) == 3 else (*args, 1)
+            events.extend([(t, "m", x, y, 0), (t + 60, "m", x, y, button), (t + 140, "m", x, y, 0)])
     events.append((until, "w", 0, 0, 0))
     script = "".join(f"{t} {op} {x} {y} {arg}\n" for t, op, x, y, arg in sorted(events))
     trace = replay(exe, run, script)
@@ -47,6 +53,25 @@ def play(exe, run, actions, frames, until, *, keys=()):
         actual = hashlib.sha256((run / f"frame{t}.raw").read_bytes()).hexdigest()
         assert actual == digest, (t, actual)
     return trace
+
+
+def play_slot(exe, game, work, data, actions, frames, end, *, scenes=(), keys=(), save=False):
+    """Load slot one in a clean copy and check every scene and slot write."""
+    folder = prepare(game, work)
+    first, fourth = folder / "FQ4GD.0", folder / "FQ4GD.3"
+    first.write_bytes(data)
+    fourth.write_bytes(bytes(len(data)))
+    log = play(exe, folder, actions, frames, end, keys=keys)
+    assert log.count("rb FQ4GD.0") >= 2 and first.read_bytes() == data
+    actual = re.findall(r" scene (\w+)", log)
+    assert actual == list(scenes), (folder, actual, scenes)
+    assert ("rb+ FQ4GD.3" in log) == save, folder
+    saved = fourth.read_bytes()
+    if save:
+        assert len(saved) == len(data) and saved[:4] == b"FQ-4", folder
+    else:
+        assert not any(saved), folder
+    return saved
 
 
 def check(exe, game, work):

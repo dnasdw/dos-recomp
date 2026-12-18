@@ -14,7 +14,7 @@ def images(port, game):
 
 
 def setup(key, block, variant, state, ram):
-    m, cs, ip = key
+    m, _cs, ip = key
     ds, ss, bp = state[DS], state[SS], state[BP]
     if m == 2:
         # Finish one plane/row of a GRP600C graphics operation.

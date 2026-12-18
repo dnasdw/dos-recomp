@@ -2,6 +2,7 @@
 
 import re
 import struct
+from concurrent.futures import ThreadPoolExecutor
 
 from analyze import load_mz
 from unicorn import UC_ARCH_X86, UC_HOOK_INTR, UC_MODE_16, Uc
@@ -19,7 +20,7 @@ from unicorn.x86_const import (
 from common.dos import checked_file, word
 
 from ..generate import BASE, HASHES
-from . import smoke
+from . import commerce, counters, routes, smoke, world
 
 LOAD = [(27000, 292, 166)]
 EXPLORE = LOAD + [(30000, 528, 80), (32000, 466, 152)]
@@ -231,22 +232,29 @@ def check(exe, game, work, source):
     ):
         run(orders, EXPLORE + [(34500, x, 14)], {33300: BEFORE_CAST, 36000: digest}, 36000)
 
-    for spell in sorted(SPELLS):
+    def cast_spell(spell):
         frames = {33300: BEFORE_CAST, **SPELLS[spell]}
         trace = run(spell_save(source, spell), EXPLORE, frames, 37000, [(33400, 57), (37000, 185)])
         casts = set(re.findall(r" spell (\d+) unit (\w+) handler (\w+)", trace))
         if spell:
             (cast,) = casts
             assert cast[:2] == (str(spell), "3480"), trace
-            dispatch(spell, int(cast[2], 16))
-        else:
-            assert not casts, trace
+            return spell, int(cast[2], 16)
+        assert not casts, trace
+        return spell, None
+
+    # The desktop runs have private directories. Keep the shared DOS
+    # reference on this thread and compare in spell order.
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for spell, handler in pool.map(cast_spell, sorted(SPELLS)):
+            if spell:
+                dispatch(spell, handler)
     print(f"Verified {len(SPELLS) - 1} combat spells against DOS dispatch, frames and a no-spell control")
 
     actions = EXPLORE + [(35000 + i * 1450, 317, 230) for i in range(10)]
     # Point only the third team at a new field or building. Use the same
     # exploration and dialogue clicks in combat, shops and scripted scenes.
-    for location, digest in {
+    locations = {
         0x002: "1d636ee885ca1e4d41b32d96482caf447e263f9622c6c9ff13b1365f3224df94",
         0x004: "572e2b3ffeb324b3a6778dd1339fb7d5fa47c9c59ab7db9f3eee665abff8f28d",
         0x00C: "5f9d1cc946575d521ff952ca2c710778df23a687541b5109a64828b1581f135c",
@@ -258,6 +266,7 @@ def check(exe, game, work, source):
         0x05E: "f948552612e9cbad014bc17c144f6a4419ea4c24ff6705f144f6279b678bb290",
         0x11E: "20c4e071518e83584f1633c8f17b2ece23e12913d55349c18db99f075ff945b6",
         0x121: "6555b06a2f2d48d2d6566e7dccd347bd69f3ac8dc786551d73a5aca400c5f31d",
+        0x12B: "ce6ac1a68442e8b29d325d98d252065b4a57039951dd3e70d0dab2f7223988cf",
         0x12C: "0eea66d14bf5a149b91f0fa2acd6826d542dae8e3a13462cadf5914b7ea403a1",
         0x130: "dcd329bb90fe82d2bcfea34c8ab68fb3ee7649b2061d30febe71e69249bf99d8",
         0x13D: "9e7301436f5307b2e65ae7fe070b47dd5394773df3d143bab15df55541669c61",
@@ -272,11 +281,21 @@ def check(exe, game, work, source):
         0x17D: "28437f4aa15283ad834ee6656e7cd239c9914488de825d915d2d7a0fb975c3de",
         0x17E: "f4ef6990eda48fd8d3380c239ff7f07855e1702d62e6f5afffb0f23321e30ee1",
         0x17F: "6cebabb5bc959758144bdef10406f600f24ae79c9e10743226dec4509cd3141b",
-    }.items():
+    }
+
+    def explore(location):
         save = bytearray(orders)
         struct.pack_into("<H", save, TEAM + 2, location)
-        trace = run(save, actions, {51000: digest}, 51000)
+        trace = run(save, actions, {51000: locations[location]}, 51000)
         assert f" scene {location:04x}" in trace, trace
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(explore, locations))
+
+    counters.check(exe, game, work, orders, TEAM, EXPLORE)
+    commerce.check(exe, game, work, orders, TEAM, EXPLORE)
+    world.check(exe, game, work, orders, TEAM, LOAD)
+    routes.check(exe, game, work, orders, TEAM, LOAD, EXPLORE)
 
     trace = run(
         ending_save(source, False),

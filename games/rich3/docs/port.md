@@ -37,23 +37,88 @@ Each checks the unchanged input and Tuesday's result in slot four.
   road ID of 24, 28 or 8 respectively.
 
 Three more card replays continue through target selection and the next
-turn. Together these twelve routes add 166 gameplay blocks, 86 at CS
-0500h. Later loan repayments and sales of the new holding remain open.
+turn. The [checkpoint tests](../tests/checkpoints.py) reuse the saves
+made by the purchase, bank, stock and card replays. Each worker stages a
+separate copy, loads slot three through the title menu and checks that
+the game leaves the input unchanged. It archives the writable files
+before starting another process.
 
-These tests cover selected paths. Full matches, every card and event, all combinations of players, audio fidelity and platforms beyond Windows x64 remain unverified.
+- Repay 0, 7 or 100,000 from cash or deposits. Check the next day's balances
+  and principal. Sell 7 or all 1,000 shares, buy more or select an empty
+  holding. Selling all the shares raises cash from 85,400 to 102,300 and
+  clears the quantity and cost in the live portfolio at save offset `2A74h`.
+- Exchange cash and points, edit amounts on the keypad and try all eight
+  shop purchases. At 149 points the car purchase fails. At 150 it leaves
+  zero points and raises the dice count from one to three. Reload the six
+  equipment purchases and check the inventory and subsequent board frames.
+- Use the map, cancel menus with the right mouse button, select card
+  targets, open a land auction and follow a court case to January 5.
+  Sixteen chance replays swap two complete records in the saved draw pile
+  at `538Ah`, then use a remote die to land on the same square.
+
+#### Credit statements and the DOS calendar
+
+Apply for a card at the bank. Keep the sum of available credit and debt
+at 100,000 in each prepared save. With 1,600 outstanding, the statement
+shows 800 due. After the 4,000 payment on the road, deposits of 799, 800
+and 801 leave debts of 801, 800 and 800 respectively. Check the statement
+frame and the next save. On January 3 the same turn leaves the debt intact.
+
+The DOS date routine at `1AC5:0033` calls `1AC5:EEE5` to set the length
+of February. In 1995 the local day count stays zero, so January 31 advances
+directly to March 1. The suite checks six date transitions against the
+original instructions in Unicorn and checks the same dates and weekdays
+in native saves. The cases include New Year's Eve, January 31 in both
+1995 and 1996, February 28 and leap day in 1996.
 
 ### Extended replay coverage
 
 With `--verify --coverage`, the suite also loads eight road positions and
 runs three 12-minute computer-controlled matches. The reference assets have
 `DATE.BLK` SHA-256 `71e82558769cd1004fca8b0c77de45c190be71d524d2da2582d3411603df1b3c`.
-The tests check the precise missing PVS probes and the resulting board frames.
 A second resource set with the same executable produces different events.
 
-The 52 Windows x64 gameplay replays reached 8,814 of 14,508 blocks (60.75%).
-Another 6,888 DOS comparison paths brought the union to 14,508 (100%).
-The count excludes 15 x87-only entries in MSEM87 because the BIOS reports
-no coprocessor. The comparisons exercise the linked MSEM87 interrupt handlers
-and check that bit 1 of the saved FLAGS word stays set after arithmetic.
-The [coverage report](../../../docs/build.md#guest-block-coverage) lists
-individual addresses for this build.
+Another 22 computer-controlled games run for up to 18 minutes of game
+time each. Seven start from unedited character saves and one from Monday's
+purchase save. The others use local games saved on the Taipei, Taiwan
+and mainland boards. Change the second controller to computer control,
+vary starting cash and deposits, then set speed and computer control
+through the board menu. Check the number of `DATE.BLK` reads, the exact
+sequence of missing optional PVS files and the final frame. Victories
+probe `PASS1-1.PVS`, `PASS2-1.PVS` and `PASS3-1.PVS` on the three boards.
+The Taipei and Taiwan loss cases return to the title. Regular `--verify`
+keeps one Taiwan victory alongside the shorter checkpoint tests. With
+coverage disabled, the input scripts, captured frames and save files
+from all 107 shared checkpoint cases matched byte for byte.
+
+The Windows x64 suite reached 10,725 of 14,508 eligible blocks (73.92%)
+in 187 gameplay replays. The 135 added replays retained all 8,814 baseline
+hits and added 1,911 blocks. No replay uses a special entry. Separately,
+6,888 DOS comparison paths covered all 14,508 blocks in 65,092 visits.
+The union is 14,508 of 14,508 (100%). The only exclusions are the same
+15 x87-only MSEM87 entries because the BIOS reports no coprocessor.
+The comparisons exercise the linked MSEM87 interrupt handlers and check
+that bit 1 of the saved FLAGS word stays set after arithmetic.
+
+**Save-based verification is complete for this revision.** The retained
+tests cover every additional block observed in 661 exploratory runs.
+These included both directions at 95 road squares, 40 distinct chance
+records, all 26 card IDs, low balances, different player lineups and
+extended computer turns. The exploratory runs do not count toward the
+published replay total.
+
+The [coverage report](../../../docs/build.md#guest-block-coverage) still
+lists 3,783 gameplay gaps in module 0. Of these, 2,070 are in the runtime
+and drivers, including 887 at `2A7E` and 550 at `3013`. The six BASIC
+segments account for 1,713. The largest groups are `0500` (666), `1AC5`
+(631) and `14A6` (272). For example, the calls to `0500:1661` and
+`0500:68DA` depend on an active selection and the result of a target
+lookup. The saved board alone cannot restore those transient states.
+The tested positions, targets and event orders exhausted the repeatable
+routes found in this pass. The remaining blocks stay in the denominator.
+
+Untested scenarios include other combinations of player decisions and
+event chains, playback of the absent PVS movies, other resource sets,
+audio fidelity and platforms beyond Windows x64. Frame hashes check for
+native regressions. The DOS routine comparisons are independent checks
+of specific behavior.

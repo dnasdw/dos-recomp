@@ -11,18 +11,20 @@ from ..generate import package_assets
 START = [(600, 135, 292), (1450, 70, 113), (1750, 450, 355)]
 
 
-def play(exe, run, clicks, frames, until, *, keys=(), missing=()):
+def play(exe, run, clicks, frames, until, *, keys=(), missing=(), right_clicks=()):
     events = [(t, "f", 0, 0, t) for t in frames]
     events.extend((t, "k", 0, 0, scan) for t, scan in keys)
-    for t, x, y in clicks:
-        events.extend(
-            [(t - 60, "m", x, y, 0), (t, "m", x, y, 1), (t + 80, "m", x, y, 0)]
-        )
+    for button, points in ((1, clicks), (2, right_clicks)):
+        for t, x, y in points:
+            events.extend(
+                [(t - 60, "m", x, y, 0), (t, "m", x, y, button), (t + 80, "m", x, y, 0)]
+            )
     events.append((until, "w", 0, 0, 0))
     trace = replay(
         exe,
         run,
         "".join(f"{t} {op} {x} {y} {arg}\n" for t, op, x, y, arg in sorted(events)),
+        timeout=max(90, until // 5000),
     )
     failures = tuple(line for line in trace.splitlines() if "failed" in line)
     assert failures == missing, failures

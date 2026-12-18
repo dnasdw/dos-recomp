@@ -11,7 +11,7 @@ from unicorn.x86_const import (
 from common.dos import checked_file, dos_file
 
 from ..generate import DATA, HASHES, TABLES, unpack
-from . import checkpoints, reference, smoke
+from . import checkpoints, encounters, reference, smoke
 from .smoke import NEW, play, prepare
 
 CAMPAIGN = "762d20e5ea0356a82a96eea2c4f0403919af1f57d6c96b388b3c0afbed30b4ae"
@@ -105,6 +105,7 @@ def campaign(exe, game, work, image):
     assert "pit 65536" in trace and "exit 1 4c" in trace, trace
     print("Verified DOS save headers, load count carry, restart, travel and exit")
     checkpoints.check(exe, game, work, image, source)
+    encounters.check(exe, game, work, image, source)
 
 
 def check(exe, game, work):

@@ -1,5 +1,6 @@
 """Campaign replays. Every route enters slot one from the title screen."""
 
+import struct
 from dataclasses import dataclass
 
 from . import saves
@@ -38,6 +39,32 @@ def controls(t, *actions):
             t += delay[0] if delay else 88
         events += frames(t)
     return events, t + 22
+
+
+def keyboard(base):
+    # Use the same arrows in three different contexts. On the battlefield
+    # they scroll the map, in the menus they change the highlighted command.
+    cycle = (77, 77, 75, 75, 57, 1, 1)
+    back = (75, 75, 75, 57, 1, 1)
+    navigation = (71, 72, 73, 75, 77, 79, 80, 81, 82, 83)
+    move = enter(1) + click(2030, 133, 136)
+    for name, start, keys in (
+        ("map-cycle", move, cycle),
+        ("map-keys", move, navigation),
+        ("map-enter", move, (28, 80, 28, 1, 1)),
+        ("map-cancel", move, (1, 1, 72, 72, 57, 1)),
+        ("map-left", move, back),
+        ("unit-cycle", enter(1), cycle),
+        ("command-scroll", load(1), (72, 80, 72, 57, 1, 1)),
+        ("command-left", load(1), back),
+        ("unit-keys", enter(1), navigation),
+    ):
+        events = start
+        t = 2280
+        for key in keys:
+            events += f"{t} k {key} 1\n{t + 45} k {key} 0\n" + frames(t + 110)
+            t += 149
+        yield Scene(name, base, events, t + 90)
 
 
 def menus(base):
@@ -376,13 +403,17 @@ def spells(base):
 CHAPTERS = (3, 4, 5, 6, 7, 8, *range(11, 34))
 
 
-def deploy(base, chapter, target=None):
-    start = (
+def enter_formation():
+    return (
         select(1)
         + click(1630, 159, 130)
         + click(1755, 87, 149)
         + taps(2120, 150, 147, 42, 42)
     )
+
+
+def deploy(base, chapter, target=None):
+    start = enter_formation()
     if chapter == 2:
         events, end = controls(
             3884, (226, 21), (165, 146), (160, 122), "esc", (102, 60), (181, 22)
@@ -549,6 +580,9 @@ def items(base):
 
 def follow_turn(save, chapter, turn):
     name = f"round-{chapter}-{turn}"
+    if turn == 3 and chapter != 13:
+        events = auto_start() + taps(3871, 155, 162, 47, 70) + frames(7161, 7401)
+        return Scene(name, save, events, 7423, chapter, 3 if chapter in (41, 46) else 4)
     if turn >= 5:
         events = (
             load(1)
@@ -567,7 +601,65 @@ def follow_turn(save, chapter, turn):
         + taps(9641, 155, 162, 47, 110)
         + frames(14811)
     )
-    return Scene(name, save, events, 14833, chapter, turn + 1)
+    result = turn if chapter in (8, 21, 22) else turn + 1
+    return Scene(name, save, events, 14833, chapter, result)
+
+
+def chapter_outcomes(deployed):
+    # Keep the last enemy from each real deployment, one row above the
+    # first ally. Preserve its identity for the chapter-specific dialogue.
+    for chapter, target in ((6, 7), (10, 10), (15, 15), (19, 19), (26, 26),
+                            (28, 29), (30, 31), (43, 24), (44, 30)):
+        save = saves.decisive_battle(deployed(chapter))
+        allies, enemies = saves.armies(save)
+        x, y = struct.unpack_from("<ii", save, saves.HERO + 29)
+        occupied = {struct.unpack_from("<ii", save, unit + 29) for unit in allies}
+        if (x, y - 1) in occupied:
+            raise ValueError(f"Blocked enemy position in chapter {chapter}")
+        struct.pack_into("<ii", save, enemies[0] + 29, x, y - 1)
+        start = (
+            load(1)
+            + click(2270, 155, 126)
+            + click(2400, 199, 147)
+            + taps(2900, 150, 158, 40, 35)
+            + frames(4300, 4550, 4900)
+            + taps(5350, 145, 156, 40, 35)
+            + frames(6800, 7200)
+        )
+        name = f"outcome-{chapter}"
+        if chapter in (10, 30, 43, 44):
+            yield Scene(name, save, start, 7222, target, 2 if chapter == 10 else 1)
+            continue
+        for option in range(2 if chapter in (15, 19, 26) else 1):
+            events = start
+            if chapter in (15, 19):
+                events += click(7300, 173 if option else 189, 173) + frames(7420, 7800)
+            elif chapter == 26:
+                events += taps(7300, 71 + 54 * option, 80, 125, 2)
+                events += frames(7570) + click(7720, 274, 125) + frames(7880)
+            else:
+                events += frames(7550)
+            events += taps(8000, 148, 158, 50, 65) + frames(11250, 11750)
+            end = 11772
+            if chapter == 28:
+                events += taps(11850, 149, 159, 45, 110) + frames(16800, 17100)
+                events += taps(17100, 149, 159, 45, 110) + frames(22050, 22500)
+                end = 22522
+            result = 20 if chapter == 19 and not option else target
+            yield Scene(f"{name}-{option}", save, events, end, result, 2 if chapter == 15 else 1)
+
+    for chapter, accept, target in ((36, False, 36), (36, True, 48), (38, True, 50)):
+        events = (
+            load(1)
+            + "2250 m 155 146 0\n"
+            + click(2360, 155, 146)
+            + frames(2460)
+            + click(2550, 199 if accept else 215, 168)
+            + frames(2680, 2980)
+            + taps(3180, 147, 157, 50, 55)
+            + frames(5930, 6230)
+        )
+        yield Scene(f"retreat-{chapter}-{int(accept)}", deployed(chapter), events, 6252, target)
 
 
 def advanced(base):

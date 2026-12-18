@@ -44,7 +44,7 @@ By default, `--verify` samples three of six strategy menus, two of three battlef
 | 192 | Observe locusts in January and the court scenes in March and April. Moving one required officer out of the city suppresses the March scene. |
 | Endings | Give all 43 cities to Liu Bei or Dong Zhuo. The player victory loads END, plays the credits through the final logo and exits. The opponent's unification returns to MAIN's menu. |
 
-The DOS comparison runs MAIN at 1BDE:C65E and the corresponding compiled blocks on the same seven city tables. It covers the original divided map, two unified maps and four changes to the last city. A different owner, no owner or either status bit in mask 0300h prevents unification. UI comparisons use [SHA-256 hashes](../tests/frames.py) of reviewed native frames for this Traditional Chinese data set. They do not establish DOS pixel parity. Full campaigns, elimination through the loss of the player's last city, custom officer creation and other scenarios remain untested.
+The DOS comparison runs MAIN at 1BDE:C65E and the corresponding compiled blocks on the same seven city tables. It covers the original divided map, two unified maps and four changes to the last city. A different owner, no owner or either status bit in mask 0300h prevents unification. UI comparisons use [SHA-256 hashes](../tests/frames.py) of reviewed native frames for this Traditional Chinese data set. They do not establish DOS pixel parity.
 
 Seven additional replays open Pingyuan with the expedition funds and troops.
 They compare military, personnel, diplomacy, domestic, trade, plot and advice
@@ -58,17 +58,56 @@ and 5 the last turn. Identical clicks advance the date, then check February
 reports, computer turns and the resulting map or prompt.
 
 The additional menu and February cases add 554 gameplay blocks,
-164 in module 4 at CS 2BD2h. The menu checks stop at different prompts.
-They leave the resulting officer assignments and subsequent monthly
-income unverified.
+164 in module 4 at CS 2BD2h. These menu checks stop at the prompts.
+
+## Saving and resuming orders
+
+The [Pingyuan tests](../tests/orders.py) use ten pairs of replays. Each
+pair saves in December, reloads that result in a fresh process and saves
+again in January. The tests check population, gold, grain, troop counts
+and officer assignments in both saves. They also check the other nine
+slots for changes.
+
+| Order | Observed result |
+| --- | --- |
+| No order, conscription, grain relief or sale | The control keeps 50,000 grain. Conscription raises the troop field from 600 to 601. Relief spends one grain. Selling 1,001 grain brings in 77 gold. |
+| Train for 1, 2, 11 or 12 months | Zhang Fei's assignment clears in January for one month. Longer assignments retain the original duration in the high nibble at 7755h and decrement the low nibble. |
+| Train or stay idle at 99 | After settlement the three city values read 100, 100, 99 with training and 99, 99, 99 without it. |
+
+The [other routes](../tests/routes.py) check a six-minute opening, all
+nine scenario selections, registration, seasonal reports and field and
+siege decisions at Nanpi. Seven starts in scenarios 1, 2, 4, 6 and 9
+produce saves. Each must retain its date, scenario and ruler selection
+on disk before the next process loads it. In the other starts the same
+clicks encounter different prompts and must leave the slot unchanged.
+
+The supplied `NBDATA.S4` already has one registered officer. The tests
+allocate 70 or 90 bonus points through the menus and check the second
+record, its name and all untouched records. An installation with a
+different officer roster may produce different frames.
 
 ## Extended coverage
 
 Use `--verify --coverage` to exercise all six strategy menus, the
-battlefield orders and four event setups in one run. The 51 Windows x64 gameplay
-replays reach 27,793 of 60,565 eligible blocks (45.89%). With 29,988 DOS
-comparison paths, total coverage is 60,565 of 60,565 (100%). The paths
+battlefield orders and four event setups in one run. The 137 Windows x64 gameplay
+replays reach 32,110 of 60,565 eligible blocks (53.02%) on the Traditional
+Chinese SAN486 release checked by the [generator](../generate.py).
+The 86 new replays add 4,317 blocks, including 3,141 in MAIN and 1,154
+in OPEN. A regular build reproduced 41 frames from 12 of the new replays
+and matched the resulting saves and officer records byte for byte.
+There are no special entries. The 29,988 DOS comparison paths
+cover every eligible block, giving a union of 60,565 of 60,565 (100%). The paths
 include the linked overlays, virtual method tables and driver loops. The
 [coverage report](../../../docs/build.md#guest-block-coverage) excludes
 22 launcher blocks for failed memory resize, driver EXEC failure and
 DOS critical errors that cannot occur with this host.
+
+Save-based verification is complete for this revision. The retained cases
+cover the union of the earlier suite and 288 trial replays. The largest
+remaining gameplay gaps in MAIN start at 7951:002B (3,004 blocks in the
+segment), 6C54:0114 (2,569) and 6200:0000 (2,257). Strategic saves cannot
+resume a specific deployment, duel or siege prompt. Reaching further
+branches depends on intervening AI orders and battle choices. All 28,455
+gameplay gaps remain in the inventory. An uninterrupted campaign, loss
+of the player's last city, every ruler and battle outcome, and other
+platforms remain untested.

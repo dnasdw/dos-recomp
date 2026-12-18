@@ -27,7 +27,7 @@ The light lettering on the gold menu background also appears in the DOS release.
 
 ## Story checkpoints
 
-`--verify` also builds three playable sets of slots in separate replay directories. Each starts with a copy of the save made during the Chenliu test. The run prints the paths in the order below. Launch the executable in a set's directory, press Enter, choose the second menu entry and pick a slot. The `slot-N` subdirectories hold replay inputs, traces and 640 × 480 BGRA frames for each slot.
+`--verify` also builds three playable sets of slots in separate replay directories. Each starts with a copy of the save made during the Chenliu test. Independent replay groups can print their paths in any order. Look for directories with `slot-N` subdirectories. Launch the executable in the parent directory, press Enter, choose the second menu entry and pick a slot. Each subdirectory holds the replay inputs, trace and 640 × 480 BGRA frames for one slot.
 
 | Slot | Story | Battle | Ending at Luoyang |
 | --- | --- | --- | --- |
@@ -65,20 +65,77 @@ ends orders and selects the first enemy in the opposing roster. Four
 frames check the intervening turn and the view of the selected unit.
 The original pair of files must remain unchanged.
 
-The four longer Julu replays add 295 gameplay blocks, 265 in module 5
-at CS 27F2h. The tests stop before the battle result. They leave other
-deployments and reinforcement orders open.
+These four Julu replays stop before the battle result.
 
 ## Extended coverage
 
-With `--verify --coverage`, four additional battle saves complete the
-deployment sample for parts 1/0 and 3/3. Five other slots start parts
-1/0, 1/1, 1/3, 3/3 and 4/1. Each replay checks the loaded chapter, a
-native frame and the absence of save writes.
+Save-based verification is **Complete** for the Traditional Chinese release
+on Windows x64. The [generator](../generate.py) pins all seven program hashes.
+The 110 gameplay replays reach **17,573 of 23,970 eligible blocks (73.31%)**.
+The 72 new cases add 3,470 blocks to the original 38 replays.
+No replay uses a special entry. The 9,601 DOS comparison paths cover all
+23,970 blocks, so the union counts **23,970 of 23,970 (100%)** once.
+The [coverage report](../../../docs/build.md#guest-block-coverage) still excludes
+27 unreachable shell blocks for low memory, missing mouse, driver EXEC failure
+and DOS critical errors. No gameplay gap was removed from the inventory.
 
-The 38 Windows x64 gameplay replays reach 14,103 of 23,970 eligible blocks (58.84%).
-With 9,601 DOS comparison paths, total coverage is 23,970 of 23,970 (100%).
-The extra states include a TF-DED image width, GRPDRV loop counters and
-the saved TF-SSC return stack. The [coverage report](../../../docs/build.md#guest-block-coverage)
-excludes 27 unreachable shell blocks for low memory, missing mouse,
-driver EXEC failure and DOS critical errors.
+### Reproducing the checks
+
+Run `uv run --locked build.py reko3 --game "<original game directory>" --verify --coverage`.
+The [campaign tests](../tests/campaign.py) use normal program starts and load
+paired files through the menu. Each group has its own copy of the resources.
+Each new case preserves the input pair, replay, trace, sampled frames and any
+second-slot output in a named subdirectory before the next cold start.
+Replaying the 72 new cases on a regular Windows x64 build reproduced all
+79 sampled frames and 170 save files byte for byte. Module loads and exits
+matched and both builds produced FM audio.
+
+- **Opening and ending.** OPEN plays through the series logo and starts a
+  second loop. Interrupting it returns to MAIN. In section 3/4/7, decline
+  both saves. MAIN at `17F6:8D29` passes ending value 3 to the shell.
+  END reads it at `0B00:3049` and takes the branch at `0B00:30AF`.
+  Check that it reads `END2GRP.R3` before `END1GRP.R3`, shows the epilogue
+  and returns through both resident drivers to the shell.
+- **Chenliu.** The first inventory byte is at MSAVE offset 069Fh for Liu Bei
+  and 06B1h for Guan Yu. Compare taking the Green Dragon Blade with giving it
+  back. With seven items, the blade occupies the last slot. With eight it
+  stays with Guan Yu. The first free index and resulting eight bytes agree
+  with DOS MAIN at `17F6:628C`. The store refuses a 50-gold manual at 49 gold,
+  accepts exactly 50 and allows another recipient when Liu Bei is full.
+  Selling the blade raises gold from 500 to 2,410. Canceling leaves 500.
+  The tests read the balance at MSAVE offset 23h and compare the three
+  inventories and the complete event file after saving to slot two.
+- **Deployment and Julu.** Try empty, full, canceled and accepted exchanges,
+  select and deselect officers, then deploy both brothers. Vary Liu Bei's
+  level and first item while keeping the route fixed. Check item descriptions,
+  the end-of-orders prompt and the enemy turn. After reinforcements, compare
+  the terrain restriction on fire with a different tactic, a bomb, a landslide
+  book and a direct attack on the adjacent infantry.
+- **Other sections.** Four extra battle saves complete the deployment sample
+  for parts 1/0 and 3/3. Five slots start parts 1/0, 1/1, 1/3, 3/3 and 4/1.
+  Twelve further checkpoints include Hulao Pass and its first enemy turn.
+  Check the chapter resources, frames and absence of save writes.
+
+### Why the remaining gaps stay open in the block report
+
+Screening 225 section starts across 18 scenario parts showed why a section
+number alone cannot reproduce the whole campaign. Some late battles require
+an existing roster or an initialized map. Loading 4/2/3 directly from the
+Chenliu seed left the far pointer at `DS:D37F` null. Replaying the original
+DOS instructions at `27F2:F6FF` with that state reproduced the write to the
+timer vector at `0000:0020`. The invalid checkpoint and other inconsistent
+deployments contribute no replay to the suite. The normal route into that
+part of the final battle remains unverified.
+
+The report lists all 6,397 gameplay gaps by module and address.
+
+| Program | Unreached | Limits of the saved checkpoints |
+| --- | ---: | --- |
+| Shell, SBOPL2, GRPDRV and TF-DED | 1,025 | Driver state, drawing modes and loop counts, including `0300:03F1`, `0480:357D` and `0A00:01D3`. |
+| OPEN and END | 2,094 | Shared runtime, message lookup and buffered I/O, including OPEN `0B00:125A` and `0B00:1CDE`, and END `0B00:15D2` and `0B00:2056`. Neither program loads campaign saves. |
+| MAIN | 3,278 | 329 blocks in 0B00h, 1,367 in 17F6h, 1,446 in 27F2h and 136 in 37F0h. Examples include event handling at `17F6:DF56`, targeting at `27F2:A782`, live map updates at `27F2:F61A` and roster handling at `37F0:15E2`. |
+
+The remaining battle and event branches depend on prior campaign decisions,
+unit positions, terrain and turn history. The prepared pairs do not restore
+all of those conditions. The suite leaves full campaign progression, every
+possible battle outcome, long-term saves and other platforms untested.

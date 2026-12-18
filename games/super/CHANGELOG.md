@@ -6,6 +6,7 @@ Changes to the [Super desktop port](README.md) follow [Keep a Changelog](https:/
 
 ### Added
 
+- Save-based checks for map discoveries, church blessings, chapter choices, turn-eight promotions, the slot editor and keyboard targeting.
 - Static recompilation of the Traditional Chinese DOS/4GW CD release, version 1.70.
 - SDL3 graphics and input, DIGPAK and MIDPAK services, and CUE, ISO and Ogg Vorbis playback.
 - Independent asset staging, a title test, new game and save round trips, and combat through the start of turn four.

@@ -7,7 +7,8 @@
 - Desktop static recompilation of the Traditional Chinese CD edition, including the launcher, original FM drivers and the strategy and tactical overlays.
 - Direct read-only ISO 9660 access, a 640 × 400 game viewport, mouse and keyboard input and local DOS save slots.
 - DOS mouse comparisons, file and cursor tests, and replays covering startup, saving, loading and a tactical encounter.
-- Twelve named checkpoint saves built from the supplied game, with seeded scenario, strategy and tactical samples, three story events and four faction outcomes.
+- Fourteen named checkpoint saves built from the supplied game, with scenario, strategy and tactical samples, three story events and four faction outcomes.
+- Campaign replays for event timing, officer assignments, consecutive encounters and byte-for-byte reloads after strategic and tactical decisions.
 
 ### Fixed
 

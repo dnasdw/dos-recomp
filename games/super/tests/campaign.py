@@ -10,8 +10,8 @@ from pathlib import Path
 
 from common import replay as runs
 
-from . import scenarios
-from .saves import HERO, slot_directory
+from . import discoveries, navigation, scenarios
+from .saves import HERO, ITEMS, armies, slot_directory
 from .smoke import MENU, frame, prepare
 
 # SHA-256 of the ordered scene names and per-scene frame digests. Keep
@@ -32,6 +32,19 @@ EXPECTED = {
     "round-4": "3edb517e4dcebb1c05d7e50ccd0bf9da177d6df650ffb0d9899c9cfa96c06af3",
     "round-5": "f7940cfc7aaf4d45b32d4d0a5a4d43ba57b3328173da599685b569a198ae5d12",
     "round-6": "366d86419bcff287eb66752e2b1efc51ea0df1429d30a4d0bb110aa1098ccf44",
+    "discoveries": "56dd097bab06edb05c52bd9a9f921cf85bb45c4515d9021e9b677e05a83a10d9",
+    "alternatives": "41c5b467c1b042c59fae26027ce2df6bd8723a06ef8e64f6c2241310e64a5b2c",
+    "outcomes": "cf4fa509527247398f4f5886c8c0f8b57c562bc74212fa5d28c9fa4a695aa755",
+    "keyboard": "b0bb1c73684cb51e1da05a8503952c1cd02fdc291317917eaf0053e9a3557a9b",
+    "second-turn": "737af5f17d627537aad3a878500bd8d6a7e0006bbe1f67357e65d7313f77fe49",
+    "third-turn": "859a90dfee18e2768f0ab8c432d7216a8fc5901acaa03b83eec88481687781ad",
+    "blessings": "7429aaf6d9554ca571ef5edee164b7e8cbc7c15e61ef5a1434afaa9780d15b49",
+    "awards": "e741aad51b0d856c8c1790768550fb22cdf183646fb00729c6b73fb1b1473c71",
+    "slots": "94593c464bd6a98d2f46bab9132153283c47205dd933c6914bda851886183cd3",
+    "roster": "e87edea8890e12ed365aaa551590cf36b1d45fe2c88e64e2970ba7b62ad5993e",
+    "shortcuts": "9a861248a57173d80b2f30f1025f605521a3eca23fb4f2248b060253bd546469",
+    "directions": "a8ad8ba64c6b3dc8283b2ffb1b3915018a89103f98090560f231d1fd6272ed65",
+    "revisit": "f83ccc8bdfe7d7ff526314b522022e4fb5f82128a02f9e68896a272beb2f6ceb",
 }
 
 
@@ -67,6 +80,22 @@ def play(exe, assets, root, scene):
     stage, turn = map(int, match.groups())
     if stage != scene.stage or turn != scene.turn:
         raise AssertionError(f"{run}: unexpected stage/turn {stage}/{turn}")
+    if isinstance(
+        scene, (discoveries.Discovery, discoveries.Blessing, discoveries.Award, navigation.Slot)
+    ):
+        scene.check(run)
+    if scene.name in ("outcome-15-0", "outcome-15-1"):
+        # Both choices advance to turn two.
+        # Check both the story flag and the enemy's status in slot ten.
+        current = (run / "uj10.sav").read_bytes()
+        allies, enemies = armies(current)
+        spared = scene.name == "outcome-15-0"
+        if (
+            struct.unpack_from("<III", current, 20) != (0, 15, 2)
+            or current[allies.stop + 4 + ITEMS + 23] != int(spared)
+            or current[enemies[0] + 45] != (0x20 if spared else 0xA0)
+        ):
+            raise AssertionError(f"{run}: chapter 15 choice did not survive autosave")
     if scene.name.startswith("promotion-"):
         before = int(scene.name.split("-")[1])
         current = (run / "uj10.sav").read_bytes()
@@ -97,13 +126,16 @@ def check(exe, game, work, base):
     def replay(scene):
         return play(exe, assets, root, scene)
 
-    def reload(chapter):
+    def deployed(chapter):
         # Use the actual autosave from the deployment, unchanged, with a
         # fresh index and process. A second synthetic save could mask bugs.
         save = (root / f"deploy-{chapter:02}" / "uj09.sav").read_bytes()
         if struct.unpack_from("<III", save, 20) != (0, chapter, 1):
             raise AssertionError(f"Invalid chapter {chapter} autosave")
-        return scenarios.fight(save, chapter)
+        return save
+
+    def reload(chapter):
+        return scenarios.fight(deployed(chapter), chapter)
 
     def resume(chapter, turn):
         source = f"fight-{chapter:02}" if turn == 2 else f"round-{chapter}-{turn - 1}"
@@ -130,6 +162,19 @@ def check(exe, game, work, base):
         "advanced": scenarios.advanced(base),
         "panels": scenarios.panels(base),
         **{f"round-{t}": rounds(t) for t in range(2, 7)},
+        "discoveries": discoveries.cases(base, deployed),
+        "alternatives": discoveries.alternatives(base, deployed),
+        "outcomes": scenarios.chapter_outcomes(deployed),
+        "keyboard": scenarios.keyboard(base),
+        "second-turn": (resume(c, 2) for c in (5, 8, 21, 22, 37, 41, 44, 46)),
+        "third-turn": (resume(c, 3) for c in (5, 24, 37, 41, 44, 46)),
+        "blessings": discoveries.blessings(base),
+        "awards": discoveries.awards(deployed),
+        "slots": navigation.slots(base),
+        "roster": navigation.roster(base),
+        "shortcuts": navigation.shortcuts(base),
+        "directions": navigation.directions(base),
+        "revisit": discoveries.revisit(root),
     }
     count = 0
     with (

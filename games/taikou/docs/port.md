@@ -26,15 +26,17 @@ Static discovery follows relocated callbacks and near jump tables. It also inclu
 
 The campaign replay spends the starting bonus on diplomacy, follows the messenger to the castle council and issues two Wait commands in the first battle. A separate save test enables the first slot of the newly formatted file and dates it 24 May 1560 to reach the map outside the opening sequence. It saves through the game menu to slot five, verifies that the other records are unchanged, restarts from slot five and exits through the launcher. These four replays cover 21 frame hashes.
 
-The [scene tests](../tests/scenes.py) compare 70 frame hashes across 28 scenarios and three restarts. Four replays load the same Okehazama council and check the first field menu before choosing unit information, a challenge, a rally or retreat. Thirteen routes use the same Owari slot without the council summons. They cover the information panels, officer details, visits, system settings, travel to Kyoto and movement across the field map. Each checks that the five-slot file stays unchanged.
+The [scene tests](../tests/scenes.py) use 86 reference frames across 32 scenarios and three restarts. Four replays load the same Okehazama council and check the first field menu before choosing unit information, a challenge, a rally or retreat. Thirteen routes use the same Owari slot without the council summons. They cover the information panels, officer details, visits, system settings, travel to Kyoto and movement across the field map. Each checks that the five-slot file stays unchanged.
 
 The dice reference test enters MAIN at 4006:4E56 after the roll animation. It compares the sorted faces, result code and stack pointer for all 216 ordered rolls with the DOS routine. A separate DOSBox-X run of the Azuchi save matched the messenger dialogue, castle and portrait frames pixel for pixel after palette mapping and matching the blinking dialogue marker.
 
-Additional Windows checks covered the uninterrupted opening and a copy of an existing DOS save. A DOSBox-X reference run launched the COM-format body of `KOEI.EXE` with EMS enabled. The main menu matched the native frame pixel for pixel after mapping VGA indices to native colours. Full campaigns, complete battles, natural progression into the ending and other ending variants remain unverified.
+Two additional replays let the opening finish or press Enter at 102 seconds. They check seven frames, including the illustrated scroll and the same Chinese menu reached by the early skip. Each replay starts in a fresh directory and follows the launcher from OPEN to MAIN.
+
+Additional Windows checks used a copy of an existing DOS save. A DOSBox-X reference run launched the COM-format body of `KOEI.EXE` with EMS enabled. The main menu matched the native frame pixel for pixel after mapping VGA indices to native colours.
 
 ## Playable scene saves
 
-Run `--verify` with the original game directory. The second replay path printed by the build points to a fresh `.work/taikou/scenes-*/` directory. Open the executable inside **Story**, **Sunomata** or **Actions** and choose 繼續進度. Count slots from the top. The tests write to separate copies in the test and reload directories.
+Run `--verify` with the original game directory. Look for the fresh `.work/taikou/scenes-*/` path in the build output. Open the executable inside **Story**, **Sunomata** or **Actions** and choose 繼續進度. Count slots from the top. The tests write to separate copies in the replay directories.
 
 The sample uses seed `1103922735` to draw five story events and three menu activities and to set the two wagers. Sunomata is included as a separate control. Each fixture starts from the game's own fifth-slot save. The builder adjusts dates, event flags, council summons and money, and recalls the armies already marching in the opening scenario for later dates. These saves exercise individual scenes. They skip historical prerequisites and retain much of the starting world.
 
@@ -61,21 +63,83 @@ trigger the council summons and reach May 2. December 27, 1565 advances
 to January 2, 1566. Save back to slot three and check both date fields,
 Owari and every byte outside that slot and its directory entry.
 
-The calendar cases add 964 gameplay blocks, 748 in MAIN at CS 12FEh.
-They stop after the save. Following the summons to the next council
-remains open.
+## Continuing a saved campaign
 
-## Ending coverage
+The [campaign tests](../tests/campaigns.py) start a new process for each
+route. They load the slot from the title menu and check the resulting
+frames against the [reference hashes](../tests/campaigns.sha256). When the
+game writes a save, the tests compare the date in both locations and
+check every byte outside the selected record and its directory entry.
 
-With `--verify --coverage`, the launcher sees the result of a successful
-campaign in place of MAIN. END validates a five-byte `END.STA` for variant
-0 or 8. Each run checks a distinct frame, removal of the record and the
-return through the launcher to DOS.
+| Starting point | What the tests check |
+| --- | --- |
+| Owari after the calendar change | Answer the May and January summons. The May route clears the summons, saves on May 5 and reopens the same slot. Separate audiences vary rank and council choices. |
+| Okehazama | Move to two different hexes in heavy rain or choose Wait. Early clicks on the map leave the file unchanged. The longer run saves in Owari on May 21, sets history bit 0 and clears event 0. Restart from that slot. |
+| Kanegasaki and Anegawa | Follow the rear guard to the field. Compare Rally and Wait at Anegawa and follow the longer route back to the map. |
+| Mount Hiei and Sunomata | Mount Hiei ends on September 19 with history bits 0–4 set. Sunomata advances from stage 1 to stage 2. Reload both results and try three departures from the latter. |
+| Okazaki tavern | A drink costs 100 mon. With 500, 600 or 700 mon before a requested 500-mon card bet, the winning balances are 800, 1,000 and 1,100 mon. Also check an empty purse, the last drink and dice play. |
 
-The 39 Windows x64 gameplay replays reach 10,679 of 31,933 eligible blocks (33.44%).
-Two special entries add 1,393 blocks, including 1,390 in END. With 15,230
-DOS comparison paths, total coverage is 31,933 of 31,933 (100%). The paths
-include initialized blitter slots and the CRT's stack-generated interrupt
-stubs. The [coverage report](../../../docs/build.md#guest-block-coverage)
-excludes 20 launcher blocks for EXEC failures and DOS critical errors
-that this host cannot deliver.
+### Okazaki clinic
+
+Walk east from the gate and enter the doctor's house. MAIN at
+`12FE:BED6` changes the diagnosis at 20, 61 and 90 health. The test pairs
+are 19/20, 60/61 and 89/90. Below 90, the fee in hundreds of mon is
+`floor((100 - health) / 2)`. At 90 the doctor sends the player away.
+
+At 60 health, paying exactly 2,000 mon leaves zero and restores health
+to 100 on May 12. Declining leaves 2,000 mon and 60 health on May 11.
+With only 1,900 mon, delay the visit by 180 ms to change the random draw.
+At that timing, officer byte +53 set to 79 prevents a waiver and 80
+allows one. The paid and free treatments both have cold restart checks.
+
+In a separate check, the DOS routine at `12FE:BED6` produced the same
+health and balances as all eleven written slots. This comparison supplied
+the recorded choice and random outcome and skipped display and clock
+calls. It checks the calculations independently of the native frame hashes.
+
+### Ending through MAIN
+
+Load the May 29, 1565 slot with no pending event. MAIN at `12FE:2659`
+checks the low nibble of byte +24 in the player's faction record.
+With 9, play continues in MAIN. With 10, MAIN writes the five-byte
+`END.STA` and exits with code 1. The launcher starts END, which reads
+and removes the file, shows the ending and returns through the launcher
+to DOS. Six runs vary rank and history bits, including ranks 0 and 8 with
+empty histories. They replace both direct END entries.
+
+## Coverage
+
+Save-based verification is complete on Windows x64 for the Traditional
+Chinese release identified by the [five executable hashes](../generate.py).
+The 128 gameplay replays reach 15,825 of 31,933 eligible blocks (49.56%).
+The 87 campaign follow-ups check 281 frames and add 4,274 blocks, including
+1,451 in END. Normal starts cover all 1,393 blocks previously unique to
+the two special entries. No special entries remain. A regular build
+matched all 281 frame hashes and all 21 written save files byte for byte.
+
+The [coverage report](../../../docs/build.md#guest-block-coverage) counts
+15,230 DOS comparison paths with 135,758 block visits. The combined union
+is 31,933 of 31,933 (100%). It includes initialized blitter slots and
+stack-generated interrupt stubs. The same 20 launcher blocks for failed
+EXEC calls and DOS critical errors remain excluded.
+
+The retained replays cover every block seen in 399 exploratory runs.
+These tried ranks 0–8, different story stages, council timings, town
+routes, treatment and wager thresholds, field orders and delays of up
+to several minutes in battle. The saved world records do not preserve
+the live command menu, animation or battle turn. For example, a second
+attempt to save during the January encounter still leaves the original
+slot unchanged. Replaying Kanegasaki to 540 seconds gave no more blocks
+than the shorter route.
+
+Of the 16,108 blocks still outside gameplay, 14,725 are in MAIN.
+The largest groups are at CS 4006h (4,197), 2170h (3,615), 3087h (2,736)
+and 12FEh (2,707). Examples include the packed skill checks at
+`4006:0008`, foreign castle access at `2170:0014` and branches of the
+field logic calling `3087:D7D3`. Reaching further combinations would
+require matching officer orders, allegiances and live battle state across
+multiple turns. The other gaps are in the launcher and FM driver (151),
+OPEN (571) and END (661), including font and display paths outside the
+tested scenes. All remain in the inventory. Uninterrupted campaigns,
+every battle outcome, every ending history and other platforms remain
+untested.

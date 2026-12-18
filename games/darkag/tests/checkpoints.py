@@ -191,8 +191,39 @@ def check(exe, game, work, image, source):
     print(f"Verified 20 checkpoint replays, {melee} DOS melee rolls and {count} HP results")
 
     party_menu(exe, game, root, source)
+    empty_slots(exe, game, root, source)
     if replay.coverage_dir is not None:
         fields(exe, game, root, source, image, bank)
+
+
+def empty_slots(exe, game, root, source):
+    # Select empty stone and inventory cells, cancel the formation dialog,
+    # inspect the load list and save to the second row. The low HP makes
+    # accidental use of the party's single medicine visible in the payload.
+    slot = checkpoint(source, 5, 48, 48, party=True, hp=15)
+    run = prepare(game, root, name="empty-slots")
+    first = run / "DKGD.0"
+    first.write_bytes(slot)
+    clicks = [
+        (800, 211, 214), (2400, 16, 48), (3500, 108, 78), (4600, 385, 265),
+        (5700, 55, 134), (6800, 385, 265), (7900, 55, 134), (9000, 81, 45),
+        (10100, 108, 78), (11200, 80, 148), (11900, 16, 80), (13000, 16, 144),
+        (14000, 443, 262), (15100, 81, 45), (16300, 16, 176), (17500, 75, 246),
+        (18600, 81, 45), (19700, 16, 176), (20800, 16, 176), (21900, 16, 176),
+        (23900, 81, 231), (25000, 128, 248), (26100, 266, 232),
+    ]
+    frames = {
+        11100: "aff7bff8d83c0bd2b919505eda230bed703d0b0bb29a0602f72c940ace3aeb97",
+        16000: "47cce18cd7326caf9696d86c2090c7a80d71fdd936fd3154f893f80129634aff",
+        19200: "0ce3a7b6bed2cc72d0a63f2c785c6ebfceb0882b1399fc9e317faaf1dca599d3",
+        23500: "0416a64d2c9d72c9440d7fc94f08b028c4a6fb361d22d1b4952cb56a4491e528",
+        27300: "287fd89f66000ccb8db8f1bf4cebf07680fc9bc5581e1add9b105133f8ef8beb",
+    }
+    trace = play(exe, run, clicks, frames)
+    assert trace.lower().count("rb+ dkgd.0 ") >= 2 and first.read_bytes() == slot
+    saved = (run / "DKGD.1").read_bytes()
+    assert int.from_bytes(saved[0x32:0x36], "little") == int.from_bytes(slot[0x32:0x36], "little") + 1
+    assert saved[0x100:] == slot[0x100:]
 
 
 def party_menu(exe, game, root, source):

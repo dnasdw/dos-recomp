@@ -5,7 +5,7 @@ import struct
 import subprocess
 
 from analyze import load_mz, load_mz_overlays
-from unicorn import UC_ARCH_X86, UC_MODE_16, UC_ERR_EXCEPTION, Uc, UcError
+from unicorn import UC_ARCH_X86, UC_ERR_EXCEPTION, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import (
     UC_X86_REG_AX,
     UC_X86_REG_BX,
@@ -24,7 +24,7 @@ from unicorn.x86_const import (
 from common.dos import checked_file
 
 from ..generate import BASE, HASHES, OVERLAY
-from . import scenarios, smoke
+from . import orders, routes, scenarios, smoke
 
 
 def machine(cs, data):
@@ -194,4 +194,7 @@ def check(exe, game, work):
     )
     print("Verified a single duel and return to the duel menu")
     seed = int(os.environ.get("SAN4PK_SEED", "0x53414E34"), 0)
-    scenarios.check(exe, game, work, data, seed=seed)
+    root = scenarios.check(exe, game, work, data, seed=seed)
+    army = scenarios.expedition(data)
+    orders.check(exe, game, root, army)
+    routes.check(exe, game, root, data, army)

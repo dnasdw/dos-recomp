@@ -31,22 +31,27 @@ def prepare(game, work):
     return run
 
 
-def play(exe, run, clicks, frames, *, shutdown=False, ending=False):
+def play(exe, run, clicks, frames, *, shutdown=False, ending=False, keys=(3000, 8300)):
     # Enter during OPEN and again at MAIN's keyboard prompt.
     events = [(t, "f", 0, 0, t) for t in frames]
-    for t in (3000, 8300):
+    for t in keys:
         events += [(t, "k", 0, 0, 28), (t + 50, "k", 0, 0, 156)]
     for t, x, y in clicks:
         events += [(t - 50, "m", x, y, 0), (t, "m", x, y, 1), (t + 75, "m", x, y, 0)]
     if shutdown:
         events.append((35000, "w", 0, 0, 0))
-    script = "".join("%d %s %d %d %d\n" % event for event in sorted(events))
-    trace = replay(exe, run, script)
+    script = "".join(f"{t} {op} {x} {y} {v}\n" for t, op, x, y, v in sorted(events))
+    trace = replay(exe, run, script, timeout=180 if max(frames) > 300000 else 90)
     expected = "0123452" if ending else "012342" if shutdown else "01234"
     assert re.findall(r"^\d+ load (\d+)", trace, re.MULTILINE) == list(expected), trace
     # The optional AVG driver is absent on this release.
     assert "failed" not in trace.replace("rb AVGDRV$$ failed", ""), trace
-    assert "mouse 1 0480:574c" in trace and "EMS allocate 4 pages for 8" in trace
+    assert "mouse 1 0480:574c" in trace
+    # MAIN allocates EMS only after the second Enter dismisses its prompt.
+    if len(keys) == 1:
+        assert "EMS allocate" not in trace
+    else:
+        assert "EMS allocate 4 pages for 8" in trace
     assert re.search(r"OPL [1-9]\d* PCM 0 peak [1-9]", trace), trace
     for t, digest in frames.items():
         assert f"frame {t} module " in trace, trace

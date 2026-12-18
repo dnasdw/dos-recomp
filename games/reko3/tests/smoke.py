@@ -26,8 +26,9 @@ def prepare(game, work):
 
 def play(exe, run, clicks, frames, loads="01235", until=None):
     events = [(500, "k", 0, 0, 28), (580, "k", 0, 0, 156)]
-    for t, x, y in clicks:
-        events.extend([(t, "m", x, y, 0), (t + 50, "m", x, y, 1), (t + 170, "m", x, y, 0)])
+    for t, x, y, *button in clicks:
+        mask = button[0] if button else 1
+        events.extend([(t, "m", x, y, 0), (t + 50, "m", x, y, mask), (t + 170, "m", x, y, 0)])
     events.extend((t, "f", 0, 0, t) for t in frames)
     if until:
         events.append((until, "w", 0, 0, 0))

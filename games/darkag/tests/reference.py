@@ -13,6 +13,7 @@ from unicorn.x86_const import (
     UC_X86_REG_CS,
     UC_X86_REG_DI,
     UC_X86_REG_DS,
+    UC_X86_REG_DX,
     UC_X86_REG_ES,
     UC_X86_REG_IP,
     UC_X86_REG_SI,
@@ -22,7 +23,7 @@ from unicorn.x86_const import (
 
 from common.dos import word
 
-from ..generate import BASE, DATA, MAIN
+from ..generate import AUX, BASE, DATA, MAIN, TABLES
 
 
 def machine(image):
@@ -69,7 +70,10 @@ def check_event(uc, bank, slot, trace, *, conditional):
     uc.mem_write(0x43220, data)
     execute(uc, 0xE0D0, 0xE0FD)
     entry = word(data, uc.reg_read(UC_X86_REG_BX) + 4)
-    scripts = re.findall(r"^script (\w+)$", trace, re.M)
+    # Map 011C has no entry script. Its exit to 011D starts a different
+    # script, which must not be mistaken for the one selected above.
+    trace = re.split(r"^map \w+$", trace, maxsplit=2, flags=re.MULTILINE)[1]
+    scripts = re.findall(r"^script (\w+)$", trace, re.MULTILINE)
     assert (int(scripts[0], 16) if scripts else 0) == entry
     if conditional:
         # Execute the E5 flag test and F1/F2 branch, stopping after each
@@ -79,8 +83,52 @@ def check_event(uc, bank, slot, trace, *, conditional):
         uc.reg_write(UC_X86_REG_BX, entry)
         for _ in range(2):
             execute(uc, 0xE268, 0xE273)
-        branch = re.search(r"^branch (\w+)$", trace, re.M)
+        branch = re.search(r"^branch (\w+)$", trace, re.MULTILINE)
         assert branch and int(branch[1], 16) == uc.reg_read(UC_X86_REG_BX)
+
+
+def medicine_hp(image, unit, hp, maximum):
+    # The recovery item runs effect 6. Stop before the visual effect.
+    uc = machine(image)
+    address = DATA * 16 + unit + 14
+    uc.mem_write(address, struct.pack("<HH", hp, maximum))
+    uc.reg_write(UC_X86_REG_SI, unit)
+    uc.reg_write(UC_X86_REG_CS, AUX)
+    uc.emu_start(AUX * 16 + 0x2565, AUX * 16 + 0x257B, count=12)
+    assert uc.reg_read(UC_X86_REG_IP) == 0x257B
+    return word(uc.mem_read(address, 2), 0)
+
+
+def check_trade(image, slot, item, quantity, trace):
+    """Run the DOS purchase or sale up to its first message or display refresh."""
+    uc = machine(image)
+    uc.mem_write(DATA * 16 + 0x9129, slot[0x380:0x480])
+    uc.reg_write(UC_X86_REG_ES, TABLES)
+    uc.reg_write(UC_X86_REG_CS, AUX)
+    uc.reg_write(UC_X86_REG_DX, abs(quantity))
+    if quantity > 0:
+        # The merchant always has the selected item on the first row.
+        uc.mem_write(TABLES * 16 + 0x2A2A, b"\0")
+        uc.mem_write(TABLES * 16 + 0x2A16, bytes([item]))
+        ip = 0x300D
+    else:
+        uc.mem_write(TABLES * 16 + 0x2E60, bytes([item]))
+        ip = 0x3310
+    # Stop at the inventory limit, insufficient funds, purchase or sale.
+    for _ in range(48):
+        uc.emu_start(AUX * 16 + ip, AUX * 16 + 0x3340, count=1)
+        ip = uc.reg_read(UC_X86_REG_IP)
+        if ip in (0x302A, 0x305A, 0x307C, 0x333D):
+            break
+    else:
+        raise AssertionError(hex(ip))
+    trades = re.findall(r"^trade (.*)$", trace, re.MULTILINE)
+    if ip in (0x302A, 0x305A):
+        assert not trades
+    else:
+        stock = uc.mem_read(DATA * 16 + 0x9129 + item, 1)[0]
+        money = word(uc.mem_read(DATA * 16 + 0x9227, 2), 0)
+        assert trades == [f"{item} {stock} {money}"], (ip, item, stock, money, trades)
 
 
 class Hit(NamedTuple):
@@ -112,9 +160,9 @@ def melee_roll(uc, snapshot, source, target):
 def check_damage(uc, trace):
     # Replay each native pre-hit HP and damage value independently. Units
     # can recover HP between attacks. The lethal melee path ends before SFX.
-    rolls = iter(re.findall(r"^roll (.*)$", trace, re.M))
-    attacks = re.findall(r"^damage (.*)$", trace, re.M)
-    results = re.findall(r"^hp (\w+) (\d+)$", trace, re.M)
+    rolls = iter(re.findall(r"^roll (.*)$", trace, re.MULTILINE))
+    attacks = re.findall(r"^damage (.*)$", trace, re.MULTILINE)
+    results = re.findall(r"^hp (\w+) (\d+)$", trace, re.MULTILINE)
     hits = []
     for attack, (unit, remaining) in zip(attacks, results, strict=True):
         ms, kind, source, target, hp, damage = attack.split()

@@ -8,6 +8,7 @@
 - Planar VBE mode 102h and support for the resident graphics driver's mouse interrupt chain.
 - DOS reference checks and desktop replays for starting a campaign, saving, loading, advancing a turn, quitting and duelling.
 - Seeded save replays for historical events, strategic commands, field battles and both unification outcomes. Seven city tables check the victory condition against DOS MAIN.
+- Paired December and January save checks for Pingyuan orders, plus officer registration, scenario restarts, seasonal events and siege replays.
 
 ### Fixed
 

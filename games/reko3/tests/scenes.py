@@ -2,8 +2,6 @@
 
 import struct
 
-from common import replay
-
 from . import smoke
 
 # Frozen sample from Random(0x524B33). See docs/port.md for the populations.
@@ -92,6 +90,19 @@ def deployment():
 
 def julu_start():
     return deployment() + advance(22900, 27600) + [(30900, 342, 295)]
+
+
+JULU_MOVE = [(35000, 545, 88), (37500, 470, 122), (42400, 190, 182)]
+
+
+def third_turn():
+    # Wait twice, acknowledge the reinforcements and move beside the infantry.
+    orders = JULU_MOVE + [
+        (48000, 245, 260), (51000, 220, 232),
+        (119500, 470, 122), (124000, 255, 244), (129000, 200, 323), (132000, 220, 232),
+    ]
+    orders += [(192000 + i * 900, 300, 312) for i in range(16)]
+    return orders + [(224000, 545, 88), (226000, 470, 122), (229000, 318, 279)]
 
 
 def battles():
@@ -219,11 +230,6 @@ def check(exe, game, work, seed, compare_flags):
                 (run / name).rename(evidence / name)
             print(f"Verified {title} in slot {slot + 1}", flush=True)
 
-    julu_orders(exe, game, work, seed)
-    inspect_enemy(exe, game, work, seed)
-    if replay.coverage_dir is not None:
-        extra_sections(exe, game, work, seed)
-
 
 def julu_orders(exe, game, work, seed):
     def play(orders, frames):
@@ -280,29 +286,18 @@ def julu_orders(exe, game, work, seed):
 
     # After moving, check the distinct messages for an out-of-range
     # attack, no available tactics and an empty inventory. Then wait.
-    move = [(35000, 545, 88), (37500, 470, 122), (42400, 190, 182)]
     for y, digest in (
         (180, "c7a9a1c43e1be3a204b5afd04dcfebd02a05e7702cde6f8f183f59cf59bb1fc9"),
         (212, "bd4a72929e0bef922da1c11838f065bdfcd9e3312fd2aad83caebb3a6e4f8e36"),
         (237, "a0ec6459206912c0fea0ab07111868ebdf6f7920e64b71e62ff0a4579ee6e9e1"),
     ):
-        orders = move + [(48000, 245, y), (51000, 245, 256), (53000, 220, 203)]
+        orders = JULU_MOVE + [(48000, 245, y), (51000, 245, 256), (53000, 220, 203)]
         play(orders, {
             49500: digest,
             53800: "9648352232d988445a141fa870d9b5a3f6170910f42fbf0252c551a93580e248",
         })
 
-    # Select Liu Bei from the friendly roster, advance and wait twice.
-    orders = move + [
-        (48000, 245, 260), (51000, 220, 232),
-        (119500, 470, 122), (124000, 255, 244), (129000, 200, 323), (132000, 220, 232),
-    ]
-    # Acknowledge reinforcements and attack the adjacent infantry on turn 3.
-    orders += [(192000 + i * 900, 300, 312) for i in range(16)]
-    orders += [
-        (224000, 545, 88), (226000, 470, 122), (229000, 318, 279),
-        (234000, 255, 281), (236000, 351, 278),
-    ]
+    orders = third_turn() + [(234000, 255, 281), (236000, 351, 278)]
     frames = {
         47500: "744935554aca4bc0274eecac2ea49208a09ddf1235ab076c1e7823c80f9a5188",
         223000: "59ba6abbb5fabf3332048ba89afa4f5a7af1c22ee9bee8e4cad25405c2ccb1cd",

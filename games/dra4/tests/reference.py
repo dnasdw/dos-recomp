@@ -1,9 +1,9 @@
-"""Run the original EXEPACK stub and the DOS interpreter's attack seed commands."""
+"""Run the original EXEPACK stub, item commands and battle target search."""
 
 import struct
 
 from analyze import load_mz
-from unicorn import UC_ARCH_X86, UC_HOOK_INTR, UC_MODE_16, Uc, x86_const as x
+from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_HOOK_INTR, UC_MODE_16, Uc, x86_const as x
 
 from common.dos import checked_file, word
 from ..generate import BASE, HASHES, MAIN, images
@@ -26,6 +26,40 @@ def check_unpacker(game):
     assert uc.mem_read(BASE * 16, len(data)) == data
     print(f"Verified EXEPACK entry, stack and {len(data)} relocated bytes")
     return data
+
+
+def fort(image, terrain, units):
+    """Return the DOS target and whether unit 33 has already reached it."""
+    ds, es = 0x1A0D, 0x130D
+    table, header, cells = 0x1800, 0x5000, 0x5200
+    uc = Uc(UC_ARCH_X86, UC_MODE_16)
+    uc.mem_map(0, 0x100000)
+    uc.mem_write(BASE * 16, image)
+    uc.reg_write(x.UC_X86_REG_CS, MAIN)
+    uc.reg_write(x.UC_X86_REG_SS, BASE)
+    uc.reg_write(x.UC_X86_REG_SP, 0x740)
+    uc.reg_write(x.UC_X86_REG_DS, ds)
+    uc.reg_write(x.UC_X86_REG_ES, es)
+    uc.mem_write(ds * 16 + 0x8000, struct.pack("<H", header))
+    uc.mem_write(ds * 16 + 0xBF6C, struct.pack("<HH", table, 1))
+    uc.mem_write(es * 16 + header + 0x22, struct.pack("<HHH", cells, 19, 10))
+    uc.mem_write(es * 16 + cells, terrain)
+    uc.mem_write(es * 16 + table, bytes(units))
+    # The script activates the squad at full strength before its first order.
+    uc.mem_write(es * 16 + table + 33 * 70, b"\x99")
+    # Operation 20 converts MAP01.DAT's 228-byte rows into 19 cells each.
+    uc.emu_start(MAIN * 16 + 0x8F3B, MAIN * 16 + 0x8F81, count=5000)
+    assert uc.reg_read(x.UC_X86_REG_IP) == 0x8F81
+    uc.mem_write(ds * 16 + 0xBF6C, struct.pack("<H", 33))
+    # Stop before switching to the ordinary search or returning the coordinates.
+    def matched(machine, address, size, _):
+        machine.emu_stop()
+
+    uc.hook_add(UC_HOOK_CODE, matched, begin=MAIN * 16 + 0x9A11, end=MAIN * 16 + 0x9A14)
+    uc.emu_start(MAIN * 16 + 0x9870, MAIN * 16 + 0x9AD6, count=5000)
+    ip = uc.reg_read(x.UC_X86_REG_IP)
+    assert ip in (0x9A14, 0x9A11)
+    return uc.reg_read(x.UC_X86_REG_CL), uc.reg_read(x.UC_X86_REG_DL), ip == 0x9A11
 
 
 def seeds(image, script, flags, units):

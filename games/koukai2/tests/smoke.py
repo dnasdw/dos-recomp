@@ -28,7 +28,7 @@ def copy_resources(game, run):
             shutil.copyfile(path, run / name)
 
 
-def play(exe, run, actions, frames, until):
+def play(exe, run, actions, frames, until, *, ending=False):
     events = [(t, "f", 0, 0, t) for t in frames]
     for t, *args in actions:
         if len(args) == 1:
@@ -39,8 +39,9 @@ def play(exe, run, actions, frames, until):
             events.extend([(t, "m", x, y, 0), (t + 50, "m", x, y, 1), (t + 170, "m", x, y, 0)])
     events.append((until, "w", 0, 0, 0))
     script = "".join(f"{t} {op} {x} {y} {value}\n" for t, op, x, y, value in sorted(events))
-    trace = replay(exe, run, script)
-    assert re.findall(r"^\d+ load (\d+)", trace, re.MULTILINE) == list("0123"), trace
+    trace = replay(exe, run, script, timeout=180 if ending else 90)
+    modules = "01234" if ending else "0123"
+    assert re.findall(r"^\d+ load (\d+)", trace, re.MULTILINE) == list(modules), trace
     assert "failed" not in trace.replace("rb KOUKAI2.DAT failed", ""), trace
     assert re.search(r"OPL [1-9]\d* PCM 0 peak [1-9]", trace), trace
     for t, digest in frames.items():

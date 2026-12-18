@@ -85,8 +85,12 @@ def save(slot, t):
     ]
 
 
+def resume(slot):
+    return [(18000, 320, 142), (20000, 312, 176 + slot * 32)]
+
+
 def route(name, slot, stakes):
-    actions = [(18000, 320, 142), (20000, 312, 176 + slot * 32)]
+    actions = resume(slot)
     if name == "azuchi":
         return actions + keys(6, 27500, 2000)
     if name in STORIES:
@@ -152,18 +156,20 @@ def check_save(name, slot, before, after, stakes):
     assert after[entry : entry + 4] == new[2:5] + bytes([14]) == bytes([65, 5, 11, 14])
 
 
+def inspect_save(slot, name):
+    return resume(slot) + [
+        (25000, 345, 420),
+        (26900, 345, 304 if name == "ninja" else 366),
+        (30600, ESC),
+    ]
+
+
 def reload_save(exe, run, name, slot, frames):
     # Re-open the same slot in a new process. Inspect funds on the status
     # panel or toggle reports back on without saving that change.
     path = run / "SAVE.DAT"
     saved = path.read_bytes()
-    actions = [
-        (18000, 320, 142),
-        (20000, 312, 176 + slot * 32),
-        (25000, 345, 420),
-        (26900, 345, 304 if name == "ninja" else 366),
-        (30600, ESC),
-    ]
+    actions = inspect_save(slot, name)
     trace = play(exe, run, actions, frames, 33000)
     assert "rb save.dat" in trace and path.read_bytes() == saved
 
@@ -305,3 +311,4 @@ def check(exe, game, work, saved):
     battlefield(exe, root, root / "Story", stories.index("okehazama"), frames)
     assert sorted(frames) == sorted(expected + ["reload-" + name for name in WRITERS])
     print(f"Verified {frame_count} scene frames with sample seed {SAMPLE}")
+    return root

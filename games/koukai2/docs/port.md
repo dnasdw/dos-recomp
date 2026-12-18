@@ -45,7 +45,7 @@ The numbers after each port are zero-based chapter and step indices in the capta
 
 The [scene suite](../tests/scenes.py) compares 106 frames against [reviewed native hashes](../tests/scenes.sha256). It also plays the B2 dialogue on a separate copy, saves through the menu, checks that 7.1 became 7.2 in the file and reloads that save. The playable packs stay unchanged. Scenario subdirectories contain the input events, trace and 640 × 480 BGRX frames.
 
-Separate Windows checks included an unattended opening and a copy of a pre-existing Lisbon save. DOSBox-X comparisons covered the town and status panels, Lisbon and Aden dialogue, overnight sailing, the battle menu and the movement grid. The BIOS font, animation phase and fleet positions can produce pixel differences. Full campaigns, natural progression into the endings, long voyages and complete battles remain unverified.
+Separate Windows checks included a copy of a pre-existing Lisbon save. DOSBox-X comparisons covered the town and status panels, Lisbon and Aden dialogue, overnight sailing, the battle menu and the movement grid. The BIOS font, animation phase and fleet positions can produce pixel differences.
 
 Five additional replays inspect ship details and issue a stop order in
 battle A1, use the deposit keypad in B9, check the market quote in B7
@@ -68,22 +68,93 @@ cargo allocation, formation limits, rations, negotiation, settings and
 sailing. The ration check follows the water slider from 100% to 89%.
 These checks stop before saving or completing a long voyage.
 
-The sea commands add 950 gameplay blocks, 609 in MAIN at CS 14EAh.
-The current formation check stops at the single-ship warning. A fleet
-with a second ship can exercise the formation command further.
+### Voyage checks
+
+The [voyage suite](../tests/voyages.py) adds 60 normal starts and checks
+[151 native frame hashes](../tests/voyages.sha256). Each group uses its
+own copy of the resources. Its case directories contain the trace, input
+events, frames and any newly written save. Each save check also compares
+slots two through ten with the original file.
+
+- Let OPEN finish without input, then test two different points where
+  Enter cuts the sequence short.
+- Buy one unit of dairy products in Lisbon, save, restart and buy again.
+  Each purchase costs 36 coins. Check both tavern games, including
+  blackjack wagers of 9, 10, 500 and 501 against the displayed 10–500 range.
+- Name the 960-coin ship, assign five sailors and save the order. Check
+  the name, zero balance and 25 days remaining. Change only the countdown
+  at 6AA3h to test one day left and delivery day. Decline the offer, then
+  reload and accept it. Check the new hull, cleared order and proceeds.
+- Repeat formation and captain selection with a second ship, sail on
+  three headings and follow a broadside and a retreat. After losses from
+  hull damage and crew depletion, load the slot again and check the map.
+- Meet fleet 15 in Catalina's stage 7.6. Save at sea and verify that MAIN
+  wrote 7.7 at 0CD4h and the opposing fleet at 0CE0h. Restart from that
+  file before changing the positions of Catalina and fleet 61 for further
+  encounters. A separate encounter with fleet 1 also checks the saved ID.
 
 ## Ending coverage
 
-With `--verify --coverage`, the launcher takes the successful MAIN exit
-path for all six captains. The fixture supplies the name field and three
-result words in the resident INT 65h data. END reads the record. Each run
-checks a distinct frame at 141 seconds and the return through the launcher
-to DOS.
+The port and facility numbers below index the original scenario records
+and the entrance coordinates in `ZA_DAT.DAT`. Load slot one, step north
+and advance the dialogue. MAIN writes the result to the slot and exits
+with 4C01h. The launcher runs END, which reads `END_PUT.DAT`, displays
+the credits and returns to DOS. Each captain has a distinct frame at
+159 seconds. The suite also retains 18 intermediate visits selected
+from 128 chapter and facility trials.
 
-The 72 Windows x64 gameplay replays reach 10,150 of 26,667 eligible blocks (38.06%).
-The six special entries add 1,909 blocks, including 1,720 in END. With
-12,519 DOS comparison paths, total coverage is 26,667 of 26,667 (100%).
-These include MAIN's relocated callbacks and the error handlers' return
-paths after closing files. The [coverage report](../../../docs/build.md#guest-block-coverage)
-excludes 20 launcher blocks for EXEC failures and DOS critical errors
-that this host cannot deliver.
+| Captain | Port | Facility | Chapter and stage |
+| --- | ---: | ---: | --- |
+| João | 0 | 7 | 5.7 |
+| Otto | 29 | 5 | 5.4 |
+| Ernst | 97 | 7 | 4.4 |
+| Pietro | 0 | 7 | 3.3 |
+| Ali | 2 | 1 | 5.3 |
+
+Catalina's final SNR2 events depend on a sea encounter. The tested
+fleet positions, opponents, crew counts and hull conditions reached
+dialogue, retreats and defeats. They did not produce the required victory.
+Only her ending still uses a special entry in `--verify --coverage`.
+It supplies the resident INT 65h record, checks the frame at 141 seconds
+and verifies the return through the launcher.
+
+## Coverage
+
+Save-based verification is complete for the Windows x64 build of the
+[Traditional Chinese release](#supported-release). The 132 gameplay
+replays reach **15,253 of 26,667 eligible blocks (57.20%)**. The 60 new
+replays retain all 10,150 earlier hits and add 5,103 distinct blocks.
+The regular build passed the same gameplay checks. The seven saves
+written by the new cases matched the coverage build byte for byte.
+
+| Module | Gameplay | Eligible | Remaining |
+| --- | ---: | ---: | ---: |
+| Launcher | 42 | 43 | 1 |
+| FM driver | 444 | 633 | 189 |
+| OPEN | 2,057 | 2,792 | 735 |
+| MAIN | 10,997 | 20,910 | 9,913 |
+| END | 1,713 | 2,289 | 576 |
+
+The one special entry visits 2,621 blocks. Only 14 are additional hits,
+one in OPEN at 0500:385B and 13 in END. The 12,519 DOS comparison paths
+cover the entire eligible inventory in 108,251 visits. Counting each block
+once gives **26,667 of 26,667 (100%)** across all tests. The
+[coverage report](../../../docs/build.md#guest-block-coverage) still
+excludes only the 20 launcher blocks for EXEC failures and DOS critical
+errors that this host cannot deliver.
+
+### Limits
+
+The largest remaining gaps in MAIN are at CS 24D9h (3,591), 14EAh
+(3,344), 3309h (1,626) and 0500h (1,352). The survey varied story stages,
+facility choices, funds, orders, ship counts, positions, hulls and crews.
+It also tested longer input sequences after loading. A town or sea save
+cannot resume partway through a negotiation, a hand of cards, tactical
+movement or an ending. Later choices depend on earlier decisions, fleet
+movement and campaign history. The suite checks reproducible outcomes
+from prepared positions. It does not establish full campaigns, every
+trade or battle outcome, or Catalina's final victory.
+
+Opening and credit sequences, driver timing and file errors also lie
+outside the state represented by a save. The remaining 11,414 gameplay
+gaps stay in the denominator. This pass did not test other platforms.

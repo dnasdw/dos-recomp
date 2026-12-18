@@ -1,6 +1,7 @@
 """Build playable ten-slot samples and exercise them through the native load menu."""
 
 import struct
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from common.replay import directory
@@ -236,7 +237,8 @@ def progression(exe, game, root, seville):
 
 def check(exe, game, work, base):
     root = directory(work, "scenes-")
-    captains = [start_captain(exe, game, root, i) for i in range(6)]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        captains = list(pool.map(lambda i: start_captain(exe, game, root, i), range(6)))
     groups = packs(base, captains)
     expected = {}
     for line in Path(__file__).with_suffix(".sha256").read_text().splitlines():
@@ -253,7 +255,8 @@ def check(exe, game, work, base):
         for file in ["replay.txt", "trace.txt", *(f"frame{t}.raw" for t in frames)]:
             (run / file).rename(evidence / file)
 
-    for group, cases in groups.items():
+    def play_pack(group):
+        cases = groups[group]
         run = root / group
         run.mkdir()
         smoke.copy_resources(game, run)
@@ -286,7 +289,11 @@ def check(exe, game, work, base):
                 struct.pack_into("<I", slot, field(0x12AE) + index * SLOT, cash)
                 (run / SAVE).write_bytes(slot)
                 play(run, name, index, slot)
+    # Each pack uses a private directory. Keep its repeated cold starts serial.
+    with ThreadPoolExecutor(max_workers=len(groups)) as pool:
+        list(pool.map(play_pack, groups))
     run, saved = progression(exe, game, root, dict(groups["B"])["seville-inn"])
     play(run, "seville-reload", 0, saved)
     assert not expected, expected.keys()
     print(f"Verified 30 save slots, battle movement and persistent Seville progress in {root}")
+    return root, captains
