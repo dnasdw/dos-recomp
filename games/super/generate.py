@@ -3,11 +3,12 @@
 import re
 import shutil
 
-from blocks32 import discover
+from blocks32 import discover, interrupt_stubs
 from le_parse import LEImage, code_pointers
 from step32 import Step32
 
 from common.dos import checked_file, dos_file
+from common.translate32 import generate_flat
 
 TARGET = "SuperPort"
 VERIFY_TARGETS = ()
@@ -136,7 +137,7 @@ def analyze(game):
         )
     )
     # Watcom int386x pushes one of these 256 INT n / RET stub addresses.
-    roots.update(range(0x460224, 0x460524, 3))
+    roots.update(interrupt_stubs(image, base, 0x460224))
     blocks = discover(image, base, base + objects[0]["vsize"], roots | DEAD)
     incoming = roots | {r["target"] for r in relocs}
     for block in blocks.values():
@@ -181,55 +182,4 @@ def analyze(game):
 
 
 def generate(game, out):
-    image, entry, stack, blocks = analyze(game)
-    print(
-        f"SUPER.EXE: {len(blocks)} blocks, {sum(map(len, blocks.values()))} instructions",
-        flush=True,
-    )
-    (out / "blocks.txt").write_text(
-        "".join(f"super {a:08x}\n" for a in blocks), encoding="ascii"
-    )
-    pages = {}
-    for n, (a, block) in enumerate(blocks.items()):
-        pages.setdefault(a >> 12, []).append((n, a, block))
-    lifter = Step32()
-    with (out / "machine.h").open("w") as h:
-        print(
-            f"#define BLOCK_COUNT {len(blocks)}\n#define ENTRY {entry:#x}u\n#define STACK {stack:#x}u",
-            file=h,
-        )
-        for p in pages:
-            print(f"uint32_t page_{p:x}(uint32_t);", file=h)
-    for chunk in sorted({p >> 2 for p in pages}):
-        with (out / f"code_{chunk:x}.c").open("w") as f:
-            print('#define RECOMP_GENERATED_CODE\n#include "step.h"', file=f)
-            for p, group in pages.items():
-                if p >> 2 != chunk:
-                    continue
-                print(
-                    f"uint32_t page_{p:x}(uint32_t pc) {{ uint32_t next;\nswitch (pc) {{",
-                    file=f,
-                )
-                for n, a, block in group:
-                    print(f"case {a:#x}: {{ HIT({n});", file=f)
-                    print(*lifter.lift(block), sep="\n", file=f)
-                    print("}", file=f)
-                print("default: return missing_pc(pc);\n}}", file=f)
-    with (out / "image.c").open("w") as f:
-        print('#include "step.h"\nconst uint8_t program[] = {', file=f)
-        for i in range(0, len(image), 32):
-            print(",".join(map(str, image[i : i + 32])) + ",", file=f)
-        print("};\nconst uint32_t program_size = sizeof program;", file=f)
-        print("uint32_t step(uint32_t pc) {\nswitch (pc >> 12) {", file=f)
-        for p in pages:
-            print(f"case {p:#x}: return page_{p:x}(pc);", file=f)
-        print("default: return missing_pc(pc);\n}}", file=f)
-        for a in sorted([entry, *HANDLERS]):
-            print(f"static void start_{a:x}(void) {{ run_guest({a:#x}u); }}", file=f)
-        print("const recomp_dispatch_entry_t recomp_dispatch_table[] = {", file=f)
-        for a in sorted([entry, *HANDLERS]):
-            print(f"{{ {a:#x}, start_{a:x} }},", file=f)
-        print(
-            "};\nconst uint32_t recomp_dispatch_count = sizeof recomp_dispatch_table / sizeof *recomp_dispatch_table;",
-            file=f,
-        )
+    generate_flat(out, "super", *analyze(game), HANDLERS, Step32())

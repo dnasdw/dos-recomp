@@ -51,7 +51,7 @@ The launchers run on Windows x64, glibc Linux and macOS. Linux and macOS support
 
 The build prints the executable path. Each target has a separate `.work/<id>/<host>/<target>/<configuration>/bin/` directory. Move the executable and [runtime libraries](#audio-and-midi) together. When transferring from Windows to Unix, restore the executable bit with `chmod +x Angel2` if needed.
 
-Use `--test` and `--verify` on native builds only. Cross-builds never run a target binary on the host. Generation is shared across targets, so run one generator at a time. Super's DOS/4GW runtime uses x86 debug registers on Windows and requires the x86-64 Windows target. For web, Android and iOS, [stage assets and use the platform SDK](../games/angel2/docs/platforms.md#prepare-packaged-resources).
+Use `--test` and `--verify` on native builds only. Cross-builds never run a target binary on the host. Generation is shared across targets, so run one generator at a time. Super and Super 2 use the DOS/4GW runtime, which needs x86 debug registers on Windows and requires the x86-64 Windows target. For web, Android and iOS, [stage assets and use the platform SDK](../games/angel2/docs/platforms.md#prepare-packaged-resources).
 
 ## Desktop window size
 
@@ -133,8 +133,9 @@ memory and requests to the interrupt and I/O stubs. It fails on a mismatch or
 any eligible block missing from these paths. See `paths.tsv` for the paths
 and `blocks.tsv` for visit counts and the first path through each block.
 
-[Super](../games/super/docs/port.md#coverage) uses linear 32-bit addresses and
-compares each eligible block independently. Its `probes.tsv` records the input
+[Super](../games/super/docs/port.md#coverage) and [Super 2](../games/super2/docs/port.md#coverage)
+use linear 32-bit addresses and compare each eligible block independently.
+Each game's `probes.tsv` records the input
 fixture, instruction count and next EIP for each comparison.
 
 For an external service replaced with a synchronous host callback, the

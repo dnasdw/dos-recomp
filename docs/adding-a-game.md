@@ -22,7 +22,9 @@ Reconstruct the loader's memory layout, relocation records, register state and o
 
 Use [DOS helpers](../common/dos.py) to validate inputs. The [pcrecomp fork](https://github.com/soarqin/pcrecomp/blob/dos-recomp/docs/PIPELINE.md#dos-basic-blocks-with-guest-return-addresses) provides `analyze.load_com` for flat COM programs, `analyze.load_mz` for relocated executables and `blocks16.discover` for basic-block discovery. See [SWDA](../games/swda/generate.py) for a multi-EXE loader.
 
-For a flat DOS/4GW LE image, use `le_parse.LEImage` to relocate the program and `le_parse.code_pointers` to seed its callbacks. Give `blocks32.discover` the image, base, exclusive code end and verified entry points. The statements from `step32.Step32().lift(block)` return the next linear EIP. See [Super](../games/super/generate.py) for the page dispatcher and interrupt handlers. A port can list additional coverage-only CMake targets in `COVERAGE_TARGETS`.
+For a flat DOS/4GW LE image, use `le_parse.LEImage` to relocate the program and `le_parse.code_pointers` to seed its callbacks. Give `blocks32.discover` the image, base, exclusive code end and verified entry points. The statements from `step32.Step32().lift(block)` return the next linear EIP. Use [generate_flat](../common/translate32.py) for the page dispatcher. A port can list additional coverage-only CMake targets in `COVERAGE_TARGETS`.
+
+For runtime callback tables, `le_parse.relocated_stores` yields fixup sites and values stored by immediate MOV instructions. Check the destination code range before accepting these candidates. Use `blocks32.interrupt_stubs` to validate a known 256-entry INT/RET table. See [Super 2](../games/super2/generate.py) for both patterns.
 
 For a verified Microsoft EXEPACK executable, use `analyze.load_mz(unexepack.unpack(raw), base)`. The builder exposes the pinned unpacker in `tools/drm`. Check the resulting entry point and compare the relocated bytes and stack with the original DOS stub in a reference test.
 
