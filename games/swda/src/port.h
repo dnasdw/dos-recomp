@@ -106,12 +106,7 @@ static bool game_interrupt(CPU *c, unsigned n) {
         return true;
     }
     if (n == 0x61 || n == 0x80) {
-        push16(c, c->flags);
-        c->flags &= ~FLAG_IF;
-        push16(c, c->cs);
-        push16(c, c->ip);
-        c->cs = mem_read16(c, 0, 4 * n + 2);
-        c->ip = mem_read16(c, 0, 4 * n);
+        cpu_interrupt16(c, n, c->ip);
         return true;
     }
     return false;

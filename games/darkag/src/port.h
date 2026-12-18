@@ -210,21 +210,12 @@ void xms(CPU *c) {
     c->ax = 1;
 }
 
-static void int15(CPU *c) {
-    push16(c, c->flags);
-    push16(c, c->cs);
-    push16(c, c->ip);
-    c->flags &= ~FLAG_IF;
-    c->cs = mem_read16(c, 0, 0x56);
-    c->ip = mem_read16(c, 0, 0x54);
-}
-
 static void bios_key(unsigned scan) {
     if (mem_read16(&cpu, 0, 0x56) == MAIN) {
         CPU saved = cpu;
         cpu.ax = 0x4f00 | scan;
-        cpu.cs = cpu.ip = 0xffff;
-        int15(&cpu);
+        cpu.cs = 0xffff;
+        cpu_interrupt16(&cpu, 0x15, 0xffff);
         for (int i = 0; cpu.cs != 0xffff; ++i) {
             if (i == 64)
                 fail("Keyboard handler stalled at %04x:%04x", cpu.cs, cpu.ip);
@@ -238,7 +229,7 @@ static bool game_interrupt(CPU *c, unsigned n) {
     if (n == 0x67)
         return dos_ems(c);
     if (n == 0x15 && c->ax == 0x5000) {
-        int15(c);
+        cpu_interrupt16(c, n, c->ip);
         return true;
     }
     if (n == 0x2f && c->ax == 0x4300) {

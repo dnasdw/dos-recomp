@@ -42,7 +42,7 @@ target_include_directories(recomp16 INTERFACE "${PCRECOMP}/runtime/recomp16")
 
 set(midi "${CMAKE_CURRENT_SOURCE_DIR}/.work/deps/midi")
 add_library(dos_audio STATIC common/midi.c "${midi}/model_ail.c")
-target_include_directories(dos_audio PRIVATE "${midi}" "${GENERATED}")
+target_include_directories(dos_audio PUBLIC "${PCRECOMP}/runtime" PRIVATE "${midi}" "${GENERATED}")
 
 if(EMSCRIPTEN OR IOS)
     set(ymfm "${PCRECOMP}/third_party/ymfm")

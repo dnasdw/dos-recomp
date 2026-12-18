@@ -79,7 +79,8 @@ excludes 60 x87 hardware traps because all four MSEM87 copies select software
 arithmetic at startup.
 
 The [short paths](../tests/path_cases.py) run the DOS coprocessor probe
-with no x87 writes. They check the cleared probe word, saved CX, AX and
+with no x87 writes. They compare all four copies with pcrecomp's
+`msem87_probe`, checking the cleared probe word, saved CX, AX and
 comparison flags before the final XOR. They also check overlay operands
 staged for the resident emulator, the rewritten WAIT instruction and
 indirect calls through constructed objects. The SYNUPS reference models

@@ -10,7 +10,6 @@
 #include <string.h>
 #include <stdarg.h>
 #include "host.h"
-#include "vector.h"
 #include "opl.h"
 #include "midi.h"
 #include "platform/font8x8.h"
@@ -96,7 +95,7 @@ static void step(CPU *c) {
             // the BIOS restoring DS after using it as their data segment.
             push16(c, c->ds);
             push16(c, c->ax);
-            guest_vector(c, 0x1c, 0x108);
+            cpu_interrupt16(c, 0x1c, 0x108);
             return;
         }
         c->ip = pop16(c);
@@ -140,7 +139,7 @@ static void callback(int irq) {
             timer_active = true;
         }
 #endif
-        guest_vector(&cpu, irq, cpu.ip);
+        cpu_interrupt16(&cpu, irq, cpu.ip);
         return;
     } else {
         cpu.cs = mouse_cs;
@@ -448,7 +447,7 @@ void interrupt(CPU *c, unsigned n) {
         // The resident handler forwards calls to the original driver via
         // PUSHF / CALL FAR or a tail jump to the saved BIOS vector.
         if (c->cs != 0xf000 && mem_read16(c, 0, 0xce) != 0xf000) {
-            guest_vector(c, n, c->ip);
+            cpu_interrupt16(c, n, c->ip);
             break;
         }
 #endif

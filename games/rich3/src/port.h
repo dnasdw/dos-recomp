@@ -62,7 +62,7 @@ static bool game_dos(CPU *c) {
 
 static bool game_interrupt(CPU *c, unsigned n) {
     if (n >= 0x34 && n <= 0x3c) {
-        guest_vector(c, n, c->ip);
+        cpu_interrupt16(c, n, c->ip);
         return true;
     }
     if (n == 0x11) { // No hardware coprocessor. Use the linked MSEM87 code.

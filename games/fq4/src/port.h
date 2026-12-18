@@ -182,11 +182,8 @@ static void bios_key(unsigned scan) {
     if (mem_read16(&cpu, 0, 0x15 * 4 + 2) == 0xa59) {
         CPU saved = cpu;
         cpu.ax = 0x4f00 | scan;
-        push16(&cpu, cpu.flags);
-        push16(&cpu, 0xffff);
-        push16(&cpu, 0xffff);
-        cpu.cs = 0xa59;
-        cpu.ip = mem_read16(&cpu, 0, 0x15 * 4);
+        cpu.cs = 0xffff;
+        cpu_interrupt16(&cpu, 0x15, 0xffff);
         for (int i = 0; cpu.cs != 0xffff; i++) {
             if (i == 64)
                 fail("Keyboard handler stalled at %04x:%04x", cpu.cs, cpu.ip);

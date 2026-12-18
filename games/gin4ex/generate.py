@@ -20,7 +20,7 @@ from blocks16 import (
     near_tables,
     stack_interrupt,
 )
-from step16 import staged_emu87, static_bx_jump
+from step16 import msem87_probe, staged_emu87, static_bx_jump
 
 from common.dos import checked_file, dos_file, word
 from common.iso9660 import iso_file
@@ -208,15 +208,7 @@ def analyze(module, base, data, roots):
     def replace(cs, inst):
         if cs == math_cs and delta <= inst.address < delta + 0x2700:
             if inst.address == delta + 0xF0:
-                # With no x87, FNSTCW leaves the cleared probe word intact.
-                # Both waits save CX. The failed comparison leaves AX zero
-                # and falls through to XOR AX,AX via the second branch.
-                return 0x3B, (
-                    "push16(cpu,cpu->cx);cpu->cx=pop16(cpu);"
-                    "mem_write16(cpu,cpu->ds,0x58,0);"
-                    "cpu->ax=0;flags_cmp16(cpu,0,0x33f);"
-                    f"cpu->ip={delta + 0x12B};"
-                )
+                return msem87_probe(data, base, inst)
             if inst.fpu and not inst.emu87_int:
                 return inst.length, "missing(cpu);"
         if cs >= OVERLAY_CS and inst.emu87_operand_ip is not None:

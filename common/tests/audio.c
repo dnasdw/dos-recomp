@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "host.h"
-#include "adpcm.h"
+#include "dos32/sb_adpcm.h"
 #include "midi.h"
 #include "opl.h"
 
@@ -64,12 +64,13 @@ int main(void) {
     CHECK(port_in8(NULL, 0x22e) == 0);
 
     // Rising and falling step sizes, signed deltas and saturation at both rails.
-    Adpcm4 decoder = {128, 0};
-    const uint8_t codes[] = {4, 5, 6, 7, 7, 7, 15, 15, 15, 15, 15, 0, 8, 0, 0};
-    const uint8_t levels[] = {132, 137, 150, 180, 240, 255, 195, 135, 75, 15, 0, 4, 2, 3, 3};
+    sb_adpcm4 decoder;
+    sb_adpcm4_start(&decoder, 128);
+    const uint8_t codes[] = {0x45, 0x67, 0x77, 0xff, 0xff, 0xf0, 0x80, 0x00};
+    const uint8_t levels[] = {132, 137, 150, 180, 240, 255, 195, 135, 75, 15, 0, 4, 2, 3, 3, 3};
     for (unsigned i = 0; i < sizeof codes; ++i) {
-        adpcm4_decode(&decoder, codes[i]);
-        CHECK(decoder.sample == levels[i]);
+        CHECK(sb_adpcm4_next(&decoder, codes[i]) == levels[2 * i]);
+        CHECK(sb_adpcm4_next(&decoder, 0) == levels[2 * i + 1]);
     }
 
     port_out16(NULL, 0x228, 0x2104);

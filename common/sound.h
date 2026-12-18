@@ -1,4 +1,4 @@
-#include "adpcm.h"
+#include "dos32/sb_adpcm.h"
 
 // The lifted FM/RIX sequencers write OPL2/OPL3 registers; MIDI drivers write
 // MPU-401 or Sound Blaster DSP MIDI ports; the VOC player programs DMA channel 1
@@ -7,8 +7,8 @@ static struct {
     int command, byte, test, time_constant;
     unsigned reply, replies;
     unsigned addr, page, length, remaining, irq, silent, flip;
-    Adpcm4 decoder;
-    bool adpcm, low;
+    sb_adpcm4 decoder;
+    bool adpcm;
     double fraction;
 } dsp;
 static unsigned opl_index, opl_count, opl_status;
@@ -111,12 +111,12 @@ static void dsp_command(unsigned v) {
         if (dsp.adpcm) {
             // 75h includes the predictor in the byte count. 74h continues it.
             if (dsp.command == 0x75) {
-                dsp.decoder = (Adpcm4){dma_byte(), 0};
+                sb_adpcm4_start(&dsp.decoder, dma_byte());
                 dma_advance();
-            }
-            dsp.low = false;
+            } else
+                sb_adpcm4_start(&dsp.decoder, -1);
             if (dsp.remaining)
-                adpcm4_decode(&dsp.decoder, dma_byte() >> 4);
+                sb_adpcm4_next(&dsp.decoder, dma_byte());
         }
         break;
     }
@@ -236,12 +236,10 @@ static void audio_advance(unsigned us) {
             while (dsp.fraction >= 1 && dsp.remaining) {
                 dsp.fraction -= 1;
                 // Each compressed byte lasts two sample periods, high nibble first.
-                if (!dsp.adpcm || dsp.low)
+                if (!dsp.adpcm || !dsp.decoder.pending)
                     dma_advance();
-                if (dsp.adpcm && dsp.remaining) {
-                    dsp.low = !dsp.low;
-                    adpcm4_decode(&dsp.decoder, dsp.low ? dma_byte() & 15 : dma_byte() >> 4);
-                }
+                if (dsp.adpcm && dsp.remaining)
+                    sb_adpcm4_next(&dsp.decoder, dsp.decoder.pending ? 0 : dma_byte());
             }
         }
         l = SDL_clamp(l, -32768, 32767);

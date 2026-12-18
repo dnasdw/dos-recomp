@@ -200,7 +200,7 @@ static bool game_dos(CPU *c) {
 static bool game_interrupt(CPU *c, unsigned n) {
     // Resident audio services and the game's linked floating point library.
     if (n == 0xd2 || n == 0xd3 || (n >= 0x34 && n <= 0x3c)) {
-        guest_vector(c, n, c->ip);
+        cpu_interrupt16(c, n, c->ip);
         return true;
     }
     if (n == 0x16 && (c->ah == 2 || c->ah == 0x14)) {

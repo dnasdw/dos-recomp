@@ -99,10 +99,6 @@ def analyze(module, base, data):
         # refer to this specific relocated image, verified by extract.py.
         for ip in (0x65CD, 0x6607, 0x65A5, 0x1DE):
             heads.add((base, ip))
-        # The enemy AI also passes immediate action offsets to CALL AX / RETF
-        # at 0960:CADE. Stage 26 uses CC3B, absent from both skill tables.
-        for action in re.finditer(rb"\xb8(..)\x9a\xde\xca\x60\x09", data[:ds], re.DOTALL):
-            heads.add((base, word(action[1], 0)))
         for offset, stride, seg in [
             (ds + 0x52A2, 6, base),
             (ds + 0xEE8, 10, base),
@@ -162,7 +158,10 @@ def analyze(module, base, data):
         ):
             return 5, f"cpu->ip={ip + 5}; if(mem_read8(cpu,cpu->cs,{ip})==0x9a) far_slot(cpu,{ip + 1});"
 
-    return discover(module, base, data, heads, indirect=indirect, replace=replace)
+    # Stage 26 also calls an action through the battle overlay's CALL AX / RETF thunk.
+    return discover(
+        module, base, data, heads, indirect=indirect, replace=replace, register_thunks=module == 29
+    )
 
 
 def patched_images(game):

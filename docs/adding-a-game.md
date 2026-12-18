@@ -28,6 +28,8 @@ For a verified Microsoft EXEPACK executable, use `analyze.load_mz(unexepack.unpa
 
 Keep table locations, instruction replacements and interrupt roots in the game's analysis function. Use `analyze.mz_far_pointers` for known regions of relocated callbacks and `blocks16.near_table` for near pointers. For several segmented tables, pass `blocks16.near_tables(data, base, tables)` a sequence of `(target_cs, table_seg, offset[, count[, stride]])` tuples. The defaults describe one pointer and a two-byte stride. See [First Queen IV](../games/fq4/generate.py) for tables shared between code and data segments.
 
+For a direct call to an immutable `CALL r16 / RET` or `CALL r16 / RETF` wrapper, enable `register_thunks=True` in `discover`. A preceding `MOV r16, imm16` supplies a near callback in the wrapper's code segment. Keep roots for callbacks loaded from memory, as in the [Angel II battle overlay](../games/angel2/generate.py).
+
 The [KOUKAI2 generator](../games/koukai2/generate.py) uses `blocks16.ax_switch_count` for guarded jump tables and passes `noreturn_calls` to stop discovery at known runtime exit calls.
 
 For an indirect 16:16 CALL to a known host service, return `step16.host_far_call(inst, "xms")` from the replacement hook, substituting the relevant handler name. The generated block advances IP before calling the handler. The handler performs the service without a guest call frame. Keep the list of eligible sites in the game.
@@ -40,7 +42,7 @@ For contiguous page-aligned MZ overlays, `analyze.load_mz_overlays(raw, base)` y
 
 For an unpacked image, pass the image-relative offsets of relocated segment words to `analyze.relocated_far_pointers(image, sites, start, end)` or `analyze.relocated_far_calls(image, sites, start, end)`. Each returns pairs of an image offset and a CS:IP target. The offset identifies the pointer or the 9Ah call opcode respectively. Choose separate ranges for known callback data and code.
 
-For a linked 8087 software emulator, use `discover(..., emu87_ints=True)` and provide the guest interrupt roots. The host must pass the saved IP to the emulator so it can read inline operands. The next compiled block starts after those operands. The option applies only to the current discovery run.
+For a linked 8087 software emulator, use `discover(..., emu87_ints=True)` and provide the guest interrupt roots. The host must pass the saved IP to the emulator so it can read inline operands. The next compiled block starts after those operands. The option applies only to the current discovery run. For a known MSEM87 hardware probe on a machine without an x87, return `step16.msem87_probe(data, base, inst)` at its FNINIT entry. The helper verifies the instruction sequence and derives the probe word and fallback address. See [GIN4EX](../games/gin4ex/generate.py).
 
 For a guarded word jump through `CS:[BX+disp]`, `ax_switch_count` recognizes doubling with SHL or ADD. The comparison can use a word or a sign-extended byte from 0 to 127, as in the [DRA4 direction table](../games/dra4/generate.py). It also recognizes a TEST mask and right shift that yield an even byte offset when both guards lead to the same default. Use the returned entry count with `near_table`. Mask the table displacement with `0xffff` before adding the segment's image offset.
 
@@ -57,6 +59,8 @@ Put native code in `games/<id>/src/` and CMake targets in `games/<id>/CMakeLists
 For the [shared SDL host](../common/host.c), call `add_dos_port(Target 0 1 ...)` with the generated module numbers. The helper creates `<id>_core` and the executable. Provide `src/game.h` for dimensions, titles and constants, and `src/port.h` for image selection, startup, DOS EXEC/exit, interrupt extensions and file policy. The host includes the latter once, with access to its CPU and DOS state. See [SWDA hooks](../games/swda/src/port.h) and [Angel II hooks](../games/angel2/src/port.h).
 
 If the program installs a handler for an interrupt the host already implements, define `DOS_INTERRUPT_HOOK` in `game.h` and provide `static bool interrupt_hook(CPU *c, unsigned n)` in `port.h`. Return true after handling the interrupt or false to continue to the built-in service. See the [DRA4 launcher and font handlers](../games/dra4/src/port.h).
+
+To enter a guest vector, call `cpu_interrupt16(c, n, c->ip)`. The helper saves FLAGS, CS and the return IP on the guest stack, clears IF and TF and reads the real-mode vector table. Pass a different return IP only when the host supplies the continuation, as in the BIOS timer chain.
 
 For EMS, include [dos_ems.h](../common/dos_ems.h) in the port and route INT 67h to `dos_ems(c)`. Define `EMS_FRAME` (segment), `EMS_PAGES` (16 KiB pages) and `EMS_HANDLES` (including handle zero) before inclusion if the program needs a specific layout. The adapter writes the physical page list through the guest memory helpers. The pcrecomp runtime manages allocation and mapping.
 

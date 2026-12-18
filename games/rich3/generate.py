@@ -4,6 +4,7 @@ import shutil
 
 from analyze import load_mz, relocated_far_calls, relocated_far_pointers
 from blocks16 import discover, near_table
+from step16 import host_far_call
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
 from unicorn.x86_const import (
     UC_X86_REG_CS,
@@ -134,7 +135,7 @@ def analyze(module, base, data, sites):
     def replace(cs, inst):
         # Calls through the XMS entry installed by INT 2Fh/4310h.
         if cs == 0x2E15 and inst.raw == b"\x2e\xff\x1e\xd8\x16":
-            return inst.length, f"cpu->ip={inst.address + inst.length}; xms(cpu);"
+            return host_far_call(inst, "xms")
 
         if cs == 0x3013 and inst.fpu and not inst.emu87_int:
             # Hardware coprocessor path disabled by INT 11h.

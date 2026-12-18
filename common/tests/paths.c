@@ -1,7 +1,6 @@
 // Exercise the compiled dispatcher in isolation. Device requests are recorded
 // for comparison with DOS and never reach the filesystem or the real devices.
 #include "host.h"
-#include "vector.h"
 #include <setjmp.h>
 
 static unsigned *events;
@@ -18,7 +17,7 @@ void interrupt(CPU *c, unsigned n) {
     record(0x10000 | n);
     // Transfer control to the game's own MSEM87 handler.
     if (math_vectors && n >= 0x34 && n <= 0x3c)
-        guest_vector(c, n, c->ip);
+        cpu_interrupt16(c, n, c->ip);
 }
 uint8_t port_in8(CPU *c, uint16_t port) {
     record(0x20000 | port);

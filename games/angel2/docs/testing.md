@@ -128,9 +128,11 @@ timed effects, the crowded board, three low-XP casts, deployment and
 dialog controls added another 474. Higher skill ranks, Prayer and three
 boss classes added 313. The enemy phases exposed a missing stage 26
 attack on both routes. At `1AA7:1074` the DOS code passes CC3Bh in AX to
-`0960:CADE`. The generator now follows those immediate action addresses
-as well as the skill tables. All 34 newly discovered blocks are reached
-through the game menus and independently compared with DOS.
+`0960:CADE`. The battle overlay enables pcrecomp's `register_thunks` so
+discovery follows the decoded load and far call to `CALL AX / RETF`.
+The skill tables still supply the other actions. All 34 newly discovered
+blocks are reached through the game menus and independently compared
+with DOS.
 
 Enemy phases, reinforcements, endgame turns, archery, cancellations and
 spell range added 538 blocks, including those 34. Changing the target
@@ -196,7 +198,8 @@ the game's own stage 4 map and reaches turn 7 with two reinforcements.
 
 Rest exposed a hang at `0960:028D` in overlay 29. The DOS driver starts
 a 679-byte Creative 4-bit ADPCM transfer on the action menu click. The
-host now delivers the completion interrupt so the driver can clear
+host uses pcrecomp's `sb_adpcm4` decoder and delivers the completion
+interrupt after the last low nibble so the driver can clear
 `DS:FB0E` and the player can save after healing.
 
 ## Reading the evidence

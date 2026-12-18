@@ -374,7 +374,7 @@ class Runner:
             sp = (sp - 6) & 0xFFFF
             put(self.dos, ss, sp, operand, cs, flags & 0xFFFF)
             target, seg = struct.unpack_from("<HH", self.dos, 4 * n)
-            uc.reg_write_batch(((REGS[SP], sp), (REGS[EFLAGS], flags & ~0x200),
+            uc.reg_write_batch(((REGS[SP], sp), (REGS[EFLAGS], flags & ~0x300),
                                 (REGS[CS], seg), (REGS[IP], target)))
         return True
 

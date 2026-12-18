@@ -98,7 +98,9 @@ hits and added 1,911 blocks. No replay uses a special entry. Separately,
 The union is 14,508 of 14,508 (100%). The only exclusions are the same
 15 x87-only MSEM87 entries because the BIOS reports no coprocessor.
 The comparisons exercise the linked MSEM87 interrupt handlers and check
-that bit 1 of the saved FLAGS word stays set after arithmetic.
+that bit 1 of the saved FLAGS word stays set after arithmetic. Both the
+game and the compiled path tests enter these vectors through pcrecomp's
+`cpu_interrupt16`. The DOS reference builds the frame independently.
 
 **Save-based verification is complete for this revision.** The retained
 tests cover every additional block observed in 661 exploratory runs.

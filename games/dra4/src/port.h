@@ -101,13 +101,13 @@ void xms(CPU *c) {
 
 static bool interrupt_hook(CPU *c, unsigned n) {
     if (n == 0x10 && c->ax == 0x1800 && mem_read16(c, 0, 0x42) == MAIN) {
-        guest_vector(c, n, c->ip);
+        cpu_interrupt16(c, n, c->ip);
         return true;
     }
     // Run the resident launcher up to its saved DOS vector. It changes the
     // child image once, on the first query for the BIOS tick callback.
     if (n == 0x21 && mem_read16(c, 0, 0x86) == SHELL) {
-        guest_vector(c, n, c->ip);
+        cpu_interrupt16(c, n, c->ip);
         for (int i = 0; c->cs == SHELL; ++i) {
             if (i == 16)
                 fail("Launcher stuck at %04x", c->ip);

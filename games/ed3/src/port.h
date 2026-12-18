@@ -153,11 +153,6 @@ static bool game_interrupt(CPU *c, unsigned n) {
         module = c->cx == images[5].base ? 5 : c->ah == 0x81 ? 4 : 6;
         LOG("%llu overlay %d %04x:%04x\n", elapsed, module, c->cx, c->di);
     }
-    push16(c, c->flags);
-    c->flags &= ~FLAG_IF;
-    push16(c, c->cs);
-    push16(c, c->ip);
-    c->cs = mem_read16(c, 0, n * 4 + 2);
-    c->ip = mem_read16(c, 0, n * 4);
+    cpu_interrupt16(c, n, c->ip);
     return true;
 }
