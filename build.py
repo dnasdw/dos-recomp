@@ -37,10 +37,17 @@ def native_target():
     return f"{arch}-{system}"
 
 
+def game_ids():
+    return sorted(p.parent.name for p in (ROOT / "games").glob("*/generate.py"))
+
+
+def build_directory(port, target, debug):
+    return WORK / port / HOST / target / ("debug" if debug else "release")
+
+
 def arguments():
-    ports = sorted(p.parent.name for p in (ROOT / "games").glob("*/generate.py"))
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("port", choices=ports)
+    parser.add_argument("port", choices=game_ids())
     parser.add_argument("--game", type=Path, required=True, help="Original game directory")
     parser.add_argument("--target", choices=TARGETS, help="Zig desktop target (default: this host)")
     parser.add_argument(
@@ -200,7 +207,7 @@ def compile_game(args, port, work):
     import ziglang
 
     config = "Debug" if args.debug else "Release"
-    build_dir = work / HOST / args.target / config.lower()
+    build_dir = build_directory(args.port, args.target, args.debug)
     arch, system = args.target.split("-", 1)
     zig = Path(ziglang.__file__).with_name("zig" + EXE)
     os.environ["ZIG_GLOBAL_CACHE_DIR"] = str(WORK / "zig-cache" / HOST)

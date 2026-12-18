@@ -35,6 +35,10 @@ $env:UV_PYTHON_INSTALL_REGISTRY = '0'
 $env:UV_PYTHON_BIN_DIR = Join-Path $tools 'bin'
 $env:UV_CACHE_DIR = Join-Path $tools 'cache'
 $env:UV_PROJECT_ENVIRONMENT = Join-Path $tools 'venv'
+if ($args.Count -eq 0 -or ($args.Count -eq 1 -and $args[0] -eq '--gui')) {
+    & $uv run --project $PSScriptRoot --locked --managed-python --python 3.12 --no-build --no-dev python "$PSScriptRoot\build_gui.py" $uv
+    exit $LASTEXITCODE
+}
 $options = @()
 if ($args -contains '--generate-only' -or $args -contains '--help' -or $args -contains '-h') {
     $options += '--no-dev'

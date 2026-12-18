@@ -2,6 +2,17 @@
 
 Use the launchers from the [project root](../README.md). Run `.\build.cmd --help` on Windows or `./build.sh --help` on Linux and macOS to list the game IDs. The Windows launcher uses built-in Windows PowerShell. The POSIX script uses `sh`, standard file utilities, `uname`, `tar` with gzip, `curl` or `wget`, and `sha256sum` or `shasum`.
 
+## Desktop build window
+
+Double-click `build.cmd` on Windows or `build.command` on macOS. From a terminal, run `.\build.cmd --gui` or `./build.sh --gui`. The launcher prepares Python and Tk before the window opens. Keep the launcher terminal open. The first build downloads Zig and the dependencies for the selected target.
+
+1. Choose a game under **游戏** and click **选择目录…** to select the directory containing the original DOS files. You can also paste a path. The window remembers each game's folder until you close it.
+2. Leave **目标平台** on the local target, marked **本机**, or choose another [desktop target](#desktop-targets). **调试版本** selects Debug. Release is the default.
+3. Choose **仅编译** to build only. On the local target, **快速测试** runs the smoke test and **完整验证** runs the full suite. Both use isolated replay directories.
+4. Click **开始编译** to start. The log shows the same output as the command line. Use **停止编译** to cancel. After success, **打开输出目录** opens the folder containing the executable and [runtime libraries](#audio-and-midi).
+
+The window leaves the original game directory untouched. Use the command line for explicit installation, asset packaging, generation-only runs and coverage. Run one build at a time in a checkout.
+
 ## One command
 
 ```powershell

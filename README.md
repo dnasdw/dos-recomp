@@ -24,6 +24,8 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 
 ## Build
 
+For the [desktop build window](docs/build.md#desktop-build-window), double-click `build.cmd` on Windows or `build.command` on macOS. Select the game and the folder containing its original DOS files, then click **开始编译**. Linux uses the command line.
+
 Run the launcher from the repository root with an original DOS game directory. The first run needs internet access. The launcher keeps uv, Python 3.12, CMake, Ninja, Zig and the dependencies under `.work/`. Desktop builds need no preinstalled compiler, SDK, Python or Git.
 
 Windows PowerShell or Command Prompt

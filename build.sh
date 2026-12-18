@@ -48,6 +48,9 @@ fi
 
 export UV_PYTHON_INSTALL_DIR=$tools/python UV_PYTHON_BIN_DIR=$tools/bin
 export UV_CACHE_DIR=$tools/cache UV_PROJECT_ENVIRONMENT=$tools/venv
+if [ "$#" -eq 1 ] && [ "$1" = --gui ] && [ "$(uname -s)" = Darwin ]; then
+    exec "$uv" run --project "$root" --locked --managed-python --python 3.12 --no-build --no-dev python "$root/build_gui.py" "$uv"
+fi
 options=
 for arg in "$@"; do
     case "$arg" in --generate-only|--help|-h) options=--no-dev ;; esac
