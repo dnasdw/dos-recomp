@@ -4,7 +4,7 @@ from common.tests.paths import DS, SP, SS, put
 
 COUNTS = {
     0: 8, 1: 156, 21: 1714, 23: 2000, 25: 1844, 27: 1932,
-    29: 11174, 33: 1497, 35: 1307, 37: 1779, 44: 1009, 46: 1157,
+    29: 11208, 33: 1497, 35: 1307, 37: 1779, 44: 1009, 46: 1157,
 }
 
 # The unpacked overlay is available before GO executes. Check the original

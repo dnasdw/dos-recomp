@@ -47,7 +47,7 @@ def replay_text():
     click(48000, 310, 125)
     click(50000, 330, 178, 2)
     escape(51800)
-    shot(53100, 18)
+    shot(53300, 18)
     click(54000, 483, 277)
     click(56100, 275, 230)  # save in the copy's last slot
     escape(58000)

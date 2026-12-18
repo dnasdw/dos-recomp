@@ -99,6 +99,10 @@ def analyze(module, base, data):
         # refer to this specific relocated image, verified by extract.py.
         for ip in (0x65CD, 0x6607, 0x65A5, 0x1DE):
             heads.add((base, ip))
+        # The enemy AI also passes immediate action offsets to CALL AX / RETF
+        # at 0960:CADE. Stage 26 uses CC3B, absent from both skill tables.
+        for action in re.finditer(rb"\xb8(..)\x9a\xde\xca\x60\x09", data[:ds], re.DOTALL):
+            heads.add((base, word(action[1], 0)))
         for offset, stride, seg in [
             (ds + 0x52A2, 6, base),
             (ds + 0xEE8, 10, base),

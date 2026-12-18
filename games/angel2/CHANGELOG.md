@@ -16,6 +16,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Reading and writing the original DOS save slots.
 - Isolated replay tests for story events, victory conditions, skills and the ending.
 - Comparisons of the Windows build against original DOS routines for battle outcomes and skill effects.
+- Save replays for resting, movement, enemy turns, battle options, healing, poison, attack bonuses and three map objectives.
+- Group lightning, healing, ice and terrain replays, with DOS comparisons for damage and healing across multiple units.
+- Victory saves for 35 stages, with a fresh launch to check the next battle and a second reload for the enemy turn.
+- Keyboard orders, deployment, reinforcements, status expiry, skill rank boundaries and all four promotion choices after Prayer.
+- Archery and cancellation replays, ice resistance and DOS damage comparisons for four lightning ranks against eleven targets.
+- Enemy turns against classes 17, 18 and 19 to check the alternate attack on class 18.
+
+### Fixed
+
+- Rest now returns control after the menu sound finishes. The Sound Blaster driver receives the completion interrupt for 4-bit ADPCM samples.
+- The enemy attack on stage 26 now runs on both routes through stages 24 and 25. The battle generator follows the action offset passed in AX.
 
 ### Changed
 

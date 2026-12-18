@@ -156,6 +156,21 @@ def check_effects(game, out, read_body):
         "heal": (0x204E, 0x16FFE, 0x17042, {1277: 2, 1278: 3}),
         "boss-109": (0x1F81, 0x162B0, 0x162C8, {}),
     }
+    for centre, outer in ((50, 35), (50, 36), (51, 34), (51, 35), (51, 36)):
+        mask = {1275: 3, 1225: 2, 1325: 2, 1274: 2, 1276: 2, 1277: 1}
+        effects[f"shock-{centre}-{outer}"] = (*effects["lightning"][:3], mask)
+    for rank, strength in enumerate((3, 4, 4, 5), 1):
+        mask = {}
+        for tile in (1275, 1225, 1175, 1125, 1075, 1274, 1273, 1272, 1224, 1174, 1324):
+            row, col = divmod(tile, 50)
+            mask[tile] = max(0, strength - abs(row - 25) - abs(col - 25))
+        effects[f"bolt-{rank}"] = (*effects["lightning"][:3], mask)
+    for hp in (1, 170):
+        mask = {1277: 2, 1278: 3, 1228: 2, 1328: 2, 1279: 2, 1227: 1, 1327: 1}
+        effects[f"heal-group-{hp}"] = (*effects["heal"][:3], mask)
+    # Rest at 1F31:005D computes 15% of maximum HP and caps the result.
+    for name in ("rest-160-solo", "rest-160-pair", "rest-220-pair", "rest-221-pair", "rest-222-pair"):
+        effects[name] = (0x1F31, 0x15D6D, 0x15D93, {})
     ds = 0x281A0
     stats = dos_file(game, "DATA.SWF").read_bytes()
     if len(stats) != 2730:
@@ -190,9 +205,9 @@ def check_effects(game, out, read_body):
                 (0x24, 0x50A0),
                 (0x1A9, 0x5200),
                 (0x2E77, 37 if boss else 0),
-                (0x1EF6, 1 if name in ("heal", "ice") else 2),
+                (0x1EF6, 1 if cs in (0x204E, 0x1FD4) else 2),
                 (0x6C0E, 1),
-                (0x6CB4, 1),
+                (0x6CB4, int(name[-1]) if name.startswith("bolt-") else 1),
                 (0x5230, 108 if boss else 30),
                 (0x5236, 573 if boss else 1275),
             ]:
@@ -201,6 +216,12 @@ def check_effects(game, out, read_body):
             u.reg_write(x.UC_X86_REG_SS, 0x4000)
             u.reg_write(x.UC_X86_REG_SP, 0x8000)
             u.reg_write(x.UC_X86_REG_DS, 0x281A)
+            if cs == 0x1F31:
+                # Class 6, second rank. The selected unit's HP is at DS:464A.
+                u.mem_write(ds + 0x319F, bytes(before[7808:7810]))
+                u.mem_write(ds + 0x31B9, struct.pack("<H", 0x464A))
+                record = (6 * 5 + 1) * 14
+                u.mem_write(ds + 0x31C3, stats[record + 6 : record + 8])
             if entry == 0x162B0:
 
                 def skip_draw(cpu, ip, size, target):
@@ -211,13 +232,20 @@ def check_effects(game, out, read_body):
             u.emu_start(0x9600 + entry, 0x9600 + stop, count=1900000)
             if u.reg_read(x.UC_X86_REG_CS) * 16 + u.reg_read(x.UC_X86_REG_IP) != 0x9600 + stop:
                 raise RuntimeError(f"{name} effect failed to return")
-            for label, off, slot, width in [
+            fields = [
                 ("caster", 0x464A, 7808, 2),
                 ("ally", 0x4662, 7832, 2),
                 ("enemy", 0x4C66 + 44 * 24, 10304, 2),
                 ("boss", 0x4C66 + 56 * 24, 10592, 2),
                 ("freeze", 0x3CDE + 44, 11529, 1),
-            ]:
+            ]
+            if name.startswith("shock-"):
+                fields.extend((f"enemy-{i}", 0x4C66 + 24 * i, 9248 + 24 * i, 2) for i in range(45, 50))
+            if name.startswith("bolt-"):
+                fields.extend((f"enemy-{i}", 0x4C66 + 24 * i, 9248 + 24 * i, 2) for i in range(45, 55))
+            if name.startswith("heal-group-"):
+                fields.extend((f"ally-{i}", 0x464A + 24 * i, 7808 + 24 * i, 2) for i in range(2, 7))
+            for label, off, slot, width in fields:
                 original = int.from_bytes(u.mem_read(ds + off, width), "little")
                 saved = int.from_bytes(after[slot : slot + width], "little")
                 start = int.from_bytes(before[slot : slot + width], "little")

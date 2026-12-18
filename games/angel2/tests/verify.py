@@ -1,6 +1,7 @@
 """Create endgame, story and skill fixtures from a fresh, isolated playthrough."""
 
 import hashlib
+import os
 import re
 import shutil
 import tempfile
@@ -12,7 +13,9 @@ from struct import pack, pack_into, unpack_from
 from common import replay as runner
 from common.replay import replay
 
-from . import rules, smoke
+from . import chapters, orders, phases, rules, smoke
+
+WORKERS = min(8, os.cpu_count() or 4)
 
 # Hash the displayed checkpoint, never embed frames, saves or resource data.
 STAGES = {
@@ -57,6 +60,272 @@ STAGES = {
     ("stage-38", 86000): "d8888ca852440fdf388be5b1758dd9ca09661fcf3948f145aa9ddf65cb11d701",
 }
 FRAMES = {
+    ("undo-walk", 29000): "57afb7298251af90c1e21b81c3ce5e72a91551cfb59f539eace840352c80895b",
+    ("undo-walk", 34000): "2c63680d27858c9f42c12882a0ef608cb37e7d26c26a0403fb86202fbc822237",
+    ("undo-walk", 50000): "f18d8159a3cb78e9e78aa18f657e588b0187aa2284435865837d8c7985baeb04",
+    ("undo-walk", 69000): "cc2021ea9ee20fb3b5b1a6906c3857bb3a1c8fcc83a281f13791e32e6255776a",
+    ("out-of-reach", 29600): "9c1e5a10c0ce0211f804eac53cc15e3fcaf9d81cbe1137e06423ed1975e398f6",
+    ("out-of-reach", 46200): "8e0a02c22da0c6cfe4a7f90b395848b01e2b1e924699bbfb95d70836c902f173",
+    ("out-of-reach", 61000): "e14c245778e3d3a93b8ca248df5073ae82bf6c1e4381d29b055d6e50ecab47ba",
+    ("bolt-1", 55600): "02809c2e13942cb64f7ab9a55c972d247463a9a98027aff94a5e0feb9cf5e5b3",
+    ("bolt-1", 77500): "8905c6eb3f95bc625e97590fb6cb27d8e57aabca38f34e44d2a2a91b272c73c1",
+    ("bolt-2", 55600): "933698a6677b234ec64b2762d7060504e9f7d1ad4951ce4b119202f294ea109c",
+    ("bolt-2", 77500): "cc8dd3b432b7e38a7a5f95abdcdff5ed62d4d7b1b34954dd52462dcf036182ea",
+    ("bolt-3", 55600): "bba599ac06124dcb1f6c87e6ff5b2b75c7a1663543b9a68a54aa4710089e1135",
+    ("bolt-3", 77500): "36cdd3d1202a493aa775de6b6bd0abeeeaac9ae9943a2a8d2e847857a64b9f0e",
+    ("bolt-4", 55600): "37a45159195b019e13221d8cdb1b0d052d7af4dc97224f723605198944f8fba0",
+    ("bolt-4", 77500): "549bca408e9f0a8039ecbbd1c52df701da07cb40a37459b23210c3c96fca0926",
+    ("ice-resistant", 55600): "733098fdbf6be29fe3ee0f3bab864c190fefcd9c6061e11679eb6d6a67191ddc",
+    ("ice-resistant", 77500): "9b99fc37034719812b091cd2672860cf658fef0f587016046cceb7c2ee6d5b82",
+    ("shot-cancel", 30300): "c17a05944acace28df0961d971e3b4f0d56193de1dfcee49393f70b47ec5ed0e",
+    ("shot-cancel", 35100): "254a93c5c401debad4b8681351843f6785ae9aa793a3e91de0ced9f9380ec19b",
+    ("shot-cancel", 68000): "a94a35623137d9e45d4b390ea06c327e7c0c048bd6bf02354376f1b17a26c114",
+    ("shot-12", 30300): "633cf0d478efe6a82d50bdea4a925d3cd06a3e3461559bedfb96a095c76359e5",
+    ("shot-12", 35100): "1abf0a8f1ce888a72b6d21995128c1f101ee8bfbbc330ea2f765aa663155815c",
+    ("shot-12", 68000): "71bcf7ccbe5e8a3dc458588feefcb47aeed5328c204699dce239f80ebb8ae48d",
+    ("shot-melee", 30300): "bdb810d3ea5fcaa3e1853308d5ac7faef9d8182fbc1e63fce20de97208bcf3d2",
+    ("shot-melee", 35100): "15093742a02f5a7465b1d0e1268280cb1d77c4922d6887a9f6c2fe577bd4b542",
+    ("shot-melee", 68000): "3f0551484eaab9f583f12277cd23ee6afd57fe5c5dd2b12d00732309743fb0df",
+    ("shot-20", 30300): "4aa14674e3569bc3067847aa95ae6b5bbfeff4132bfbff306f9972d764f44d91",
+    ("shot-20", 35100): "4aa14674e3569bc3067847aa95ae6b5bbfeff4132bfbff306f9972d764f44d91",
+    ("shot-20", 68000): "569d8c12154ab69cce5a643d1aec12e446e55677908d15b64276aaf3960303d0",
+    ("shot-21", 30300): "5bd4e055fca1fc58a38f56436ef444caa3d9d43d8f0fcbb8fb5c4ef854e85229",
+    ("shot-21", 35100): "5bd4e055fca1fc58a38f56436ef444caa3d9d43d8f0fcbb8fb5c4ef854e85229",
+    ("shot-21", 68000): "d824149ea8b1c3760dd7015355cdb554e52b9dfe738f69de1b861fa66c9bc8f8",
+    ("shot-end", 30300): "0b596d0c220189ab0244e98cd290d842299d9c0a21a04b1d14119f695d1ac33e",
+    ("shot-end", 35100): "3b1c307b918a2e4a1eb5c1d7b11b049ad32d9b3472a0b153d1e1cff2d1e605f9",
+    ("shot-end", 68000): "f0a6448c9a96b5183d7355063063aa42220aba5e80221e02d5c4a40a5b5cff59",
+    ("rank-3", 26500): "4a5d7f13aeb5ac9c8b951887729024db73a17f7bde3d7aa08891364cc84dba8f",
+    ("rank-3", 37100): "3740ad529b87648605172c3738e4964c3c39e59f0aed5ffeb629db000baf92ef",
+    ("rank-3", 68500): "9efbc1580333bb58e2dc78f9fef5250a6e56c259b04244513789133e39592e85",
+    ("rank-11", 26500): "08d000d50125a9aa6d52225a2ce23087150bf6eaca629c38b1e5b35b0bfb87ec",
+    ("rank-11", 37100): "b88fc56e84fce88ed09ab4a3293936492c9ce482d22ba015700d64a987f95d00",
+    ("rank-11", 68500): "8ab672591a24a5dc861dcdd3e5fa6bbb084f688a0708127c9ddf14c4e6d4b9d8",
+    ("rank-10", 26500): "a16b01c1c384f6a893b6fd6001414f412e1465806da4660c14a57e0c40d7f2e5",
+    ("rank-10", 37100): "c217794bf71c633e8dc208253350791069822003c90884361d387cc1e75f00ba",
+    ("rank-10", 68500): "47292cb465d12eada2131bcd2495c0bb70fda62a80370c1bdb1fde0736c87f8b",
+    ("rank-5", 26500): "b741548eb44571dacb9d95fb6bb8ba13c91a89d4f86e2b9637455d59b7f460a5",
+    ("rank-5", 37100): "e89f6a0a7df0b1057693d101b51f5589edaf561750e1cbc22f433cf369ba3f1c",
+    ("rank-5", 68500): "aecf1d56c602d1df948d7361a6ec257c1de07644ed461edb845cab22729125ce",
+    ("rank-4", 26500): "eaf028fa6b9e2853461faf9d12da72b405870747b37190c9cd8680bb60ed70d0",
+    ("rank-4", 37100): "b4f27cd6d123e73be8227eddfd7171b570c25c8d64c6fb2cc5850cd0899a2047",
+    ("rank-4", 68500): "782d2fe52190de2bef1b9e71a16fc51669f3d51c4efe1308fea403e50a3dba61",
+    ("rank-19", 26500): "77fc823209c8f1578bd928d8a7e3aac07cdf505abd9c54746d44dac3ebf2aa98",
+    ("rank-19", 37100): "90901f8ba699f37b992e2a57470f54758d9d3f869d7ddef9c690e7b96ae53b79",
+    ("rank-19", 68500): "fbfb372bd1b0b731c8ffa038e90f8d04d84d8b8763b6498d85e7c7cc5e11eb34",
+    ("rank-10-guard", 26500): "a16b01c1c384f6a893b6fd6001414f412e1465806da4660c14a57e0c40d7f2e5",
+    ("rank-10-guard", 37100): "ec0794532ea4d07417daabdd3ecf13776b782089d206aa834b89e05ab5890b81",
+    ("rank-10-guard", 68500): "bd9aba88cc15d16c7497fd90267917bc1d62d3ed12a70a70fe2a7f3200338058",
+    ("blast-ally", 26500): "77fc823209c8f1578bd928d8a7e3aac07cdf505abd9c54746d44dac3ebf2aa98",
+    ("blast-ally", 37100): "05b92cfdf20edc2ba1852c647b1118a238ac79d339466d1bb248bd658c31fc69",
+    ("blast-ally", 68500): "a762cd530aba3279c942410cd43859004f1ee1b90005e4acba617cd183c53ec3",
+    ("rank-31", 26500): "bfa5af872c3e527452bba36542fb8170e0f224beafbe07c49d4b6be37ac18ff3",
+    ("rank-31", 37100): "63f7aeb300db920506f196e42d7918ace5690d74cf0e0c94249256f8763c80c5",
+    ("rank-31", 68500): "03bd6b9a32124baaf4fc689eb5c6340bc5a11e11dfa864e98ad9f2f71a9ae2e7",
+    ("rank-32", 26500): "e87b1e26f9283921bf97a0d3899458c9721a61d0745fb9989f9c1bbd22f4d2dc",
+    ("rank-32", 37100): "be4486fdd48f08991b6967b6baa814a2489a1f9f440147b2508aa3a8a6eebd9d",
+    ("rank-32", 68500): "fd3201feaea55df6c3a69aca9f948adc8d6800e113250baae897b11808d059b0",
+    ("below-11", 26500): "064ee31e822434a01996c7ac11e2f3531592ad5621d4d0ea8edfc5c1cba56fc4",
+    ("below-11", 37100): "4188cf4f54ee076400de0bb841cb4fd1950f7c4bae71f7dbd4821aecab04212a",
+    ("below-11", 68500): "d96dfd642a446cc26252a7a9ad193075fa29664b4ce386016951dc4351daadf6",
+    ("below-19", 26500): "e08d3ad041c6166e7f6772b61690c969366b3bdedfa84beb6c7e5ef38b924e0f",
+    ("below-19", 37100): "c8fd7c146367f0924a382302619f5205d381a6b48dcfaa081db70e6d9950af14",
+    ("below-19", 68500): "98d99f3e8ec5305b7a1b8a48fad5c2ff3d4f150c3f753af0925e9bb49eca72dc",
+    ("below-31", 26500): "1a9c83c830dbf2fbe834261b4387337db7a9beb0f83ad9003583587f2f46151d",
+    ("below-31", 37100): "63f7aeb300db920506f196e42d7918ace5690d74cf0e0c94249256f8763c80c5",
+    ("below-31", 68500): "03bd6b9a32124baaf4fc689eb5c6340bc5a11e11dfa864e98ad9f2f71a9ae2e7",
+    ("below-32", 26500): "80e912e3355d0c47a604bef1d4ac813e3db2db9c45e6451cfb11e9d6ff4b6d86",
+    ("below-32", 37100): "d3cd97bff206ce19909f28d87c89ce8df2a0f37f35eec6d6b0f65ca77a5315bf",
+    ("below-32", 68500): "eabe7664ac8259540f69af653157fc209cacf079d79cfbb729fae5883d3ae5f9",
+    ("pray-207", 37100): "f255b8c2b63329b4ab13e88db66275b3f65b123dde0599cd8b42181318a3e9ff",
+    ("pray-207", 42100): "4576043f1fbcbcd56b43d05af3ab84436f4fe67aeb330442a1f0d3c456f006e2",
+    ("pray-207", 74000): "d201426a6c790c185ddd8b024f7c5e639258f18636b80ef8ce1ff183be4529da",
+    ("pray-264", 37100): "f255b8c2b63329b4ab13e88db66275b3f65b123dde0599cd8b42181318a3e9ff",
+    ("pray-264", 42100): "885f0bf40d97d68864e6f5335de77a648652be69ffcf27d7076134f37c029d60",
+    ("pray-264", 74000): "645afb26dc771ae4b5159464ce53ab3eedc0206e4a5bfbda6eb0166c6c211ed7",
+    ("pray-318", 37100): "f255b8c2b63329b4ab13e88db66275b3f65b123dde0599cd8b42181318a3e9ff",
+    ("pray-318", 42100): "4116f4f472bcbdabac1e94b64bb39f06256558333ca59fb2be6985f6fd3bcad7",
+    ("pray-318", 74000): "edf19ae860179d575a876b84d83a932f173ce4615d10b43f4cdc0dc673e2a895",
+    ("pray-373", 37100): "f255b8c2b63329b4ab13e88db66275b3f65b123dde0599cd8b42181318a3e9ff",
+    ("pray-373", 42100): "297271cd2c73752c26d4bde4786f317805b3a8b10627aed649231e170c7a82a8",
+    ("pray-373", 74000): "a34c0b7deabe593a92e5b50f935fd5d30543090d8f5b73b37e72901db3f27bec",
+    ("pray-group", 36000): "5681708e3efe5b4821b1e27df2cbc09fb54164a48d0f393d0b7a8851fb0e3fc5",
+    ("pray-group", 42100): "3833f405f7f00f9a0ebd6129e3fa0611b8fab0358b54138a9725c9f25a4e34ca",
+    ("pray-group", 74000): "b945f12920c20bdef64fa5fadb5851f846db2714ff23efd57f75ed69d571ce5e",
+    ("pray-outside", 36000): "a4c2045dcc4a91e0b5d0a6a7f5b63086825c7b63af3e7f623fb3661b429f5682",
+    ("pray-outside", 42100): "4576043f1fbcbcd56b43d05af3ab84436f4fe67aeb330442a1f0d3c456f006e2",
+    ("pray-outside", 74000): "d201426a6c790c185ddd8b024f7c5e639258f18636b80ef8ce1ff183be4529da",
+    ("pray-no-promotion", 36000): "aff46ffe877ac7f9cac215acb81e69dcac69fba76eb1d10ffb68c1b8a9fd2636",
+    ("pray-no-promotion", 42100): "161f2e9cb7986414affbe9d811f47288cb79b9973a7169e92c22c8c812591336",
+    ("pray-no-promotion", 74000): "24da6d0a795b9d5a2ab0c3844aa87d228530e063bbe93258fb1468b4333d7ed4",
+    ("enemy-36-1227-12", 71000): "4d68a56ee856544ec0258f75700cb09c040ae928e5d98fa5575bcc6a580dbc5a",
+    ("enemy-37-1227-12", 71000): "8d75dbec6401cbd0762523517d10bb49288d65386fc1227e6f9037b3647d5fc6",
+    ("enemy-38-1227-12", 71000): "24ba8c8285e89683349c09bb023e04065f7d20a26db1bad0e870efa5e3017825",
+    ("dialog-color", 61000): "cba71e74ff8f5744302e3ce9760ada45632b1f47566905a1624df57cdb07a4dc",
+    ("dialog-cancel", 61000): "cba71e74ff8f5744302e3ce9760ada45632b1f47566905a1624df57cdb07a4dc",
+    ("dialog-left", 89000): "cba71e74ff8f5744302e3ce9760ada45632b1f47566905a1624df57cdb07a4dc",
+    ("dialog-right", 89000): "cba71e74ff8f5744302e3ce9760ada45632b1f47566905a1624df57cdb07a4dc",
+    ("deploy-pages", 52600): "64b44f31ad64fbb2289f3d522ebfd0697b2731661f07ea6063d17b0c63243358",
+    ("deploy-pages", 64600): "b74b8b9f5bb810e7d1670cf5dcda998d004f2300a82284e1edd11ccf3fc95508",
+    ("deploy-inspect", 52600): "fc69cf1947f240fc2318728a49553bb5aee82654fd4ea682da5ad584d6836540",
+    ("deploy-inspect", 64600): "600d8ab63eb9043aac58fea94aab383a20270fa18ed68820c2e4ab7715c06891",
+    ("deploy-empty", 52600): "0b6cc4392ef1e5508b57a44105291c6481c602e9171893a476e0349875764beb",
+    ("deploy-empty", 64600): "90cdac9ce55554af45f0b7769b5dbc73050869415dc5655ad559c9a0f141ee2a",
+    ("deploy-select", 52600): "0b6cc4392ef1e5508b57a44105291c6481c602e9171893a476e0349875764beb",
+    ("deploy-select", 64600): "7f79b5a3d664010d1a0a6b9d51fe6840122118996da30c765326620718979e86",
+    ("deploy-early", 84500): "18f29962264a158dff6daa732ff71f5bdd640bcf87acc9d6bc61f342860ca433",
+    ("deploy-early", 150000): "379a304730a0b40463b5f16b550f408c1d9f1cebcdb63c59f3f3703d41fb1a2a",
+    ("skip-save", 63750): "a024a069c29c2105100e7658cac2129d2992b1f1f0ee0f22c5948b0b6494a73c",
+    ("skip-save", 133750): "9f34134f2de0661f3b4b43fe2a82a57f7b185ec787dca6ca32ac31bb6c6107f3",
+    ("dialog-left", 51500): "d5bfc6fed70c6451e3a07cf10b3fc18b6d9520d9df88460b0d0aa060e4a10225",
+    ("dialog-left", 79700): "05675df480ee1807903263e9aa3e4e8166e16e41f0fa5160599daae8438eab5f",
+    ("dialog-right", 51500): "2e722dbcd192cc7a7baebd1b95a155326306684e808e58c636d9996370472e1c",
+    ("dialog-right", 79700): "78d86f9bffba48e7d4bd00d8ccb3d6dbb9702b7863d6fc7f0cfd47d077d92508",
+    ("dialog-color", 48000): "d8a822efe9aafc642bdaf4560e87b580136acb2854af0ffd50a5bb193665a100",
+    ("dialog-color", 54000): "970a78153b194305cc53b7df52221ff3e1bb83a13b407d36c4261fdb799a1528",
+    ("dialog-cancel", 48000): "d8a822efe9aafc642bdaf4560e87b580136acb2854af0ffd50a5bb193665a100",
+    ("dialog-cancel", 54000): "61a8dbe16072553d042a7b62c9c9a3f0c3249612bb066a4656aec6561ea96f0a",
+    ("key-tab-rest", 44500): "cc7a852e2c5497e220de6ccfece9348c63fec7400ef7b7406aa74ae1e0498ac3",
+    ("key-tab-rest", 73000): "53c906253a0dd7899f1552f15944cbe8f05afbee3e93fa72830beab1e3a36f1e",
+    ("key-k-twice", 44500): "4c97c9363b35ddf18faf93489fe762df92fc01b34e0b1e9802719d87052897c6",
+    ("key-k-twice", 73000): "76cd6bccc1fc03e7196bb8c5d44169a8a90498a00da6d3410e84f8c75594f2a8",
+    ("key-f4-arrows", 44500): "d72f516d28a166cb9a1e9e31fad0b06efe00affb6a19ded505819ee922e3af38",
+    ("key-f4-arrows", 73000): "36bb169478115c411825289bb8cf2ee3c5081015dfdc3428c30090227cfc6a5b",
+    ("key-move-w", 38100): "0892d35ed42e1b56ca581acc1eabb6d9df32f1276edde21d216ee0b121565f74",
+    ("key-f3", 44500): "2b1008a125ead6c33ef1a1d336172b27522156290f733bd24cde2a876358d8fa",
+    ("key-f3", 73000): "3c3097591ac42db6a17ce0c560939ac7042fd4dcafd2755509e547528c2e237d",
+    ("key-f2", 44500): "e0f9bdc7850216df0ff473521136157c076051af711239f3a76df6b65c00e807",
+    ("key-f2", 73000): "3f52e78d951d1d6cade79c76262d87bfdd89babb42bd97864df399365886b713",
+    ("key-e-arrows", 44500): "dc14ee96c786dadfe0bb01ec984c41ccb1d54fc612808af49852f76169f5f9a4",
+    ("key-e-arrows", 73000): "76cd6bccc1fc03e7196bb8c5d44169a8a90498a00da6d3410e84f8c75594f2a8",
+    ("key-m", 38100): "435c5e408cce0860effb7f5f2d6262aba15a55790750f0a92fb931dd61599d43",
+    ("key-escape-fourth", 44500): "d84813ddf6497fbe4bae8eed863dfe16af42b6b0911c3690d4314db4e78ef3c3",
+    ("key-escape-fourth", 73000): "6a58367bcad6578287826833583d0da6f71a836798c717b0f56daf6e0c198fbd",
+    ("key-ctrl", 38100): "4312587515b26151c8210bb64a2b118e9850c8f0acd26578107e1fd5af786591",
+    ("key-caps", 38100): "9e938f8536b0d3c829a94c4b7d4b6f899cb75f97fd280a068489673eeca1dbef",
+    ("key-f1", 38100): "401a451171f96df44f2024474fc654ad913b87c496aacf5cf5e1023c05c2e714",
+    ("key-tab", 38100): "f69efc17c1af0fb96f0ff26e04f4a256699d288f06beeade07ad87bca2f280f4",
+    ("key-end", 38100): "9e938f8536b0d3c829a94c4b7d4b6f899cb75f97fd280a068489673eeca1dbef",
+    ("key-tab-attack", 44500): "9553d6e75269a561cdd4a5dacbd8981700f8214d4351e087b52e0681ffdf939e",
+    ("key-tab-attack", 73000): "690f8b0895da6874437c3073e0a48697ffd88e8f38249cfdfe1b6c85c84ef7d4",
+    ("key-k-arrows", 44500): "436e352abb72def0bd386f9888cd61425c575c9c8c9100a13bca0eb27f43c964",
+    ("key-k-arrows", 73000): "ef2cefbe34b5bff0d77638368a36cac7f7fe873e72f8f1c38fd479f933e246a8",
+    ("key-f4-exit", 44500): "86561d5058fed02e16443818dd523f1572efcfae187860c58573dc23b6311126",
+    ("key-f4-exit", 73000): "c06fed785b5fffebeed46faa2e113f5bee67e6427a0acfcf664c5dd000ccc400",
+    ("crowded", 87500): "3f2cbd4cafbfeefc3b4ee195281fb06046b1be160ca6fad15227f5b61e873300",
+    ("attack-status-14", 41000): "e4b3d21e58b89d0241f2ead35845f5a03a74dd58daf42f06f8a603e30f0a79e3",
+    ("attack-status-14", 61800): "97d0c1c0cfab2c4808df611f7f420434482460675fe5396f5ed4eceb37a49cce",
+    ("attack-status-22", 41000): "971d85489be72d5b3c907a13eaa2d9dab8f52ae92c1725e6663347d5744da03e",
+    ("attack-status-22", 61800): "710605f51c764de79ab300702680e19f401959353b45cde1eb57c19491bed938",
+    ("expire-20", 41000): "cdf32a013f6c520875748ace3538a0912b6ce1ac976e4a3b7d959c26eefadd8b",
+    ("expire-20", 61800): "84b6f1ccc0c5e25ff221bc89accf4544aebfdcc96561978dc41415a422763779",
+    ("expire-22", 41000): "e3aad1954aa8eceee4732206f7e3fff239f4c7bc6ea94a9829a0260c04291f4d",
+    ("expire-22", 61800): "5d501176e94e3b1034102bcd7062043a23e5c19c730b7460a84d1109c06fad68",
+    ("low-19", 26500): "a7b37d567401d53aadf0f08346053ac44122e1ddbef8b85de7c363303119cf9a",
+    ("low-19", 37000): "bc1d6c37bb4ff89c33655fb37c69d60939d06c418a8db6a864ebd744a000606b",
+    ("low-19", 42300): "29e5b61e8498f238c7c1b35787f9a29301c4530b3ccc7951071e308bfad2c891",
+    ("low-31", 26500): "87ba27600f0ac56f91e412223c779d68342c62770e33e9c05a5963ae4a33e4b1",
+    ("low-31", 37000): "63f7aeb300db920506f196e42d7918ace5690d74cf0e0c94249256f8763c80c5",
+    ("low-31", 42300): "03bd6b9a32124baaf4fc689eb5c6340bc5a11e11dfa864e98ad9f2f71a9ae2e7",
+    ("low-32", 26500): "e756d846cbce966ccad709a83e56f4a0bc76b97ad64d29241bf2b82101e6f43c",
+    ("low-32", 37000): "2017907ee6e48e0765598258a18cea2e87cf9fd6fe484da0139394dc853adce5",
+    ("low-32", 42300): "a8cdbb350381d21a183e701cd02fab5b3506be0a1101b5fe3164e781777037b2",
+    ("shock-50-35", 52000): "62b2ee7c5295176dc62ce33ee75876c8b360947392de962f648bb3d6ccaf52f8",
+    ("shock-50-36", 52000): "fb97d6e45643d7470282b9f5f1cb798e468cdecb0a7d10adfe83817fe564d0cb",
+    ("shock-51-34", 52000): "91e3c7647a2061272afdaaa0b5952d13fd7b3b6ae32fbc08878fb2552f936c38",
+    ("shock-51-35", 52000): "91e3c7647a2061272afdaaa0b5952d13fd7b3b6ae32fbc08878fb2552f936c38",
+    ("shock-51-36", 52000): "cb438dc8973a3ab716bbbb9bf4097f79ec5dff3ae7b0625fae7faa94e3a6bb93",
+    ("ice-cross", 52000): "ab6d859944f070c13ad73042be8a735c0009abf7b90c516e50c3c57b97036d71",
+    ("heal-group-1", 52000): "4c17e3c2f850f3160776cc05b94ae4e5cfdda7f2e4b0073544e4709ff0d58539",
+    ("heal-group-170", 52000): "bbf4ab532cc975045c87d19607d5b6694b4ddbad216432dbe44ae273b524cbbe",
+    ("terrain-207-140", 55000): "574d0c1a1fbb0171aada2ad99f4b42a72fac23b382a3301ff652a2d4efd69ade",
+    ("terrain-233-140", 55000): "574d0c1a1fbb0171aada2ad99f4b42a72fac23b382a3301ff652a2d4efd69ade",
+    ("terrain-207-180", 55000): "3030c6765c371807c0770b7325c240b4ba9d487b5081d594e671987176e85b29",
+    ("terrain-233-180", 55000): "3030c6765c371807c0770b7325c240b4ba9d487b5081d594e671987176e85b29",
+    ("quit-yes", 34000): "89f664a756eef502b09c6dd031e9b8813b1de082d161ab9367a371663332907d",
+    ("quit-yes", 42000): "a82b89a19642c25a64180ca250d2a76ee9bb0aafd0edbba2dad6efb4e00c077c",
+    ("quit-no", 34000): "89f664a756eef502b09c6dd031e9b8813b1de082d161ab9367a371663332907d",
+    ("quit-no", 42000): "d451c421c06c293fb049d6a7f47453aee4df598ec236b2d3f12bcb2ee1a0604f",
+    ("move-attack", 29500): "1cf7f97c1e57cfe3b58bda459a2e2b5ca3025027bc2fdcd77b3fcb5e0c3b6ee2",
+    ("move-attack", 40400): "425a61a3d784e3dd6adf7f879db324a39ad241e305aa7bed685dbba4fb469e57",
+    ("move-cancel", 34000): "70f1c8db02476d101000c4126fb6cfd9abe70be0187c606f3c4830d7612bf497",
+    ("move-cancel", 46000): "82412e0f7d81e708f9836dfcae5db26707321996a2732a0c7c4fe5480ff105b4",
+    ("attack-move", 41000): "4535b94c412d3ce4f9127186d1d428e3f9a02dc30aabd4baac6eb453157532fe",
+    ("attack-move", 50500): "193ce427b80384ca334f059be8fa6d657065dfd78f7faa7490efba5cb800b645",
+    ("attack-stay", 41000): "4535b94c412d3ce4f9127186d1d428e3f9a02dc30aabd4baac6eb453157532fe",
+    ("attack-stay", 50500): "cea39162c1a7a0fba983873a619e0247ee30999330872073d27911e76862f826",
+    ("cancel-21-207-140", 34000): "01ec9e879fac0a6ecef7c27675632f8295d6cf14ec48055e35c46364f82afe3e",
+    ("cancel-34-207-140", 34000): "1edbfb1ca170403055b92c06d4860b6f090c010135b555a6959611328f5be0f3",
+    ("cancel-10-207-140", 34000): "6c41b177cbe634fdf82f82107bf7813996544e91dfcf16cff1eda1dbb313a0d6",
+    ("cancel-12-207-140", 34000): "f256e801e93b3f4fa99a532dbb279b5dbbc948ddf855a19da80b8cc2d5b67f39",
+    ("cancel-11-207-260", 34000): "dc3be5c0a00b47b47ef1cf238f5694f76ae4edfbbc45995a3f9a52a9e2991b6d",
+    ("cancel-34-233-140", 34000): "1edbfb1ca170403055b92c06d4860b6f090c010135b555a6959611328f5be0f3",
+    ("enemy-0-1227-0", 61000): "6a88386b279cc875377589a36242f4a4dbaeaa2fab26aff799b04b5ce5bd5bb0",
+    ("enemy-0-1227-12", 61000): "b7f4634dc7d6692aa7a22bb36e471eafaf7725e351fab081cf8f2bdbd4a7aada",
+    ("enemy-1-1227-0", 61000): "7807430468164db281dca777e0aa6ec8c1ce6d81a371906868f1353591981f81",
+    ("enemy-2-1227-0", 61000): "bed4ed2189219f615fe641a51fe99910e72756d4a7a6c062a38e1fcd5662442b",
+    ("enemy-2-1274-0", 61000): "4b6c6c19fcfaf82804fb37861cdfde17ac3e2c9edd4fac7b51cc0c8672b85546",
+    ("enemy-3-1227-0", 61000): "9f1de6b67516ec68644e96081fd4b50e3b4a6749b16b5369fd568cf97c630ac3",
+    ("enemy-4-1227-0", 61000): "48d433bab5900a80bc2f80665c3a4bc977cef6bf3fe383f4175d2761af53e8c2",
+    ("enemy-5-1227-0", 61000): "91d58445cc7777eedfd5def5e108a1529738f30d67b1758034b9f0cfc7d38c6e",
+    ("enemy-6-1227-0", 61000): "f56231a295890cf9bbcc0e69b72762d07691c77666f62f2a1c1f0265e45084f1",
+    ("enemy-8-1227-0", 61000): "2f031a22eb4d7ea63a9aef237e09960213233290b3bccbb2756574e6c47cda8f",
+    ("enemy-10-1227-0", 61000): "ecd16c2aa92e1ef724460b6999387cc506319cfc1bccf04c0116ca50518510a3",
+    ("enemy-10-1227-12", 61000): "7bb573f6b926e4cd35dfe38b493e2190e0d4d41ab3a827341be699faf785df19",
+    ("enemy-11-1227-0", 61000): "1915ab57bbf364ce05b0be7b6fd54081ffbe2ae78c3ae45ece8d132f2284a916",
+    ("enemy-12-1227-0", 61000): "d34f9635f4a5a5d8371e9170c736357e5839b0402003a4181fcf9ce4b7094e89",
+    ("enemy-12-1227-12", 61000): "3c8bc765cfe56c16b4ed369dfaa369c5f211ff40d56ad356047af3e55b96af0c",
+    ("enemy-12-1274-0", 61000): "c42dd757215efceb7d23f4234490044235aaaf924bdc9f6bc2ec5bfcb4195159",
+    ("enemy-12-1274-12", 61000): "e3d69d9bfcec1eb7e82f32255fe4d36f43c7368d437bf02a823970b52423dccb",
+    ("enemy-14-1227-0", 61000): "c1e46e4f3006e7b171e6aacb2c759c8fb94197fe9f02d9a0236d9b1c8f35130e",
+    ("enemy-16-1227-0", 61000): "ed8d25c6a2dd10af903e10fc0e7378271200090bbc6f5aadbef98784a88058d3",
+    ("enemy-19-1227-0", 61000): "1b26f65f0940c34c01eeb602dbcde72dc7b58ef51b7455bc9ebb203ce37b6f53",
+    ("enemy-20-1227-0", 61000): "2ca5e88d7329227b5f383af818ccba7c81dd3ce35b74006618a7b84d2a2c4ef8",
+    ("enemy-20-1227-0-vs-17", 61000): "ccb45bb222a5d815f91389bb2dda6286c6067535124fa15331f5a4edb5f319f4",
+    ("enemy-20-1227-0-vs-18", 61000): "9d8250603383bc4a6969d03bbcde8e02ea0b3eb5186b672fc8607b0a7ed3487d",
+    ("enemy-20-1227-0-vs-19", 61000): "ae8a4cacc063f05199ce354608cbd76abe30cdddd8a50988ff971038ec8f360e",
+    ("enemy-21-1227-0", 61000): "f6956680a97234cf8f2fc81b647aa26b58fb08f158dde9080e814c70cbf7d7be",
+    ("enemy-25-1227-0", 61000): "0000f0726f7b4e9260720068f16c0cb29561cabb26d6f6d9ee708aea39983366",
+    ("enemy-26-1227-0", 61000): "da6b864f36373915a1d067222699428d9fafc16a2636e0a3f57133d241e9c61d",
+    ("enemy-31-1227-0", 61000): "dd33cdfb63691d40d273a2037e6c74f00219c30b7c81945b03849b6281a1a929",
+    ("enemy-31-1227-12", 61000): "ddf8006fb0a7b69bd32a3b84b6b3d2dd18c59fedf9592d028d99a40ec3461be9",
+    ("enemy-32-1274-0", 61000): "812bbcb9fd01d57a734ca8c9f5fbdcf9d1c523c33634671f37c319b7db628eb2",
+    ("poison", 26500): "bf556c0c6ee72c84a1941bc5b386dae5591beac6b2bb4fd80fa857ed6c2303d1",
+    ("poison", 37000): "e89f6a0a7df0b1057693d101b51f5589edaf561750e1cbc22f433cf369ba3f1c",
+    ("poison", 42300): "aecf1d56c602d1df948d7361a6ec257c1de07644ed461edb845cab22729125ce",
+    ("attack-up", 26500): "ad3305689d84fb53a6aae6294cc4aa226d00be64544e7ebc899ba6441065a242",
+    ("attack-up", 37000): "ec0794532ea4d07417daabdd3ecf13776b782089d206aa834b89e05ab5890b81",
+    ("attack-up", 42300): "bd9aba88cc15d16c7497fd90267917bc1d62d3ed12a70a70fe2a7f3200338058",
+    ("single-heal", 26500): "ad3305689d84fb53a6aae6294cc4aa226d00be64544e7ebc899ba6441065a242",
+    ("single-heal", 37000): "ae2f334e195522b8eced95bf35249130abedb1e9a47dc088f44dccc40e3a3239",
+    ("single-heal", 42300): "023f27ff964a5fa0b16b44f5104fe1cc297497a2efbf4eeb076e00e6c1a9330a",
+    ("greater-heal", 26500): "b550f9192f3639caca056d249a2089cd30f0404bfdcb6fd3df69a496eef42e4b",
+    ("greater-heal", 37000): "b77c96319181cc2e56e16d6573a386ec4eb5bc5fcc3ad1e53a0b4d317579a9c2",
+    ("greater-heal", 42300): "7ae0070936ca2fe458f861e4fd4aedf49721b8cb0fc0ca036516cd9dbe5821b0",
+    ("long-move", 26500): "a90d479909879d72412bb4e58676a5b556c709e466e6e2046abf9bcd6e4d7fc2",
+    ("long-move", 37000): "c54db4bcb8c625b50b36fdc786f27cea86cadc708d9fd38496e138e51577c9b9",
+    ("long-move", 42300): "ed00d4739541c89dcabe8be8ce5ffdcdabff52a0a47d28b92bd4cbc0ea02de25",
+    ("options", 25500): "7888b15e5ce6f27b0dfdfc409a6e47b0b1be6368fe20e062d9dd2443b343ea29",
+    ("options", 38400): "c6ffee690e57635383c491889b78eb3203f927f14372a15595eab5bb6848f8ba",
+    ("rest-160-solo", 42000): "4ebb971b840a0889c74e7ace0eb268246a46225adc611a91e75118765dbbab69",
+    ("rest-160-pair", 42000): "a573d4bd39b7cc7d5d5068757d7c6bed5e71fb2e15dfaa9589c5948111984ff8",
+    ("rest-220-pair", 42000): "e2a95497c022b49a9ccce5d0c9685b84dec95325ef9622cc9bc8e925879756a4",
+    ("rest-221-pair", 42000): "e458488f67606d7b369e235998d3b401d6c0696f6034e98e4e690274771ba9c5",
+    ("rest-222-pair", 42000): "e458488f67606d7b369e235998d3b401d6c0696f6034e98e4e690274771ba9c5",
+    ("tile-23-524", 22000): "35b0a78e60ec26f334940a7a3fd837fa5ad3e6568f681d1ce14d5bce60da115e",
+    ("tile-23-524", 53000): "cba71e74ff8f5744302e3ce9760ada45632b1f47566905a1624df57cdb07a4dc",
+    ("tile-23-525", 22000): "a91b21f24e571c67f78ae72815b980bc214745feb1d318b8a09547f45f1593b8",
+    ("tile-23-525", 53000): "d5df1adb6e7dd5a4e9f885d9ffe90f1975470941fe23e98ff613c84be2c9a024",
+    ("tile-24-1030", 22000): "aacf9e6c1de044dba114fde9b2891dfeef4aa9104c5d7bad9ef401bed14f7c58",
+    ("tile-24-1030", 53000): "e5c623a4909d083c3f93d5e572c8081194a24cd35f9b9741f68429dbd1e3f93e",
+    ("tile-24-1031", 22000): "8d2a01f346e193cd568b4bd4b1823542c6a92940ff3ad6f55651818a11ea1edc",
+    ("tile-24-1031", 53000): "a388212ce98d9fe046e16e5a58b9c04ad0a655cbad09a9b387290ac31ef6e6b6",
+    ("tile-27-615", 22000): "52026d57e30e25da94432ca6958d6ff74ff868646b6865d639a3a463ace1c696",
+    ("tile-27-615", 53000): "8d9ec206e3d81cfa1f13a889241d0f390f296671c6268333a38684410b57a05f",
+    ("tile-27-616", 22000): "98b59fcef6753f42d1e773b5e61b25769f6fb79597f95dc0378e86512fe1d88e",
+    ("tile-27-616", 53000): "cba71e74ff8f5744302e3ce9760ada45632b1f47566905a1624df57cdb07a4dc",
+    ("walk-160-solo", 42000): "fc54e8f4995fc69c83175045d866eb8d7af693bad4e9ec4c76992db06530e1b5",
+    ("walk-160-pair", 42000): "d07a6490b6f9e0155c6925e146b491aba08aa2635796900686fa79c8530f40ed",
     ("counter-8-160", 42000): "71d016e84222769978032ea26e2d5e9ff99df89334042388883f57cc4a3fbce3",
     ("counter-8-160", 50300): "3b76c81171c09e3cb3200eb315480584fc9bb49d9f63b9256df8c64b6414f7ef",
     ("counter-14-160", 42000): "0ba6f9a8ebf54f2bc1cbe7dcbeaf5c57618512ad5355fe4cc505e59a049176c1",
@@ -132,7 +401,7 @@ FRAMES = {
     ("boss-109", 36000): "f8aa749dabeb587c96a159d326a09084a9934555e441d43fe6dff7aa988e3a61",
     ("boss-109", 43000): "c6c9b7aee08c3a1975d2578b53a8cd509a1b464a23812dc255c608677288f6a3",
     ("cemetery", 184000): "2b69e9c2fa08a731910b1f4f39c4a910575938b0f7a526557f18927c57c7aff8",
-    ("cemetery", 29000): "5b00cc951c95fdf76fa896dbb7de42eb9bc6606ae97e7c1f966069268afff58a",
+    ("cemetery", 28980): "5b00cc951c95fdf76fa896dbb7de42eb9bc6606ae97e7c1f966069268afff58a",
     ("cemetery", 47000): "4bc2fe3ee8573c2dfa891e127037a3007a0093dee404d3f1b1e571574db56ad8",
     ("cemetery", 71000): "52559b850232587898d56b91f3c90797a42493ed031583cd6e5d696244e6569e",
     ("checkpoint", 23200): "76c09a85d8e78c3d65b0aeafd7882d9de4e53f1dae9e9bdddd24deac925d3bfe",
@@ -254,8 +523,8 @@ class Replay:
         self.click(11200, 549, 104)
         self.click(13400, 230, 110)
 
-    def click(self, t, x, y):
-        self.events.extend([(t - 180, "m", x, y, 0), (t, "m", x, y, 1), (t + 150, "m", x, y, 0)])
+    def click(self, t, x, y, button=1):
+        self.events.extend([(t - 180, "m", x, y, 0), (t, "m", x, y, button), (t + 150, "m", x, y, 0)])
 
     def esc(self, t):
         self.events.extend([(t, "k", 0, 0, 1), (t + 100, "k", 0, 0, 129)])
@@ -283,9 +552,10 @@ class Replay:
         self.click(t + 1100, 483, 277)
         self.click(t + 3100, 275, 230)
 
-    def play(self, frames, modules=(), *, saved=None, expected=FRAMES):
+    def play(self, frames, modules=(), *, saved=None, expected=FRAMES, slot=None):
         name = self.run.name
-        (self.run / "WAR0.TST").write_bytes(self.save.encode())
+        # Keep the game's original 18-byte trailer when resuming a written save.
+        (self.run / "WAR0.TST").write_bytes(self.save.encode() if slot is None else slot)
         for t in frames:
             self.events.append((t, "f", 0, 0, t))
         events = "".join(" ".join(map(str, e)) + "\n" for e in sorted(self.events))
@@ -309,44 +579,635 @@ class Replay:
             return raw
 
 
-def skill(base, seed, name, role, y, expected):
-    r = Replay(base, name, seed)
+def chapter(base, seed, stage):
+    checkpoint = chapters.finish(Replay(base, f"finish-{stage}", seed), stage)
+    r = Replay(base, f"resume-{stage}", checkpoint)
+    initial = chapters.resume(r, stage, checkpoint)
+    after = Save(initial)
+    target, count, _ = chapters.NEXT[stage]
+    expect(len(occupants(after.body)), count, r.run.name)
+    if stage == 0:
+        direct = Save(chapters.skip_save(Replay(base, "skip-save", seed)))
+        expect(direct.body == after.body, True, "skip-save")
+    if stage in (0, 6):
+        for action in (chapters.ROSTER if stage == 0 else ("early",)):
+            alternate = Replay(base, f"deploy-{action}", checkpoint)
+            result = Save(chapters.deploy(alternate, checkpoint, action))
+            expect(result.body == after.body, True, alternate.run.name)
+    # Both routes to stage 26 exercise the immediate action at 0960:CC3B.
+    if runner.coverage_dir is not None or stage in (24, 25):
+        battle = Replay(base, f"phase-{stage}", initial)
+        raw = phases.advance(battle, stage, target, initial)
+        if raw is None:
+            expect((battle.run / "WAR4.TST").exists(), False, battle.run.name)
+        else:
+            board = occupants(Save(raw).body)
+            expect(len(board), phases.PHASES[stage][1], battle.run.name)
+            if target == 26:
+                expect(board[772], (2, 1), battle.run.name)
+    if stage == 19:
+        for tile in phases.DRAGON:
+            attack = Replay(base, f"dragon-turn-{tile}", initial)
+            final = Save(phases.dragon(attack, tile)).body
+            board = {829: (2, 28), tile: (1, 0)}
+            if tile == 930:
+                board.update({878: (1, 32), 981: (1, 24)})
+                expect(word(final, 7808 + 24 * 32), 320, attack.run.name)
+                expect(word(final, 7808 + 24 * 24), 90, attack.run.name)
+            expect(occupants(final), board, attack.run.name)
+            expect(unpack_from("<HH", final, 7808), (90, 299), attack.run.name)
+            expect(unpack_from("<HH", final, 7808 + 24 * 88), (2400, 1001), attack.run.name)
+    if runner.coverage_dir is not None:
+        if target == 27:
+            for occupied, pos, stats in ((9, 1784, (400, 559)), (10, 1883, (170, 590))):
+                reserve = Replay(base, f"reserves-{occupied}", initial)
+                put(reserve.save.header, 28, 15)
+                final = Save(phases.reserves(reserve, occupied)).body
+                board = occupants(final)
+                expect(len(board), 24, reserve.run.name)
+                expect(board[pos], (2, 39), reserve.run.name)
+                expect(unpack_from("<HH", final, 7808 + 24 * 99), stats, reserve.run.name)
+        if target in phases.SURVIVAL:
+            survive = Replay(base, f"survive-{target}", initial)
+            units, pos, hp, digest = phases.SURVIVAL[target]
+            for i, (side, uid) in occupants(after.body).items():
+                if side == 1:
+                    survive.save.unit(i, 1, uid, 290)
+                    put(survive.save.body, 5158 + 2 * uid, 11)
+                elif uid >= 40:
+                    survive.save.unit(i, 0, 0)
+            phases.mark_acted(survive)
+            survive.save_slot(85000)
+            final = Save(survive.play([91000], saved=(target, 2),
+                                      expected={(survive.run.name, 91000): digest}))
+            board = occupants(final.body)
+            expect(len(board), units, survive.run.name)
+            expect(board[pos][0], 1, survive.run.name)
+            expect(word(final.body, 7808 + 24 * board[pos][1]), hp, survive.run.name)
+        for previous, turn, tile, units, digest in phases.BOUNDARIES:
+            if previous != stage:
+                continue
+            variant = Replay(base, f"reinforce-{stage}-{turn}-{tile}", initial)
+            put(variant.save.header, 28, turn)
+            final = Save(phases.end_turn(variant, target, turn, tile, digest))
+            board = occupants(final.body)
+            expect(len(board), units, variant.run.name)
+            if target == 11:
+                expect(board[2432], (2, 40), variant.run.name)
+                expect(board[2081], (2, 41), variant.run.name)
+            if target == 27:
+                expect(board.get(1834), (2, 30) if turn == 5 else None, variant.run.name)
+    return f"stage {stage}: reloaded the victory save and saved stage {target}, turn 1, {count} units"
+
+
+def victory_dialog(base, seed, action):
+    r = Replay(base, f"dialog-{action}", seed)
+    after = Save(chapters.dialog(r, action)).body
+    moved = action in ("left", "right")
+    expect(unpack_from("<HH", after, 11678), (410, 196) if moved else (400, 180), r.run.name)
+    expect(word(after, 11710), 8 if action == "color" else 32, r.run.name)
+    return f"{r.run.name}: checked the saved dialog position and color"
+
+
+def skill(base, seed, name, role, y, expected, x=140, starting_xp=605, effects=()):
+    r = formation(base, seed, name, role, 170)
     s = r.save
-    s.scenario(0, None)
-    s.caster(1277, role)
-    s.unit(1278, 1, 1, 30)
-    s.unit(1275, 2, 44, 170)
-    r.cast(y, 260 if role == 30 else 140, 178)
-    r.save_slot(37300)
-    after = Save(r.play([26500, 37000, 42300], saved=(0, 2))).body
+    put(s.body, 7810, starting_xp)
+    r.cast(y, x, 178)
+    # Allow the longer final-rank animations to finish before opening the menu.
+    if starting_xp >= 1000:
+        r.save_slot(62000)
+        frames = [26500, 37100, 68500]
+    else:
+        r.save_slot(37300)
+        frames = [26500, 37000, 42300]
+    after = Save(r.play(frames, saved=(0, 2))).body
     # The camera and scratch space change. Check every other byte through
     # the status tables, including non-target units and the action bit.
     own, ally, enemy, xp, ice = expected
     wanted = s.body.copy()
     for offset, value in [(7808, own), (7832, ally), (10304, enemy), (7810, xp)]:
         put(wanted, offset, value)
+    for offset, value in effects:
+        put(wanted, offset, value)
     wanted[1285] |= 128
     wanted[11529] = ice
-    if name == "greater-ice":
+    if role == 31 and ice:
         # The frozen enemy moves one row down. Check both occupancy planes.
         for plane in (8, 2508):
             wanted[plane + 1325] = wanted[plane + 1275]
             wanted[plane + 1275] = 0
-    elif name == "weaken":
-        put(wanted, 10320, 0x8003)
+    elif name in ("weaken", "poison", "attack-up"):
+        field = {"weaken": 10320, "poison": 10324, "attack-up": 7840}[name]
+        put(wanted, field, 0x8003)
+    elif name == "long-move":
+        # Class 8's first command moves the unit east instead of casting a spell.
+        for plane in (8, 2508):
+            wanted[plane + 1286] = wanted[plane + 1277]
+            wanted[plane + 1277] = 0
     diff = [(i, wanted[i], after[i]) for i in range(8, 11600) if wanted[i] != after[i]]
     expect(diff[:10], [], name)
     return f"{name}: caster {own}, ally {ally}, enemy {enemy}, XP {xp}, freeze {ice}"
 
 
-def attack(base, seed, name, job, hp, target_hp):
-    # Attack the adjacent soldier from the same square with the same RNG.
+def formation(base, seed, name, job, hp):
+    r = Replay(base, name, seed)
+    r.save.scenario(0, None)
+    r.save.caster(1277, job)
+    r.save.unit(1278, 1, 1, 30)
+    r.save.unit(1275, 2, 44, hp)
+    return r
+
+
+# DATA.SWF stores the third rank's XP requirement at +28 in each 70-byte record.
+# Check the last attack before the change and the first at the new rank.
+RANKS = (
+    ("below-11", 11, 207, (160, 30, 116, 1213, 0), 140, 1199),
+    ("rank-11", 11, 207, (160, 30, 96, 1217, 0), 140, 1200),
+    ("below-19", 19, 207, (160, 30, 150, 1064, 0), 140, 1059),
+    ("rank-19", 19, 207, (160, 30, 146, 1065, 0), 140, 1060),
+    ("below-31", 31, 207, (160, 30, 170, 1213, 1), 140, 1199),
+    ("rank-31", 31, 207, (160, 30, 170, 1217, 1), 140, 1200),
+    ("below-32", 32, 207, (160, 30, 80, 1213, 0), 140, 1199),
+    ("rank-32", 32, 207, (160, 30, 60, 1217, 0), 140, 1200),
+    ("rank-3", 3, 302, (160, 30, 170, 1176, 0), 260, 1160, ((7852, 0x7FFF), (7854, 0x7FFF))),
+    ("rank-4", 4, 233, (245, 140, 170, 1196, 0), 260, 1180),
+    ("rank-5", 5, 302, (160, 30, 170, 1176, 0), 140, 1160, ((10326, 0x8003),)),
+    ("rank-10", 10, 207, (160, 116, 170, 1201, 0), 260, 1180),
+    ("rank-10-guard", 10, 278, (160, 30, 170, 1192, 0), 260, 1180, ((7844, 0x8001),)),
+)
+
+
+def blast_ally(base, seed):
+    r = formation(base, seed, "blast-ally", 19, 170)
+    put(r.save.body, 7810, 1060)
+    r.cast(207, 260, 178)
+    r.save_slot(62000)
+    after = Save(r.play([26500, 37100, 68500], saved=(0, 3))).body
+    expect(occupants(after), {1277: (1, 0), 1475: (2, 44)}, r.run.name)
+    expect(unpack_from("<HH", after, 7808), (136, 1065), r.run.name)
+    expect(word(after, 7832), 0, r.run.name)
+    expect(unpack_from("<HH", after, 10304), (170, 101), r.run.name)
+    return "blast-ally: ally defeated, caster at 136 HP on turn 3"
+
+
+def prayer(base, seed, choice):
+    name = f"pray-{choice}"
+    r = formation(base, seed, name, 4, 170)
+    put(r.save.body, 7810, 1180)
+    if choice == "group":
+        for uid, pos in enumerate((1227, 1327, 1328, 1276), 2):
+            r.save.unit(pos, 1, uid, 160)
+    if choice == "no-promotion":
+        put(r.save.body, 7834, 50)
+    r.cast(278, 140, 178)
+    if choice == "outside":
+        r.click(35200, 500, 280)
+    r.click(38100, choice if isinstance(choice, int) else 207, 166)
+    r.save_slot(68000)
+    frames = [37100 if isinstance(choice, int) else 36000, 42100, 74000]
+    after = Save(r.play(frames, saved=(0, 2))).body
+    wanted = r.save.body.copy()
+    wanted[1285] |= 128
+    put(wanted, 7808, 170)
+    if choice == "group":
+        # The fifth ally gets the promotion. Two others receive timed effects.
+        for off, value in ((5168, 22), (7930, 0), (7856, 170), (7842, 0x8003), (7912, 0x8003)):
+            put(wanted, off, value)
+    elif choice == "no-promotion":
+        put(wanted, 7834, 62)
+    else:
+        put(wanted, 5160, {207: 22, 264: 28, 318: 20, 373: 24, "outside": 22}[choice])
+        put(wanted, 7834, 0)
+    diff = [i for i in range(8, 11600) if after[i] != wanted[i]]
+    expect(diff[:10], [], name)
+    return f"{name}: checked classes, experience, HP and timed effects"
+
+
+def check_formation(r, wanted, save_at=46000, frame=52000):
+    r.save_slot(save_at)
+    saved = Save(r.play([frame], saved=(0, 2))).body
+    diff = [(i, wanted[i], saved[i]) for i in range(8, 11600) if wanted[i] != saved[i]]
+    expect(diff[:10], [], r.run.name)
+    return f"{r.run.name}: map, HP, XP and status tables matched"
+
+
+def spell_radius(base, seed, name, job, xp, result, damage):
+    r = formation(base, seed, name, job, 170)
+    put(r.save.body, 7810, xp)
+    tiles = (1275, 1225, 1175, 1125, 1075, 1274, 1273, 1272, 1224, 1174, 1324)
+    for uid, tile in enumerate(tiles[1:], 45):
+        r.save.unit(tile, 2, uid, 170)
+    if job == 31:
+        put(r.save.body, 5008 + 2 * 44, 36)
+    r.cast(233 if job == 3 else 207, 140, 178)
+    r.save_slot(71000)
+    after = Save(r.play([55600, 77500], saved=(0, 2))).body
+    wanted = r.save.body.copy()
+    wanted[1285] |= 128
+    put(wanted, 7810, result)
+    if job == 31:
+        # The centre resists ice. Only the two adjacent enemies freeze.
+        wanted[11530] = wanted[11534] = 1
+    else:
+        for uid, tile in enumerate(tiles, 44):
+            row, col = divmod(tile, 50)
+            distance = abs(row - 25) + abs(col - 25)
+            put(wanted, 9248 + 24 * uid, 170 - damage[distance])
+    diff = [i for i in range(8, 11600) if after[i] != wanted[i]]
+    expect(diff[:10], [], name)
+    return f"{name}: checked all eleven targets and the caster's XP"
+
+
+def lightning_cross(base, seed, centre, outer):
+    r = formation(base, seed, f"shock-{centre}-{outer}", 6, centre)
+    tiles = (1275, 1225, 1325, 1274, 1276)
+    for uid, tile in enumerate(tiles[1:], 45):
+        r.save.unit(tile, 2, uid, outer)
+    r.save.unit(1427, 2, 49, 170)  # Keep the battle open after five kills.
+    r.cast(233, 140, 178)
+    wanted = r.save.body.copy()
+    wanted[8 + 1277] |= 128
+    xp = 614
+    for i, tile in enumerate(tiles):
+        hp = max(0, centre - 50 if i == 0 else outer - 35)
+        put(wanted, 10304 + 24 * i, hp)
+        if not hp:
+            wanted[8 + tile] = wanted[2508 + tile] = 0
+            xp += 10
+    put(wanted, 7810, xp)
+    return check_formation(r, wanted)
+
+
+def ice_cross(base, seed):
+    r = formation(base, seed, "ice-cross", 31, 170)
+    tiles = (1275, 1225, 1325, 1274, 1276)
+    for uid, tile in enumerate(tiles[1:], 45):
+        r.save.unit(tile, 2, uid, 170)
+    r.cast(207, 140, 178)
+    wanted = r.save.body.copy()
+    wanted[8 + 1277] |= 128
+    put(wanted, 7810, 619)
+    for tile in tiles:
+        wanted[8 + tile] = wanted[2508 + tile] = 0
+    for i, dest in enumerate((1225, 1175, 1375, 1324, 1326)):
+        wanted[8 + dest], wanted[2508 + dest] = 44 + i, 2
+        wanted[11529 + i] = 1
+    return check_formation(r, wanted)
+
+
+def heal_group(base, seed, hp):
+    r = formation(base, seed, f"heal-group-{hp}", 30, hp)
+    for uid, tile in enumerate((1228, 1328, 1279, 1227, 1327), 2):
+        r.save.unit(tile, 1, uid, hp)
+    r.cast(230, 260, 178)
+    wanted = r.save.body.copy()
+    wanted[8 + 1277] |= 128
+    put(wanted, 7810, 620 if hp == 1 else 617)
+    for i, gain in enumerate((45, 60, 45, 45, 45, 30, 30)):
+        offset = 7808 + 24 * i
+        limit = 260 if i == 0 else 180
+        put(wanted, offset, min(limit, word(wanted, offset) + gain))
+    return check_formation(r, wanted)
+
+
+def terrain(base, seed, y, x):
+    r = formation(base, seed, f"terrain-{y}-{x}", 34, 170)
+    r.cast(y, x, 178)
+    r.click(34200, 220, 178)
+    r.click(37900, 220, 178)
+    wanted = r.save.body.copy()
+    # The first unit stays in place on an occupied target, or moves one cell.
+    dest = 1277 if x == 140 else 1276
+    wanted[2508 + 1277] = 0
+    wanted[8 + dest], wanted[2508 + dest] = 128, 1
+    # 0960:77CD checks the four neighbours. A move also changes the destination.
+    for tile in (dest - 50, dest - 1, dest + 1, dest + 50):
+        wanted[5308 + tile] = 0
+    if dest != 1277:
+        wanted[5308 + dest] = 0
+    return check_formation(r, wanted, 48500, 55000)
+
+
+def skirmish(base, seed, name, job, hp, target_hp, ally=True):
     r = Replay(base, name, seed)
     r.save.scenario(0, None)
     r.save.caster(1277, job)
     put(r.save.body, 7808, hp)
-    r.save.unit(1278, 1, 1, 30)
+    if ally:
+        r.save.unit(1278, 1, 1, 30)
     r.save.unit(1227, 2, 44, target_hp)
+    return r
+
+
+def occupants(body):
+    return {i: (body[2508 + i], body[8 + i]) for i in range(2500) if body[2508 + i]}
+
+
+def out_of_reach(base, seed):
+    r = formation(base, seed, "out-of-reach", 16, 170)
+    put(r.save.body, 7810, 101)
+    r.click(22000, 220, 178)
+    r.click(24300, 468, 232)
+    r.click(27200, 140, 178)
+    for i in range(4):
+        r.click(36300 + i * 1350, 220, 178, 2)
+    r.save_slot(55000)
+    return unchanged(r, [29600, 46200, 61000])
+
+
+def undo_walk(base, seed):
+    r = skirmish(base, seed, "undo-walk", 6, 160, 130, ally=False)
+    r.click(21800, 220, 178)
+    r.click(23900, 468, 207)
+    r.events.append((24051, "m", 180, 178, 0))
+    r.click(26600, 180, 178)
+    r.click(30200, 468, 230)
+    for i in range(4):
+        r.click(41500 + i * 1500, 220, 178, 2)
+    r.save_slot(63000)
+    return unchanged(r, [29000, 34000, 50000, 69000])
+
+
+def archery(base, seed, name, job, distance, move, xp, hp, enemy_xp):
+    target = 1277 - distance
+    x = 220 - 40 * distance
+    r = skirmish(base, seed, name, job, 160, 170)
+    r.save.clear(2)
+    r.save.unit(target, 2, 44, 170)
+    if job == 20:
+        put(r.save.body, 7810, 301)
+    r.click(22700, 220, 178)
+    if move:
+        r.click(25200, 468, 207)
+        r.events.append((25351, "m", 180, 178, 0))
+        r.click(28200, 180, 178)
+        r.click(30800, 468, 230 if name == "shot-end" else 207)
+        r.events.append((30951, "m", x, 178, 0))
+        r.click(33700, x, 178)
+    else:
+        r.click(25200, 468, 255)
+        r.events.append((25351, "m", x, 178, 0))
+        r.click(28200, x, 178)
+    for t in (51000, 52800, 54600):
+        r.click(t, 220, 178, 2)
+    r.save_slot(61500)
+    frames = [30300, 35100, 68000]
+    if name == "shot-cancel":
+        return unchanged(r, frames)
+    after = Save(r.play(frames, saved=(0, 2))).body
+    tile = 1276 if move else 1277
+    expect(occupants(after), {target: (2, 44), tile: (1, 128), 1278: (1, 1)}, name)
+    expect(unpack_from("<HH", after, 7808), (160, xp), name)
+    expect(unpack_from("<HH", after, 10304), (hp, enemy_xp), name)
+    return f"{name}: archer on {tile}, {xp} XP, enemy {hp} HP and {enemy_xp} XP"
+
+
+def keyboard(base, seed, action):
+    name = f"key-{action}"
+    r = skirmish(base, seed, name, 6, 160, 130)
+    frames = orders.order(r, action)
+    if action in ("k-arrows", "f4-exit"):
+        r.play(frames, (21,) if action == "f4-exit" else ())
+        expect((r.run / "WAR4.TST").exists(), False, name)
+        return f"{name}: left the battle controls without saving"
+    if action not in ("f1", "f2", "f3", "tab-rest", "tab-attack"):
+        return unchanged(r, frames)
+    after = Save(r.play(frames, saved=(0, 3))).body
+    hp = 199 if action in ("f1", "tab-rest") else 160
+    enemy = 1177 if action == "f3" else 1276
+    expect(occupants(after), {1277: (1, 0), 1278: (1, 1), enemy: (2, 44)}, name)
+    for offset, pair in ((7808, (hp, 605)), (7832, (57, 299)), (10304, (130, 101))):
+        expect(unpack_from("<HH", after, offset), pair, name)
+    return f"{name}: turn 3, commander {hp} HP, enemy at {enemy}"
+
+
+def crowded(base, seed):
+    r = skirmish(base, seed, "crowded", 6, 160, 170, ally=False)
+    put(r.save.body, 5008 + 2 * 44, 0)
+    allies = (1277, 1276, 1278, 1327)
+    for uid, tile in enumerate(allies):
+        if uid:
+            r.save.unit(tile, 1, uid, 150)
+        r.save.body[8 + tile] |= 128
+    for uid, tile in enumerate((1226, 1228, 1177), 45):
+        r.save.unit(tile, 2, uid, 150)
+    r.save_slot(81500)
+    after = Save(r.play([87500], saved=(0, 3))).body
+    board = {tile: (1, uid) for uid, tile in enumerate(allies)}
+    board.update({tile: (2, uid) for uid, tile in enumerate((1227, 1275, 1279, 1228), 44)})
+    expect(occupants(after), board, "crowded")
+    for side, uid in board.values():
+        offset = 7808 + 24 * (uid + 60 * (side - 1))
+        expect(after[offset:offset + 4], r.save.body[offset:offset + 4], "crowded HP and XP")
+    return "crowded: four allies and four enemies, all positions, HP and XP checked"
+
+
+def status_turn(base, seed, expire, offset):
+    name = f"expire-{offset}" if expire else f"attack-status-{offset}"
+    r = skirmish(base, seed, name, 6, 160, 130, ally=not expire)
+    put(r.save.body, 7808 + offset, 0x8001)
+    if expire:
+        r.save.body[8 + 1277] |= 128
+        put(r.save.body, 5008 + 2 * 44, 6)
+        board = {1277: (1, 0), 1278: (2, 44)}
+        hero = (80 if offset == 20 else 160, 605)
+        enemy = (130, 101)
+    else:
+        r.click(22000, 220, 178)
+        r.click(24300, 468, 232)
+        r.click(27200, 220, 130)
+        board = {1277: (1, 128), 1278: (1, 1), 1227: (2, 44)}
+        hero, enemy = ((160, 605), (130, 101)) if offset == 14 else ((157, 611), (92, 108))
+    r.save_slot(55900)
+    after = Save(r.play([41000, 61800], saved=(0, 3 if expire else 2))).body
+    expect(occupants(after), board, name)
+    expect(word(after, 7808 + offset), 0 if expire else 0x8001, name)
+    expect(unpack_from("<HH", after, 7808), hero, name)
+    expect(unpack_from("<HH", after, 10304), enemy, name)
+    return f"{name}: commander {hero[0]} HP, enemy {enemy[0]} HP"
+
+
+def turn(base, seed, action, hp, ally, final_hp):
+    # With no second ally to issue orders to, the enemy moves before we can save.
+    name = f"{action}-{hp}-{'pair' if ally else 'solo'}"
+    r = skirmish(base, seed, name, 6, hp, 130, ally)
+    r.click(21800, 220, 178)
+    if action == "rest":
+        r.click(23900, 468, 278)
+        r.events.append((24051, "m", 220, 178, 0))
+        destination = 1277
+    else:
+        r.click(23900, 468, 207)
+        r.events.append((24051, "m", 180, 178, 0))
+        r.click(26600, 180, 178)
+        r.click(30200, 468, 207)  # Confirm the move one tile west.
+        destination = 1276
+    r.save_slot(44000)
+    after = Save(r.play([42000], saved=(0, 2 if ally else 3))).body
+    expect(unpack_from("<HH", after, 7808), (final_hp, 605), name)
+    expect(unpack_from("<HH", after, 10304), (130, 101), name)
+    # Check both occupancy planes, including the vacated tiles and action bit.
+    board = occupants(after)
+    if ally:
+        expect(board, {destination: (1, 128), 1278: (1, 1), 1227: (2, 44)}, name)
+    else:
+        expect(board, {destination: (1, 0), destination + 1: (2, 44)}, name)
+    return f"{name}: {final_hp} HP, turn {2 if ally else 3}"
+
+
+def enemy_turn(base, seed, job, start, status, end, hero, enemy, effect=None, turn=3, tile=1277,
+               *, hero_class=6):
+    # Load after our last action. The original AI chooses its route and skill.
+    name = f"enemy-{job}-{start}-{status}"
+    if hero_class != 6:
+        name += f"-vs-{hero_class}"
+    r = Replay(base, name, seed)
+    s = r.save
+    s.scenario(0, None)
+    s.caster(1277, hero_class)
+    s.body[8 + 1277] |= 128
+    s.unit(start, 2, 44, 170)
+    put(s.body, 5008 + 2 * 44, job)
+    put(s.body, 11094 + 2 * 44, status)
+    expect(word(s.body, 10306), 101, "enemy starting XP")
+    save_at = 65000 if job in (36, 37, 38) else 55000
+    r.save_slot(save_at)
+    after = Save(r.play([save_at + 6000], saved=(0, turn))).body
+    expect(occupants(after), {tile: (1, 0), end: (2, 44)}, name)
+    expect(unpack_from("<HH", after, 7808), hero, name)
+    expect(unpack_from("<HH", after, 10304), enemy, name)
+    # Check both status records, including the duration after the turn change.
+    wanted = s.body.copy()
+    if effect is not None:
+        put(wanted, effect, 0x8002)
+    for offset in (7808, 10304):
+        expect(after[offset + 6 : offset + 24], wanted[offset + 6 : offset + 24], name)
+    return f"{name}: turn {turn}, hero {hero[0]} HP, enemy {enemy[0]} HP"
+
+
+def options(base, seed):
+    r = skirmish(base, seed, "options", 6, 160, 130)
+    r.esc(21500)
+    r.click(23800, 468, 230)  # Victory and defeat conditions.
+    r.click(26900, 330, 180)
+    r.esc(29000)
+    r.click(31500, 468, 207)
+    for i, y in enumerate((87, 113, 139, 163, 187)):
+        r.click(33500 + i * 1000, 330, y)
+    r.click(39000, 330, 187, button=2)
+    r.save_slot(44200)
+    after = Save(r.play([25500, 38400], saved=(0, 2))).body
+    expect(r.save.body[11248:11253], bytes([1, 1, 0, 1, 1]), "original options")
+    expect(after[11248:11253], bytes([0, 0, 1, 0, 0]), "saved options")
+    return "options: inspected objectives and saved all five changes"
+
+
+def unchanged(r, frames):
+    # Ignore camera coordinates and scratch space, but keep both map layers,
+    # all units, their action flags, the options and the status tables.
+    after = Save(r.play(frames, saved=(0, 2))).body
+    diff = [i for i in range(8, 11600) if after[i] != r.save.body[i]]
+    expect(diff[:10], [], r.run.name)
+    return f"{r.run.name}: battle state unchanged"
+
+
+def cancel_target(base, seed, job, y, x):
+    r = Replay(base, f"cancel-{job}-{y}-{x}", seed)
+    r.save.scenario(0, None)
+    r.save.caster(1277, job)
+    r.save.unit(1278, 1, 1, 30)
+    r.save.unit(1275, 2, 44, 170)
+    r.cast(y, x, 178)
+    for t in range(39000, 45000, 1500):
+        r.click(t, 220, 178, button=2)
+    r.save_slot(48500)
+    return unchanged(r, [34000])
+
+
+def move_first(base, seed, cancel):
+    name = "move-cancel" if cancel else "move-attack"
+    r = skirmish(base, seed, name, 6, 160, 130)
+    r.save.clear(2)
+    r.save.unit(1226, 2, 44, 130)
+    r.click(21800, 220, 178)
+    r.click(23900, 468, 207)
+    r.events.append((24051, "m", 180, 178, 0))
+    r.click(26600, 180, 178)
+    r.click(30200, 468, 255 if cancel else 207)
+    r.click(33200, 180, 130)
+    r.save_slot(53000)
+    if cancel:
+        r.click(36000, 468, 207)
+        for t in range(40000, 48000, 1500):
+            r.click(t, 220, 178, button=2)
+        return unchanged(r, [34000, 46000])
+    after = Save(r.play([29500, 40400], saved=(0, 2))).body
+    expect(occupants(after), {1276: (1, 128), 1278: (1, 1), 1226: (2, 44)}, name)
+    expect(unpack_from("<HH", after, 7808), (157, 611), name)
+    expect(unpack_from("<HH", after, 10304), (92, 108), name)
+    return "move-attack: moved west and attacked north"
+
+
+def attack_first(base, seed, move):
+    # Class 15 can move after attacking, even when the enemy survives.
+    name = "attack-move" if move else "attack-stay"
+    r = attack(base, seed, name, 15, 160, 130)
+    r.click(42300, 468, 207 if move else 230)
+    if move:
+        r.events.append((42451, "m", 140, 178, 0))
+        r.click(44500, 140, 178)
+        r.click(48000, 468, 207)
+    r.save_slot(53100)
+    after = Save(r.play([41000, 50500], saved=(0, 2))).body
+    tile = 1275 if move else 1277
+    expect(occupants(after), {tile: (1, 128), 1278: (1, 1), 1227: (2, 44)}, name)
+    expect(unpack_from("<HH", after, 7808), (160, 611), name)
+    expect(unpack_from("<HH", after, 10304), (46, 109), name)
+    return f"{name}: attacked and ended on tile {tile}"
+
+
+def quit_battle(base, seed, confirm):
+    name = "quit-yes" if confirm else "quit-no"
+    r = skirmish(base, seed, name, 6, 160, 130)
+    r.esc(21500)
+    r.click(23800, 468, 302)
+    r.dialogue(26500, 10)
+    r.click(36500, 475, 207 if confirm else 230)
+    if not confirm:
+        r.save_slot(46900)
+        return unchanged(r, [34000, 42000])
+    r.play([34000, 42000])
+    log = (r.run / "trace.txt").read_bytes()
+    expect(b"frame 42000 module 0 " in log, True, name)
+    expect((r.run / "WAR4.TST").exists(), False, name)
+    return "quit-yes: returned to the launcher without saving"
+
+
+def objective(base, seed, stage, pos, win):
+    # Same boundaries as rules.boards(). Leave a soldier alive to rule out annihilation.
+    name = f"tile-{stage}-{pos}"
+    r = Replay(base, name, seed)
+    r.save.scenario(stage, None)
+    r.save.unit(pos, 1, 0, 160)
+    r.save.unit(1520, 2, 41, 130)
+    x, y = pos % 50, pos // 50
+    pack_into("<4H", r.save.body, 0, x - 4, y - 3, x, y)
+    r.dialogue(24000, 35)
+    r.click(46000, 475, 208)
+    r.click(48300, 275, 230)
+    if win:
+        after = Save(r.play([22000, 53000], (21,), saved=(stage, 1000))).body
+        expect(after[8:5008], r.save.body[8:5008], name)
+    else:
+        r.play([22000, 53000])
+        expect((r.run / "WAR4.TST").exists(), False, name)
+    return f"{name}: " + ("intermission save" if win else "battle continues")
+
+
+def attack(base, seed, name, job, hp, target_hp):
+    # Attack the adjacent soldier from the same square with the same RNG.
+    r = skirmish(base, seed, name, job, hp, target_hp)
     r.click(22700, 220, 178)
     r.click(25200, 468, 232)
     r.click(27900, 220, 130)
@@ -376,7 +1237,7 @@ def promotion(base, seed, xp, x, job, final_xp):
     r = attack(base, seed, name, 6, 160, 130)
     put(r.save.body, 7810, xp)
     r.click(43500, x, 179)
-    r.save_slot(47400)
+    r.save_slot(48300)
     after = Save(r.play([42000, 45400, 54000], saved=(0, 2))).body
     expect(word(after, 5158), job, name)
     expect(unpack_from("<HH", after, 7808), (157, final_xp), name)
@@ -470,6 +1331,10 @@ def finale(base, seed):
     r.save_slot(71300)
     resumed = r.play([46000, 76300], (21, 27, 29), saved=(37, 1))
     expect(Save(direct).body == Save(resumed).body, True, "stage 37 after resume")
+    if runner.coverage_dir is not None:
+        lost = Replay(base, "rest-final", resumed)
+        phases.final_turn(lost, resumed, 37, defeat=True)
+        expect((lost.run / "WAR4.TST").exists(), False, lost.run.name)
 
     for hp in (109, 108):
         r = Replay(base, f"boss-{hp}", resumed)
@@ -483,8 +1348,14 @@ def finale(base, seed):
         r.cast(207, 180, 88)
         if hp == 109:
             r.save_slot(38000)
-            after = Save(r.play([28000, 36000, 43000], saved=(37, 1)))
+            survived = r.play([28000, 36000, 43000], saved=(37, 1))
+            after = Save(survived)
             expect(word(after.body, 7808 + 24 * 116), 1, "boss survives")
+            if runner.coverage_dir is not None:
+                rest = Replay(base, "rest-survivor", survived)
+                final = Save(phases.final_turn(rest, survived, 37)).body
+                expect(occupants(final), {573: (2, 56), 574: (1, 0), 575: (1, 1)}, rest.run.name)
+                expect(word(final, 7808 + 24 * 116), 111, rest.run.name)
         else:
             r.intermission(38000)
             r.dialogue(49000, 60)
@@ -509,10 +1380,16 @@ def finale(base, seed):
     s.unit(1277, 1, 0)
     s.unit(1278, 1, 1)
     s.unit(1275, 2, 45, 1)
+    if runner.coverage_dir is not None:
+        rest = Replay(base, "rest-cemetery", s.encode())
+        final = Save(phases.final_turn(rest, s.encode(), 38)).body
+        expect(occupants(final), {1275: (2, 45), 1277: (1, 0), 1278: (1, 1)}, rest.run.name)
+        expect(word(final, 7808 + 24 * 105), 70, rest.run.name)
+        expect(unpack_from("<HH", final, 7808), (260, 614), rest.run.name)
     r.cast(207, 140, 178)
     r.dialogue(35400, 34)
     r.intermission(56600)
-    r.play([29000, 47000, 71000, 184000], (21, 46))
+    r.play([28980, 47000, 71000, 184000], (21, 46))
     return "direct and resumed stage 37 match, boss 109 survives at 1, 108 reaches stage 38 and The End"
 
 
@@ -587,12 +1464,103 @@ def check(exe: Path, game: Path, work: Path):
     seed = (run / "WAR4.TST").read_bytes()
     expect(Save(seed).stage(), (0, 1), "fresh seed")
     results = [hashlib.sha256(exe.read_bytes()).hexdigest()]
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         jobs = [
             pool.submit(finale, base, seed),
             pool.submit(rules.check, driver, game, out),
+            pool.submit(ice_cross, base, seed),
         ]
+        for centre, outer in ((50, 35), (50, 36), (51, 34), (51, 35), (51, 36)):
+            jobs.append(pool.submit(lightning_cross, base, seed, centre, outer))
+        for args in (
+            ("bolt-1", 3, 1160, 1169, (50, 35, 20, 0, 0)),
+            ("bolt-2", 32, 101, 112, (60, 45, 30, 15, 0)),
+            ("bolt-3", 32, 605, 619, (90, 75, 60, 45, 0)),
+            ("bolt-4", 32, 1200, 1217, (110, 90, 70, 50, 30)),
+            ("ice-resistant", 31, 101, 112, None),
+        ):
+            jobs.append(pool.submit(spell_radius, base, seed, *args))
+        jobs.extend(pool.submit(heal_group, base, seed, hp) for hp in (1, 170))
+        jobs.extend(pool.submit(terrain, base, seed, y, x) for y in (207, 233) for x in (140, 180))
+        transitions = chapters.NEXT if runner.coverage_dir is not None else (0, 5, 6, 19, 20, 24, 25)
+        for stage in transitions:
+            jobs.append(pool.submit(chapter, base, seed, stage))
+        for action in ("color", "cancel", "left", "right"):
+            jobs.append(pool.submit(victory_dialog, base, seed, action))
+        jobs.extend(pool.submit(keyboard, base, seed, action) for action in orders.KEYS)
+        jobs.append(pool.submit(out_of_reach, base, seed))
+        jobs.append(pool.submit(undo_walk, base, seed))
+        for args in (
+            ("shot-12", 12, 2, False, 631, 118, 101),
+            ("shot-20", 20, 2, False, 309, 138, 101),
+            ("shot-21", 21, 2, False, 618, 98, 101),
+            ("shot-melee", 12, 2, True, 611, 129, 108),
+            ("shot-end", 12, 3, True, 605, 170, 101),
+            ("shot-cancel", 20, 5, True, 301, 170, 101),
+        ):
+            jobs.append(pool.submit(archery, base, seed, *args))
+        jobs.append(pool.submit(crowded, base, seed))
+        jobs.append(pool.submit(blast_ally, base, seed))
+        jobs.extend(pool.submit(skill, base, seed, *args) for args in RANKS)
+        for choice in (207, 264, 318, 373, "no-promotion", "group", "outside"):
+            jobs.append(pool.submit(prayer, base, seed, choice))
+        for expire, offset in ((False, 14), (False, 22), (True, 20), (True, 22)):
+            jobs.append(pool.submit(status_turn, base, seed, expire, offset))
         jobs.extend(pool.submit(melee, base, seed, hp) for hp in (38, 39))
+        jobs.append(pool.submit(options, base, seed))
+        for case in (move_first, attack_first, quit_battle):
+            jobs.extend(pool.submit(case, base, seed, choice) for choice in (False, True))
+        for job in (10, 11, 12, 21, 34):
+            jobs.append(pool.submit(cancel_target, base, seed, job, 207, 260 if job == 11 else 140))
+        jobs.append(pool.submit(cancel_target, base, seed, 34, 233, 140))
+        for ally in (False, True):
+            jobs.append(pool.submit(turn, base, seed, "walk", 160, ally, 160))
+            jobs.append(pool.submit(turn, base, seed, "rest", 160, ally, 199))
+        for hp, final in ((220, 259), (221, 260), (222, 260)):
+            jobs.append(pool.submit(turn, base, seed, "rest", hp, True, final))
+        for stage, inside, outside in ((23, 524, 525), (24, 1030, 1031), (27, 616, 615)):
+            jobs.append(pool.submit(objective, base, seed, stage, inside, True))
+            jobs.append(pool.submit(objective, base, seed, stage, outside, False))
+        # Enemy class, starting tile, status, final tile, both (HP, XP) pairs,
+        # optional effect offset, turn and hero tile. Ice can cost one or two turns.
+        for args in (
+            (0, 1227, 0, 1278, (139, 609), (157, 113)),
+            (0, 1227, 12, 1278, (160, 605), (170, 101)),
+            (1, 1227, 0, 1278, (92, 613), (170, 113), 7826),
+            (2, 1227, 0, 1375, (160, 605), (170, 101)),
+            (2, 1274, 0, 1274, (160, 605), (237, 101)),
+            (3, 1227, 0, 1227, (160, 605), (170, 101), 7826),
+            (4, 1227, 0, 1227, (160, 605), (170, 101), 10314),
+            (5, 1227, 0, 1227, (160, 605), (170, 101), 7822),
+            (6, 1227, 0, 1227, (114, 605), (170, 101), None, 4, 1327),
+            (8, 1227, 0, 1278, (115, 612), (163, 113)),
+            (10, 1227, 0, 1227, (160, 605), (170, 101), 10312),
+            (10, 1227, 12, 1278, (160, 605), (170, 101)),
+            (11, 1227, 0, 1227, (93, 605), (170, 101)),
+            (12, 1227, 0, 1375, (106, 605), (170, 101)),
+            (12, 1227, 12, 1278, (160, 605), (170, 101)),
+            (12, 1274, 0, 1177, (106, 605), (170, 101)),
+            (12, 1274, 12, 1474, (160, 605), (170, 101)),
+            (14, 1227, 0, 1278, (95, 613), (168, 113)),
+            (16, 1227, 0, 1278, (102, 613), (170, 113), 7824),
+            (19, 1227, 0, 1227, (150, 605), (170, 101)),
+            (20, 1227, 0, 1275, (115, 605), (170, 101)),
+            (21, 1227, 0, 1375, (90, 605), (170, 101)),
+            (25, 1227, 0, 1227, (160, 605), (230, 101)),
+            (26, 1227, 0, 1278, (131, 612), (161, 113)),
+            (31, 1227, 0, 1227, (160, 605), (213, 101), None, 5, 1377),
+            (31, 1227, 12, 1278, (160, 605), (170, 101)),
+            (32, 1274, 0, 1274, (100, 605), (170, 101)),
+            (36, 1227, 12, 1278, (160, 605), (470, 101)),
+            (37, 1227, 12, 1227, (160, 605), (280, 101)),
+            (38, 1227, 12, 1227, (50, 605), (170, 101)),
+        ):
+            jobs.append(pool.submit(enemy_turn, base, seed, *args))
+        # With the same timer sequence, 1AA7:0B1D redirects only class 18
+        # targets to 2015:0008. The neighbouring classes take 45 damage.
+        for target, hp in ((17, 115), (18, 160), (19, 115)):
+            jobs.append(pool.submit(enemy_turn, base, seed, 20, 1227, 0, 1275,
+                                    (hp, 605), (170, 101), hero_class=target))
         # Class, starting HP, remaining HP, defender HP and defender XP.
         for args in (
             (6, 3, 0, None, None), (6, 4, 1, 92, 108),
@@ -610,11 +1578,19 @@ def check(exe: Path, game: Path, work: Path):
             ("fire", 6, 207, (160, 30, 140, 614, 0)),
             ("lightning", 6, 233, (160, 30, 120, 614, 0)),
             ("ice", 6, 255, (160, 30, 170, 614, 1)),
-            ("heal", 30, 230, (205, 90, 170, 616, 0)),
+            ("heal", 30, 230, (205, 90, 170, 616, 0), 260),
+            ("single-heal", 10, 207, (160, 94, 170, 622, 0), 260),
+            ("greater-heal", 4, 233, (230, 120, 170, 619, 0), 260),
+            ("attack-up", 10, 255, (160, 30, 170, 617, 0), 260),
+            ("poison", 5, 278, (160, 30, 170, 621, 0)),
+            ("long-move", 8, 207, (160, 30, 170, 605, 0), 260),
             ("class-19", 19, 207, (160, 30, 150, 610, 0)),
             ("greater-fire", 11, 207, (160, 30, 116, 619, 0)),
             ("greater-lightning", 32, 207, (160, 30, 80, 619, 0)),
             ("greater-ice", 31, 207, (160, 30, 170, 619, 1)),
+            ("low-19", 19, 207, (160, 30, 158, 106, 0), 140, 101),
+            ("low-31", 31, 207, (160, 30, 170, 112, 1), 140, 101),
+            ("low-32", 32, 207, (160, 30, 110, 112, 0), 140, 101),
             ("weaken", 5, 233, (160, 30, 170, 617, 0)),
         ]:
             jobs.append(pool.submit(skill, base, seed, *args))
@@ -629,6 +1605,14 @@ def check(exe: Path, game: Path, work: Path):
         for job in jobs:
             results.append(job.result())
     results.append(rules.check_effects(game, out, lambda path: Save(path.read_bytes()).body))
+    results.append(f"{len(transitions)} victory saves reloaded and checked against turn-one saves")
+    results.append("3 stage 20 enemy spells checked against turn-two saves")
+    if runner.coverage_dir is not None:
+        first = Save(phases.opening(Replay(base, "turn-two", seed), seed))
+        expect(len(occupants(first.body)), 16, "opening turn 2")
+        results.append(f"{len(phases.PHASES)} enemy phases, {len(phases.BOUNDARIES)} turn variants, "
+                       f"{len(phases.SURVIVAL)} survival cases, 2 reserve cases, 3 endgame turns "
+                       "and the opening turn")
     results.append(
         f"{len(FRAMES)} verified frames in {len({name for name, _ in FRAMES})} save scenarios"
     )
@@ -677,12 +1661,14 @@ def extended(base, seed):
     def play_stage(stage):
         r = Replay(base, f"stage-{stage}", seed)
         r.save.scenario(stage)
-        r.dialogue(18500, 38)
+        # Stage 15 goes straight to the save prompt. Extra clicks accept the default.
+        if stage != 15:
+            r.dialogue(18500, 38)
         r.click(40600, 475, 230)
         r.intermission(44800)
         r.dialogue(57000, 36)
         r.esc(80500)
         r.play([86000], chains[stage], expected=STAGES)
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         list(pool.map(play_stage, range(39)))
