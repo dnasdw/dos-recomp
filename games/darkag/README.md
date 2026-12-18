@@ -9,12 +9,11 @@ This [DOS Ports](../../README.md) desktop port statically recompiles the Traditi
 Follow the [project prerequisites](../../README.md#build). Run these commands in PowerShell from the repository root.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Dark Seraphim game directory"
-uv run --locked build.py darkag --game "$game" --verify
+.\build.cmd darkag --game "$game" --verify
 ```
 
-Copy `.work/darkag/win-amd64/release/bin/DarkagNative.exe` and its [audio DLL](../../docs/build.md#audio-and-midi) into a writable copy of the original game directory. Keep the resources and save files beside the executable. See [build options](../../docs/build.md) for testing and installation.
+Copy `.work/darkag/win-amd64/x86_64-windows-gnu/release/bin/DarkagNative.exe` and its [runtime DLLs](../../docs/build.md#audio-and-midi) into a writable copy of the original game directory. Keep the resources and save files beside the executable. See [build options](../../docs/build.md) for testing and installation.
 
 ## CREDIT
 

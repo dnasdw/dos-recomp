@@ -3,6 +3,7 @@
 #include "midi.h"
 #include "opl.h"
 #include <limits.h>
+#include <stdlib.h>
 
 static bool headless;
 static unsigned first_track, last_track, track_count;

@@ -2,12 +2,11 @@
 
 [Game README](../README.md) · [Loader and controls](port.md)
 
-Run from the repository root after installing the [build prerequisites](../../../README.md#build).
+Run the [Windows launcher](../../../README.md#build) from the repository root.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "SWDA game directory"
-uv run --locked build.py swda --game "$game" --verify
+.\build.cmd swda --game "$game" --verify
 ```
 
 Use `--test` for the short opening replay. Both commands ignore the supplied installation's SAVE directory. All writes stay in isolated copies under `.work/swda/`.

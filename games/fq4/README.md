@@ -9,12 +9,11 @@ This [DOS Ports](../../README.md) desktop port statically recompiles the Traditi
 Follow the [project prerequisites](../../README.md#build). From the repository root in PowerShell, run
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "FQ4 game directory"
-uv run --locked build.py fq4 --game "$game" --verify
+.\build.cmd fq4 --game "$game" --verify
 ```
 
-Copy `.work/fq4/win-amd64/release/bin/Fq4Native.exe` and its [audio DLL](../../docs/build.md#audio-and-midi) into a writable copy of the game directory. Keep the four save slots beside the executable. See [build options](../../docs/build.md) for installation and testing.
+Copy `.work/fq4/win-amd64/x86_64-windows-gnu/release/bin/Fq4Native.exe` and its [runtime DLLs](../../docs/build.md#audio-and-midi) into a writable copy of the game directory. Keep the four save slots beside the executable. See [build options](../../docs/build.md) for installation and testing.
 
 ## CREDIT
 

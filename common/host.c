@@ -1,10 +1,5 @@
 #include <SDL3/SDL.h>
 #include <limits.h>
-#ifdef _WIN32
-#include <direct.h>
-#else
-#include <unistd.h>
-#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,6 +64,7 @@ void missing(CPU *c) {
 void recomp_div0(const char *op) { fail("Module %d: %s at %04x:%04x", module, op, cpu.cs, cpu.ip); }
 
 static void load(int id);
+static SDL_IOStream *game_file(const char *path, const char *mode);
 #ifdef DOS_CDROM
 #include "cdrom.h"
 #endif

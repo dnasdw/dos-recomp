@@ -9,12 +9,11 @@ This [DOS Ports](../../README.md) desktop port statically recompiles the Traditi
 Follow the [project prerequisites](../../README.md#build). From the repository root in PowerShell, select the directory containing `DRA4.COM`, `DRA4.EXE`, `START.MES` and the original assets.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original DRA4 directory"
-uv run --locked build.py dra4 --game "$game" --verify
+.\build.cmd dra4 --game "$game" --verify
 ```
 
-On Windows, copy `Dra4Native.exe` and `nuked_opl3.dll` from `.work/dra4/win-amd64/release/bin/` into a separate writable copy of the game. Run `Dra4Native.exe` there. Press Enter to advance the title, then choose a notebook or start a new game. The five notebooks use the original save files. See [build options](../../docs/build.md).
+On Windows, copy `Dra4Native.exe`, `SDL3.dll` and `nuked_opl3.dll` from `.work/dra4/win-amd64/x86_64-windows-gnu/release/bin/` into a separate writable copy of the game. Run `Dra4Native.exe` there. Press Enter to advance the title, then choose a notebook or start a new game. The five notebooks use the original save files. See [build options](../../docs/build.md).
 
 ## CREDIT
 

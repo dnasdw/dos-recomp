@@ -3,7 +3,6 @@
 #define STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis.c"
 
-static SDL_IOStream *game_file(const char *, const char *);
 enum { CD_SAMPLES = 588, CD_RATE = 44100 };
 static struct {
     char path[64];

@@ -9,12 +9,11 @@ This [DOS Ports](../../README.md) desktop port statically recompiles the Traditi
 Follow the [project prerequisites](../../README.md#build). From the repository root in PowerShell, run
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "KOUKAI2 game directory"
-uv run --locked build.py koukai2 --game "$game" --verify
+.\build.cmd koukai2 --game "$game" --verify
 ```
 
-Windows builds produce `.work/koukai2/win-amd64/release/bin/Koukai2Native.exe` and its [audio DLL](../../docs/build.md#audio-and-midi). Keep both files beside the original resources in a writable copy of the game directory. The [build options](../../docs/build.md) include an explicit installation step.
+Windows builds produce `.work/koukai2/win-amd64/x86_64-windows-gnu/release/bin/Koukai2Native.exe` and its [runtime DLLs](../../docs/build.md#audio-and-midi). Keep all three files beside the original resources in a writable copy of the game directory. The [build options](../../docs/build.md) include an explicit installation step.
 
 ## CREDIT
 

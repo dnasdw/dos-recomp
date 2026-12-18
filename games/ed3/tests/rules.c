@@ -20,8 +20,8 @@ static void fail(const char *format, ...) {
         if (!(expr))                                                                               \
             fail("Failed at %d: %s\n", __LINE__, #expr);                                           \
     } while (0)
-#include "cdrom.h"
 #include "files.h"
+#include "cdrom.h"
 
 static uint8_t ram[MEM_SIZE];
 static CPU c;

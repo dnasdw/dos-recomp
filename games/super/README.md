@@ -9,14 +9,13 @@ This [DOS Ports](../../README.md) desktop port statically recompiles the Traditi
 Follow the [project prerequisites](../../README.md#build). From the repository root in PowerShell, select the original game directory containing `SUPER.EXE`, `DRV` and `CD`.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original SUPER directory"
-uv run --locked build.py super --game "$game" --package-assets --verify
+.\build.cmd super --game "$game" --package-assets --verify
 ```
 
 Verification runs the opening, save round trips and a [campaign suite](docs/port.md#campaign-replays) in isolated directories. Allow several minutes for the replays.
 
-Copy the contents of `.work/super/generated/assets/` into a new writable play directory. Add `SuperPort.exe` and `nuked_opl3.dll` from `.work/super/win-amd64/release/bin/`. Start `SuperPort.exe`. The packaged directory starts with empty save slots. Keep it separate from existing saves. See [build options](../../docs/build.md).
+Copy the contents of `.work/super/generated/assets/` into a new writable play directory. Add `SuperPort.exe`, `SDL3.dll` and `nuked_opl3.dll` from `.work/super/win-amd64/x86_64-windows-gnu/release/bin/`. Start `SuperPort.exe`. The packaged directory starts with empty save slots. Keep it separate from existing saves. See [build options](../../docs/build.md).
 
 ## CREDIT
 

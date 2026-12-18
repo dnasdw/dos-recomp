@@ -1,3 +1,9 @@
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <unistd.h>
+#endif
+
 // Desktop saves live beside the executable. Mobile bundles are read-only.
 static void open_directory(void) {
 #if defined(SDL_PLATFORM_ANDROID) || defined(__EMSCRIPTEN__)

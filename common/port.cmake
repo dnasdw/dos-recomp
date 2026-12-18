@@ -5,9 +5,13 @@ else()
     set(shared OFF)
     set(static ON)
 endif()
-CPMAddPackage(NAME SDL3 SOURCE_DIR "${CMAKE_SOURCE_DIR}/.work/deps/SDL-3.2.30"
-    OPTIONS "SDL_SHARED ${shared}" "SDL_STATIC ${static}" "SDL_TEST_LIBRARY OFF"
-            "SDL_TESTS OFF" "SDL_EXAMPLES OFF" "SDL_INSTALL OFF" "SDL_INSTALL_DOCS OFF")
+if(DOS_ZIG)
+    include("${CMAKE_SOURCE_DIR}/cmake/desktop-sdl.cmake")
+else()
+    CPMAddPackage(NAME SDL3 SOURCE_DIR "${CMAKE_SOURCE_DIR}/.work/deps/SDL-3.2.30"
+        OPTIONS "SDL_SHARED ${shared}" "SDL_STATIC ${static}" "SDL_TEST_LIBRARY OFF"
+                "SDL_TESTS OFF" "SDL_EXAMPLES OFF" "SDL_INSTALL OFF" "SDL_INSTALL_DOCS OFF")
+endif()
 
 function(add_dos_port target)
     set(common "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")

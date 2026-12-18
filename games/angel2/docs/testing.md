@@ -2,12 +2,11 @@
 
 [Game README](../README.md) · [Build instructions](../../../docs/build.md)
 
-Run from the repository root after installing the [prerequisites](../../../README.md#build).
+Run the [Windows launcher](../../../README.md#build) from the repository root.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original game directory"
-uv run --locked build.py angel2 --game "$game" --verify
+.\build.cmd angel2 --game "$game" --verify
 ```
 
 ## Replays

@@ -9,12 +9,11 @@ This [DOS Ports](../../README.md) desktop port statically recompiles the Traditi
 Follow the [project prerequisites](../../README.md#build). Run these commands in PowerShell from the repository root.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original ED3 directory"
-uv run --locked build.py ed3 --game "$game" --package-assets --verify
+.\build.cmd ed3 --game "$game" --package-assets --verify
 ```
 
-Copy the contents of `.work/ed3/generated/assets/` into a writable play directory. Place `Ed3Native.exe` and `nuked_opl3.dll` from `.work/ed3/win-amd64/release/bin/` there and launch `Ed3Native.exe`. The asset package starts with an empty `SAVE` directory. See [build options](../../docs/build.md).
+Copy the contents of `.work/ed3/generated/assets/` into a writable play directory. Place `Ed3Native.exe`, `SDL3.dll` and `nuked_opl3.dll` from `.work/ed3/win-amd64/x86_64-windows-gnu/release/bin/` there and launch `Ed3Native.exe`. The asset package starts with an empty `SAVE` directory. See [build options](../../docs/build.md).
 
 ## CREDIT
 

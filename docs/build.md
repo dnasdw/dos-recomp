@@ -1,24 +1,46 @@
 # Build and test
 
-Start at the [project README](../README.md) for prerequisites. These examples use PowerShell. See the [platform guide](../games/angel2/docs/platforms.md) for other toolchains. Use `uv run --locked build.py --help` to list the discovered game IDs.
+Use the launchers from the [project root](../README.md). Run `.\build.cmd --help` on Windows or `./build.sh --help` on Linux and macOS to list the game IDs. The Windows launcher uses built-in Windows PowerShell. The POSIX script uses `sh`, standard file utilities, `uname`, `tar` with gzip, `curl` or `wget`, and `sha256sum` or `shasum`.
 
 ## One command
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original game directory"
-uv run --locked build.py angel2 --game "$game" --verify
+.\build.cmd angel2 --game "$game" --verify
 ```
 
 | Option | Effect |
 | --- | --- |
 | `--game PATH` | Required path to a user-supplied game installation. Quote paths containing spaces. |
-| `--generate-only` | Stop after generation. Cannot be combined with tests or installation. |
+| `--target TRIPLE` | Cross-compile for a [desktop target](#desktop-targets). Defaults to the host. |
+| `--generate-only` | Stop after generation. Omit `--target`, tests and installation. |
 | `--package-assets` | Stage the selected game’s read-only resources for web and mobile packaging. |
 | `--debug` | Use a separate Debug build tree. Release is the default. |
 | `--test` | Run the port's short replay test. |
 | `--verify` | Test the audio ports and built-in MIDI instruments, then run the full game suite. Choose this or `--test`. |
-| `--install` | Copy the executable and its audio library into the game directory after any requested tests pass. This replaces same-named files. |
+| `--install` | Copy the executable and its runtime libraries into the game directory after any requested tests pass. This replaces same-named files. |
+
+## Desktop targets
+
+The launchers run on Windows x64, glibc Linux and macOS. Linux and macOS support x86-64 and Arm64 hosts. Windows on Arm needs x64 emulation for the Python tools. The original game stays on the build machine.
+
+| Target OS | x86-64 | Arm64 |
+| --- | --- | --- |
+| Windows | `x86_64-windows-gnu` | `aarch64-windows-gnu` |
+| Linux (glibc) | `x86_64-linux-gnu` | `aarch64-linux-gnu` |
+| macOS | `x86_64-macos` | `aarch64-macos` |
+
+```powershell
+.\build.cmd angel2 --game "$game" --target aarch64-macos
+```
+
+```sh
+./build.sh angel2 --game "/path/to/ANGEL2" --target x86_64-windows-gnu
+```
+
+The build prints the executable path. Each target has a separate `.work/<id>/<host>/<target>/<configuration>/bin/` directory. Move the executable and [runtime libraries](#audio-and-midi) together. When transferring from Windows to Unix, restore the executable bit with `chmod +x Angel2` if needed.
+
+Use `--test` and `--verify` on native builds only. Cross-builds never run a target binary on the host. Generation is shared across targets, so run one generator at a time. Super's DOS/4GW runtime uses x86 debug registers on Windows and requires the x86-64 Windows target. For web, Android and iOS, [stage assets and use the platform SDK](../games/angel2/docs/platforms.md#prepare-packaged-resources).
 
 ## Desktop window size
 
@@ -28,7 +50,7 @@ Without this option, the game chooses the largest integer scale that fits the pr
 
 ## Audio and MIDI
 
-For a manual desktop installation, copy the executable and the library named in `bin/audio-libraries.txt` into the same writable game directory. On Windows the library is `nuked_opl3.dll`. On Linux and macOS, follow symbolic links when copying and keep the filename listed in the manifest. The `--install` option handles this automatically.
+For a manual desktop installation, copy the executable and **every** file named in `bin/audio-libraries.txt` into the same writable game directory. The portable Windows build needs `SDL3.dll` and `nuked_opl3.dll`. Linux needs SDL3, libiconv and Nuked-OPL3. macOS needs SDL3 and Nuked-OPL3. Follow symbolic links when copying and keep the filenames in the manifest. The `--install` option handles this automatically.
 
 The original DOS driver controls one OPL chip directly. MIDI sent through MPU-401 ports `330h` and `331h` or Sound Blaster DSP command `38h` plays on a separate OPL3 instance. Both use Nuked-OPL3 on desktop and Android, and ymfm on WebAssembly and iOS. Native FM music and sound effects keep the game's own instrument definitions.
 
@@ -38,19 +60,19 @@ Interactive runs enable MIDI by default. Use `--no-midi` to disable MIDI without
 
 ## Python environment
 
-Run uv from the repository root. The [Python version file](../.python-version) selects the 3.12 series. [pyproject.toml](../pyproject.toml) declares Python dependencies and [uv.lock](../uv.lock) records the resolved packages and hashes. `uv run --locked` synchronizes the environment before running a command and fails if the lockfile needs updating. To prepare the environment separately, use `uv sync --locked`. The old `--bootstrap` flag is no longer needed.
+Each launcher downloads a pinned [uv release](https://github.com/astral-sh/uv/releases/tag/0.12.13) for the host and checks the archive's SHA-256 before extraction. It reuses the local executable on later runs. uv manages Python 3.12, the virtual environment and its cache in `.work/tools/<host>/`. The launchers use `uv run --locked --no-build` so all Python packages come from binary wheels pinned in [uv.lock](../uv.lock). The [manifest](../pyproject.toml) includes CMake and Ninja. Help and generation-only runs skip Zig. Compiling any desktop target uses the same [Zig distribution](https://pypi.org/project/ziglang/0.15.2/) for the host.
 
-Set `UV_PROJECT_ENVIRONMENT` once per shell to keep the virtual environment under `.work/`. Use `.work/venv-windows` in PowerShell and `export UV_PROJECT_ENVIRONMENT=.work/venv-linux` in WSL. This prevents both hosts from replacing each other's Python environment. The uv package cache lives in `.work/uv-cache/`. Run generation on one host at a time.
-
-Use `uv add` or `uv remove` to change Python dependencies and commit the updated manifest and lockfile together.
+For development, an existing uv installation can still run `uv run --locked build.py` with the same arguments. Set `UV_PROJECT_ENVIRONMENT` to a host-specific directory inside `.work/` first. Use `uv add` or `uv remove` to change Python dependencies and commit the updated manifest and lockfile together.
 
 ## Native dependencies
 
-The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30 and Nuked-OPL3 from hash-pinned archives and checks out the pcrecomp fork with DOS basic-block support. CMake downloads only the MIT-licensed AIL model, its header, the two-operator GM bank and their notices from pinned revisions. It checks each file against its SHA-256 digest. Desktop and Android link Nuked-OPL3 dynamically. WebAssembly and iOS use the ymfm sources bundled with pcrecomp. The generator imports the MZ loader, decoder and lifter from that same checkout.
+The separate [dependency project](../cmake/CMakeLists.txt) runs on the build host, including during cross-compilation. CMake verifies the CPM.cmake 0.42.0 download by SHA-256. CPM prepares SDL 3.2.30 and Nuked-OPL3 from hash-pinned archives. CMake downloads only the MIT-licensed AIL model, its header, the two-operator GM bank and their notices from pinned revisions. It checks each file against its SHA-256 digest. Desktop and Android link Nuked-OPL3 dynamically. WebAssembly and iOS use the ymfm sources bundled with pcrecomp. The generator imports the MZ loader, decoder and lifter from that same checkout.
 
-On first use, CMake clones [soarqin/pcrecomp](https://github.com/soarqin/pcrecomp/tree/dos-recomp) into a staging directory. It uses SSH when the DOS Ports origin uses GitHub SSH and HTTPS otherwise. The local `dos-recomp` branch tracks `origin/dos-recomp` and starts at the commit in [`cmake/pcrecomp.rev`](../cmake/pcrecomp.rev), even if the remote branch has advanced. CMake moves the prepared checkout into `.work/deps/pcrecomp/`.
+On first use, CMake calls pygit2 to clone [soarqin/pcrecomp](https://github.com/soarqin/pcrecomp/tree/dos-recomp) into a staging directory. The clone uses HTTPS. The local `dos-recomp` branch tracks `origin/dos-recomp` and starts at the commit in [`cmake/pcrecomp.rev`](../cmake/pcrecomp.rev), even if the remote branch has advanced. The helper moves the prepared checkout into `.work/deps/pcrecomp/`.
 
 Later builds reuse that checkout without pulling, switching branches or discarding edits. Before importing a generator, `build.py` checks that HEAD matches the pin. If the revision differs, preserve local work by moving the checkout aside before retrying. The script never searches a sibling checkout.
+
+Desktop builds use the pinned SDL headers and [prebuilt SDL libraries](../cmake/desktop-sdl.cmake) for the selected architecture. CMake checks each archive against SHA-256 and caches it under `.work/deps/desktop/`. Windows uses the SDL project's import library and DLL. Linux and macOS use conda-forge packages, extracted directly by CMake without installing Conda. Linux SDL loads its display and audio drivers at runtime. Web and mobile builds still compile SDL from source.
 
 Ports with CD audio also fetch a SHA-256-pinned copy of stb_vorbis into `.work/deps/stb/`. The decoder links into the executable. Its MIT notice is included in `--licenses`.
 
@@ -64,19 +86,18 @@ You can test uncommitted changes while HEAD matches the pin. After committing in
 
 ## Separate generation and CMake steps
 
-The following commands build the same Release targets as the integrated verification command. Use the Python command above to run the replays.
+For an optional native Windows build with your own CMake 3.24+, Ninja, clang-cl, LLD, Visual Studio C++ tools and Windows SDK, use the separate build tree below. This path compiles SDL from source. Use the launcher above for portable builds and replays.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "Original game directory"
-uv run --locked build.py angel2 --game "$game" --generate-only
+.\build.cmd angel2 --game "$game" --generate-only
 if ($LASTEXITCODE) { throw "Generation failed" }
 $env:TMP = $env:TEMP = $env:TMPDIR = (Resolve-Path .work).Path
 cmake -S . -B .work/angel2/win-amd64/release -G Ninja -DDOS_GAME=angel2 -DCMAKE_BUILD_TYPE=Release
 cmake --build .work/angel2/win-amd64/release --parallel 8 --target Angel2 angel2_rules dos_audio_test
 ```
 
-CMake selects one game per build tree. The root project sets up common pcrecomp targets and the Windows compiler defaults when applicable. Each port lists its own generated sources and executables. The game and test executables appear in `.work/<id>/<host>/<configuration>/bin/`. The game directory is used only by generation, testing and explicit installation.
+CMake selects one game per build tree. The root project sets up common pcrecomp targets and the Windows compiler defaults when applicable. Each port lists its own generated sources and executables. The game and test executables appear in the manual build tree’s `bin/` directory. The game directory is used only by generation, testing and explicit installation.
 
 ## Local files
 
@@ -85,7 +106,7 @@ Generated sources live in `.work/<id>/generated/`. Replay directories are unique
 ## Guest block coverage
 
 Add `--coverage` to `--verify` for an instrumented desktop build. For example,
-`uv run --locked build.py rich3 --game "$game" --verify --coverage`.
+`.\build.cmd rich3 --game "$game" --verify --coverage`.
 The run prints a new `.work/<id>/coverage-*/` directory. Its `uncovered.md`
 lists gameplay gaps and two coverage tables. `summary.csv` gives the same
 counts by module. Gameplay includes normal launches and loading prepared

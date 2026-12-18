@@ -24,20 +24,28 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 
 ## Build
 
-Use [uv](https://docs.astral.sh/uv/), Git, CMake 3.24 or newer, Ninja and a C/C++ compiler. Windows uses LLVM with Clang and LLD, Visual Studio C++ Build Tools and the Windows SDK. See [Angel II platforms](games/angel2/docs/platforms.md) for Linux, WebAssembly, Android, macOS and iOS. Run the following Windows commands from the repository root.
+Run the launcher from the repository root with an original DOS game directory. The first run needs internet access. The launcher keeps uv, Python 3.12, CMake, Ninja, Zig and the dependencies under `.work/`. Desktop builds need no preinstalled compiler, SDK, Python or Git.
+
+Windows PowerShell or Command Prompt
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
-$game = Read-Host "Original DOS game directory"
-uv run --locked build.py angel2 --game "$game" --test
+.\build.cmd angel2 --game "D:\DOS\ANGEL2" --test
 ```
 
-uv selects Python 3.12 and installs Capstone and Unicorn from `uv.lock`. CMake prepares pcrecomp, SDL3, Nuked-OPL3 and the built-in MIDI instruments. Generation and compilation take place under `.work/`. Add `--install` to copy the executable and its runtime audio library to the supplied directory after the requested tests pass.
+Linux and macOS
+
+```sh
+./build.sh angel2 --game "/path/to/ANGEL2" --test
+```
+
+By default the build targets the current machine. To cross-compile, replace `--test` with a [desktop target](docs/build.md#desktop-targets) such as `--target aarch64-macos`. Use `--install` to copy the executable and its runtime libraries into the supplied directory after any requested tests pass. See the [platform guide](games/angel2/docs/platforms.md) for the Android, iOS and WebAssembly SDKs.
 
 Use [`--scale N`](docs/build.md#desktop-window-size) on the desktop game executable to choose the initial window size. [General MIDI](docs/build.md#audio-and-midi) uses built-in FM instruments. See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
 
 ## CREDIT
 
+- [uv](https://docs.astral.sh/uv/) provisions the build environment. [Zig](https://ziglang.org/) supplies the desktop C compiler, linker and archiver.
+- [conda-forge](https://anaconda.org/conda-forge/sdl3) provides Linux and macOS SDL binaries. Linux also ships [GNU libiconv](https://www.gnu.org/software/libiconv/) (LGPL, dynamically linked).
 - [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) manages the native dependencies. [SDL3](https://libsdl.org/) provides the platform interfaces.
 - [pcrecomp](https://github.com/sp00nznet/pcrecomp) by sp00nz and contributors provides the x86 lifter and runtime components.
 - [Capstone](https://www.capstone-engine.org/) decodes 32-bit x86 instructions during generation.

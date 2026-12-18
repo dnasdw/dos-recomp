@@ -9,12 +9,11 @@ This [DOS Ports](../../README.md) desktop port statically recompiles the Traditi
 Follow the [project prerequisites](../../README.md#build). Run these commands from the repository root in PowerShell.
 
 ```powershell
-$env:UV_PROJECT_ENVIRONMENT = ".work/venv-windows"
 $game = Read-Host "REKO3 game directory"
-uv run --locked build.py reko3 --game "$game" --verify
+.\build.cmd reko3 --game "$game" --verify
 ```
 
-Windows builds produce `.work/reko3/win-amd64/release/bin/Reko3Native.exe` and its [audio DLL](../../docs/build.md#audio-and-midi). Keep both files in a writable copy of the game directory with the original `*.R3` files and `ZIKU.16P`. See [build options](../../docs/build.md) for testing and installation.
+Windows builds produce `.work/reko3/win-amd64/x86_64-windows-gnu/release/bin/Reko3Native.exe` and its [runtime DLLs](../../docs/build.md#audio-and-midi). Keep all three files in a writable copy of the game directory with the original `*.R3` files and `ZIKU.16P`. See [build options](../../docs/build.md) for testing and installation.
 
 ## CREDIT
 

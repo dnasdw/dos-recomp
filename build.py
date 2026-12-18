@@ -11,15 +11,30 @@ import sys
 import tempfile
 from pathlib import Path
 
+import cmake
+import pygit2
+
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / ".work"
 PC = WORK / "deps" / "pcrecomp"
 HOST = f"{sys.platform}-{platform.machine().lower()}".replace("win32-", "win-")
+EXE = ".exe" if os.name == "nt" else ""
+CMAKE = Path(cmake.CMAKE_BIN_DIR) / ("cmake" + EXE)
+NINJA = Path(sys.executable).parent / ("ninja" + EXE)
+SYSTEMS = {"windows-gnu": "Windows", "linux-gnu": "Linux", "macos": "Darwin"}
+TARGETS = [f"{arch}-{system}" for system in SYSTEMS for arch in ("x86_64", "aarch64")]
 SDL = WORK / "deps" / "SDL-3.2.30"
 NUKED_OPL3 = WORK / "deps" / "Nuked-OPL3-267ec689"
 MIDI = WORK / "deps" / "midi"
 REVISION = (ROOT / "cmake/pcrecomp.rev").read_text(encoding="ascii").strip()
+
+
+def native_target():
+    machine = platform.machine().lower()
+    arch = {"amd64": "x86_64", "arm64": "aarch64"}.get(machine, machine)
+    system = {"win32": "windows-gnu", "linux": "linux-gnu", "darwin": "macos"}.get(sys.platform)
+    return f"{arch}-{system}"
 
 
 def arguments():
@@ -27,6 +42,7 @@ def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("port", choices=ports)
     parser.add_argument("--game", type=Path, required=True, help="Original game directory")
+    parser.add_argument("--target", choices=TARGETS, help="Zig desktop target (default: this host)")
     parser.add_argument(
         "--generate-only", action="store_true", help="Stop before CMake configuration"
     )
@@ -52,20 +68,24 @@ def arguments():
         parser.error("--coverage requires --verify and cannot be installed")
     if args.generate_only and (args.test or args.verify or args.install):
         parser.error("--generate-only cannot be combined with tests or installation")
+    if args.generate_only and args.target:
+        parser.error("--generate-only does not compile a target")
+    native = native_target()
+    args.target = args.target or native
+    if not args.generate_only and args.target not in TARGETS:
+        parser.error(f"Unsupported native target: {args.target}")
+    if args.target != native and (args.test or args.verify):
+        parser.error("--test and --verify require the native target")
     args.game = args.game.resolve()
     if not args.game.is_dir():
         parser.error(f"Not a game directory: {args.game}")
     return args
 
 
-def git(path, *args):
-    return subprocess.check_output(["git", "-C", path, *args], text=True).strip()
-
-
 def pcrecomp():
     if not PC.resolve().is_relative_to(ROOT):
         raise SystemExit(f"External pcrecomp is unsupported: {PC.resolve()}")
-    if not (PC / ".git").is_dir() or git(PC, "rev-parse", "HEAD") != REVISION:
+    if not (PC / ".git").is_dir() or str(pygit2.Repository(PC).head.target) != REVISION:
         raise SystemExit(
             f"Expected {REVISION} in {PC}. Check cmake/pcrecomp.rev or move the "
             "existing checkout aside to refetch. See docs/build.md."
@@ -84,24 +104,28 @@ def pcrecomp():
     print(f"pcrecomp {REVISION} in {PC}", flush=True)
 
 
+def configure(source, dest, *options):
+    subprocess.run(
+        [
+            CMAKE, "-S", source, "-B", dest, "-G", "Ninja",
+            f"-DCMAKE_MAKE_PROGRAM={NINJA.as_posix()}",
+            *options,
+        ],
+        cwd=WORK,
+        check=True,
+    )
+
+
 def prepare(cd_audio=False):
     if not WORK.resolve().is_relative_to(ROOT):
         raise SystemExit(".work must be inside this project")
     WORK.mkdir(exist_ok=True)
     for name in ("TEMP", "TMP", "TMPDIR"):
         os.environ[name] = str(WORK)
-    subprocess.run(
-        [
-            "cmake",
-            "-S",
-            ROOT / "cmake",
-            "-B",
-            WORK / "deps" / f"bootstrap-{HOST}",
-            f"-DDOS_CD_AUDIO={'ON' if cd_audio else 'OFF'}",
-            "-G",
-            "Ninja",
-        ],
-        check=True,
+    configure(
+        ROOT / "cmake", WORK / "deps" / f"portable-{HOST}",
+        f"-DDOS_PYTHON={Path(sys.executable).as_posix()}",
+        f"-DDOS_CD_AUDIO={'ON' if cd_audio else 'OFF'}",
     )
     pcrecomp()
     # These modules ship only as source in the pinned pcrecomp checkout.
@@ -173,23 +197,24 @@ def path_tests(args):
 
 
 def compile_game(args, port, work):
+    import ziglang
+
     config = "Debug" if args.debug else "Release"
-    build_dir = work / HOST / config.lower()
-    subprocess.run(
-        [
-            "cmake",
-            "-S",
-            ROOT,
-            "-B",
-            build_dir,
-            "-G",
-            "Ninja",
-            f"-DDOS_GAME={args.port}",
-            f"-DDOS_COVERAGE={'ON' if args.coverage else 'OFF'}",
-            f"-DCMAKE_BUILD_TYPE={config}",
-        ],
-        cwd=work,
-        check=True,
+    build_dir = work / HOST / args.target / config.lower()
+    arch, system = args.target.split("-", 1)
+    zig = Path(ziglang.__file__).with_name("zig" + EXE)
+    os.environ["ZIG_GLOBAL_CACHE_DIR"] = str(WORK / "zig-cache" / HOST)
+    os.environ["ZIG_LOCAL_CACHE_DIR"] = str(build_dir / "zig-cache")
+    configure(
+        ROOT, build_dir,
+        f"-DCMAKE_TOOLCHAIN_FILE={ROOT.as_posix()}/cmake/zig.cmake",
+        f"-DCMAKE_SYSTEM_NAME={SYSTEMS[system]}",
+        f"-DCMAKE_SYSTEM_PROCESSOR={arch}",
+        f"-DDOS_ZIG={zig.as_posix()}",
+        f"-DDOS_TARGET={args.target}",
+        f"-DDOS_GAME={args.port}",
+        f"-DDOS_COVERAGE={'ON' if args.coverage else 'OFF'}",
+        f"-DCMAKE_BUILD_TYPE={config}",
     )
     targets = [port.TARGET]
     if args.verify:
@@ -200,11 +225,11 @@ def compile_game(args, port, work):
         if path_tests(args):
             targets.append("dos_paths")
     subprocess.run(
-        ["cmake", "--build", build_dir, "--parallel", "8", "--target", *targets],
+        [CMAKE, "--build", build_dir, "--parallel", "8", "--target", *targets],
         cwd=work,
         check=True,
     )
-    return build_dir / "bin" / (port.TARGET + (".exe" if os.name == "nt" else ""))
+    return build_dir / "bin" / (port.TARGET + (".exe" if system == "windows-gnu" else ""))
 
 
 def main():
