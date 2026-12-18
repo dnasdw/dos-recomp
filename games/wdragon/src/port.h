@@ -47,6 +47,8 @@ static bool allow_path(char *path) {
 static bool save_file(const char *path) { return !SDL_strcasecmp(path, "SAVE.DAT"); }
 
 static void start_image(int id) {
+    // EXEC replaces the transient arena. Resident drivers have fixed segments.
+    block_count = 0;
     bool com = id == 0 || id == 3;
     psp = cpu.cs - (com ? 0 : 16);
     cpu.ds = cpu.es = psp;

@@ -2,7 +2,7 @@
 
 from common.tests.paths import AX, BX, CX, DS, DX, ES, SP, SS, put
 
-COUNTS = {0: 46, 1: 1148, 2: 40, 3: 289, 4: 546, 5: 393, 6: 6801, 7: 292, 8: 189}
+COUNTS = {0: 46, 1: 1148, 2: 40, 3: 289, 4: 546, 5: 393, 6: 6807, 7: 292, 8: 189}
 
 
 EXTRA = {"dispatch": [

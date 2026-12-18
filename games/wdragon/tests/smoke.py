@@ -15,10 +15,13 @@ def click(time, x, y, button=1):
 START = click(5100, 500, 240) + click(8100, 300, 240, 2)
 
 
-def campaign(chapter=0, ruler=0):
+def select_ruler(chapter=0, ruler=0):
     return (START + click(11000, 310, 173) + click(12000, 315, 150 + 48 * chapter)
-            + click(13000, 230, 126 + ruler * 16) + click(13500, 230, 126 + ruler * 16)
-            + click(14100, 350, 280))
+            + click(13000, 230, 126 + ruler * 16) + click(13500, 230, 126 + ruler * 16))
+
+
+def campaign(chapter=0, ruler=0):
+    return select_ruler(chapter, ruler) + click(14100, 350, 280)
 
 
 def stage(game, work):

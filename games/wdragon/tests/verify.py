@@ -1,13 +1,9 @@
 """Exercise new campaigns, the on-disk save format and shell transitions."""
 
 from common.replay import replay
-from .smoke import START, campaign, check as smoke, click, stage
+from .smoke import campaign, check as smoke, click, stage
 
-LOAD = START + click(11000, 310, 216) + click(12000, 310, 150)
-
-
-def advance(end):
-    return ''.join(click(t, 350, 280, 2) for t in range(15000, end - 140, 900))
+from .campaigns import LOAD, advance, extended
 
 
 def check(exe, game, work):
@@ -34,9 +30,11 @@ def check(exe, game, work):
         fixture = bytearray(saved)
         fixture[58] = count
         save.write_bytes(fixture)
-        trace = replay(exe, run, LOAD + advance(30000) + '30000 f 0 0 5\n')
+        end = 340000 if count == 1 else 30000
+        trace = replay(exe, run, LOAD + advance(30000) + f'{end} f 0 0 5\n', timeout=180)
         if count == 1:
-            assert 'exit 6 4c02' in trace and 'frame 5 module 7' in trace
+            assert 'exit 6 4c02' in trace and 'frame 5 module 7 1400:0078' in trace
+            assert 'rb END_S12.DAT' in trace and 'alloc 0000 -> 0008' not in trace
         else:
             assert 'frame 5 module 6' in trace
     save.write_bytes(saved)
@@ -47,3 +45,4 @@ def check(exe, game, work):
                    + '20000 f 0 0 7\n')
     assert 'exit 6 4c00' in trace and 'exit 0' in trace
     assert 'vector 15=f000:0015' in trace and 'vector 61=f000:0061' in trace
+    extended(exe, game, work, saved)

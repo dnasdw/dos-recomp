@@ -63,6 +63,9 @@ void missing(CPU *c) {
 }
 void recomp_div0(const char *op) { fail("Module %d: %s at %04x:%04x", module, op, cpu.cs, cpu.ip); }
 
+#ifdef DOS_REUSE_MEMORY
+static unsigned block_count;
+#endif
 static void load(int id);
 static SDL_IOStream *game_file(const char *path, const char *mode);
 #ifdef DOS_CDROM
@@ -126,8 +129,14 @@ static void callback(int irq) {
     if (irq) {
         uint16_t cs = mem_read16(&cpu, 0, irq * 4 + 2);
         // A resident driver can precede the current DOS child.
-        if (cs < images[0].base || cs >= 0xa000)
+        if (cs < images[0].base || cs >= 0xa000) {
+#ifdef DOS_BIOS_TIMER
+            // The sound driver can restore IRQ0 while a guest INT 1Ch is still active.
+            if (irq == 8 && cs == 0xf000 && mem_read16(&cpu, 0, 4 * 0x1c + 2) != 0xf000)
+                cpu_interrupt16(&cpu, 8, cpu.ip);
+#endif
             return;
+        }
 #ifdef DOS_IRQ0_EOI
         if (irq == 8) {
             if (timer_active)
@@ -187,7 +196,6 @@ static void dos_error(CPU *c, int code) {
 static struct {
     unsigned start, end;
 } blocks[128];
-static unsigned block_count;
 
 static void allocate_block(CPU *c) {
     unsigned start = heap, largest = 0;
