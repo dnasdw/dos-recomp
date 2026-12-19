@@ -8,7 +8,7 @@ Double-click `build.cmd` on Windows or `build.command` on macOS. From a terminal
 
 1. Choose a game under **游戏** and click **选择目录…** to select the directory containing the original DOS files. You can also paste a path. The window remembers each game's folder until you close it.
 2. Leave **目标平台** on the local target, marked **本机**, or choose another [desktop target](#desktop-targets). **调试版本** selects Debug. Release is the default.
-3. Choose **仅编译** to build only. On the local target, **快速测试** runs the smoke test and **完整验证** runs the full suite. Both use isolated replay directories.
+3. The default **仅编译** builds only the game and its dependencies. On the local target, **快速测试** runs a smoke replay with the same targets. Only **完整验证** builds the extra test programs and runs the full suite. Both test modes use isolated replay directories.
 4. Click **开始编译** to start. The log shows the same output as the command line. Use **停止编译** to cancel. After success, **打开输出目录** opens the folder containing the executable and [runtime libraries](#audio-and-midi).
 
 The window leaves the original game directory untouched. Use the command line for explicit installation, asset packaging, generation-only runs and coverage. Run one build at a time in a checkout.
@@ -121,12 +121,14 @@ You can test uncommitted changes while HEAD matches the pin. After committing in
 
 For an optional native Windows build with your own CMake 3.24+, Ninja, clang-cl, LLD, Visual Studio C++ tools and Windows SDK, use the separate build tree below. This path compiles SDL from source. Use the launcher above for portable builds and replays.
 
+CMake defaults to `BUILD_TESTING=OFF`. The example enables verification targets explicitly. To build only the game, omit `-DBUILD_TESTING=ON` in a new tree or pass `-DBUILD_TESTING=OFF` in an existing tree and request only `Angel2`. Coverage probes also require `-DDOS_COVERAGE=ON`.
+
 ```powershell
 $game = Read-Host "Original game directory"
 .\build.cmd angel2 --game "$game" --generate-only
 if ($LASTEXITCODE) { throw "Generation failed" }
 $env:TMP = $env:TEMP = $env:TMPDIR = (Resolve-Path .work).Path
-cmake -S . -B .work/angel2/win-amd64/release -G Ninja -DDOS_GAME=angel2 -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B .work/angel2/win-amd64/release -G Ninja -DDOS_GAME=angel2 -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build .work/angel2/win-amd64/release --parallel 8 --target Angel2 angel2_rules dos_audio_test
 ```
 

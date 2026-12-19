@@ -222,6 +222,7 @@ def compile_game(args, port, work):
         f"-DDOS_ZIG={zig.as_posix()}",
         f"-DDOS_TARGET={args.target}",
         f"-DDOS_GAME={args.port}",
+        f"-DBUILD_TESTING={'ON' if args.verify else 'OFF'}",
         f"-DDOS_COVERAGE={'ON' if args.coverage else 'OFF'}",
         f"-DCMAKE_BUILD_TYPE={config}",
     )

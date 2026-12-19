@@ -38,6 +38,15 @@ class WindowTests(unittest.TestCase):
             with self.subTest(port=port):
                 self.assertEqual(labels[port], f"{title}    ·    {port}")
 
+    def test_native_build_modes(self):
+        app = self.app
+        self.assertEqual(app.check.get(), "仅编译")
+        for mode, flags in (("完整验证", ["--verify"]), ("仅编译", []), ("快速测试", ["--test"])):
+            with self.subTest(mode=mode):
+                app.check.set(mode)
+                args = gui.command("uv", app.port, self.folder, gui.NATIVE, False, app.check.get())
+                self.assertEqual(args[args.index("--target") + 2:], flags)
+
     def test_selection_and_arguments(self):
         app = self.app
         self.assertEqual(app.path.get(), str(self.folder))

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pygit2
@@ -14,6 +15,27 @@ import build
 
 
 class BuildTests(unittest.TestCase):
+    def test_verification_targets_are_opt_in(self):
+        port = SimpleNamespace(TARGET="Angel2", VERIFY_TARGETS=("angel2_rules",))
+        checks = ["angel2_rules", "dos_audio_test", "dos_display_test"]
+        self.enterContext(patch.dict(os.environ))
+        self.enterContext(patch.dict(sys.modules, ziglang=SimpleNamespace(__file__=__file__)))
+        configure = self.enterContext(patch.object(build, "configure"))
+        run = self.enterContext(patch.object(subprocess, "run"))
+        for flags, testing, coverage, extra in (
+            (["--verify", "--coverage"], "ON", "ON", [*checks, "dos_paths"]),
+            (["--verify"], "ON", "OFF", checks),
+            (["--test"], "OFF", "OFF", []),
+            ([], "OFF", "OFF", []),
+        ):
+            argv = ["build.py", "angel2", "--game", str(build.ROOT), *flags]
+            with self.subTest(flags=flags), patch.object(sys, "argv", argv):
+                build.compile_game(build.arguments(), port, build.WORK)
+                self.assertIn(f"-DBUILD_TESTING={testing}", configure.call_args.args)
+                self.assertIn(f"-DDOS_COVERAGE={coverage}", configure.call_args.args)
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--target") + 1:], ["Angel2", *extra])
+
     def test_native_targets(self):
         for system, machine, target in (
             ("win32", "AMD64", "x86_64-windows-gnu"),

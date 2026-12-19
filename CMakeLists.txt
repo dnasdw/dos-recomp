@@ -44,6 +44,12 @@ if(MSVC)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
     add_link_options(/Brepro)
 endif()
+include(CMakeDependentOption)
+cmake_dependent_option(BUILD_TESTING "Enable desktop verification targets" OFF
+    "NOT ANDROID;NOT IOS;NOT EMSCRIPTEN" OFF)
+cmake_dependent_option(DOS_COVERAGE "Instrument guest blocks and enable coverage probes" OFF
+    "BUILD_TESTING" OFF)
+
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include("${CMAKE_SOURCE_DIR}/.work/deps/CPM-0.42.0.cmake")
@@ -115,6 +121,9 @@ if(NOT ANDROID AND NOT IOS AND NOT EMSCRIPTEN)
     if(NOT EXISTS "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/dosports.ini")
         configure_file(dosports.ini "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/dosports.ini" COPYONLY)
     endif()
+endif()
+
+if(BUILD_TESTING)
     add_executable(dos_audio_test EXCLUDE_FROM_ALL common/tests/audio.c common/tests/dma.c)
     target_link_libraries(dos_audio_test PRIVATE ${DOS_GAME}_core)
     add_executable(dos_display_test EXCLUDE_FROM_ALL common/tests/display.c)

@@ -1,10 +1,7 @@
 add_dos_port(Ed3Native 0 1 2 3 4 5 6 7 8 9)
 add_cd_audio(ed3_core)
 
-if(NOT ANDROID AND NOT IOS AND NOT EMSCRIPTEN)
-    add_executable(ed3_rules EXCLUDE_FROM_ALL tests/rules.c)
-    target_link_libraries(ed3_rules PRIVATE ed3_core)
-
+if(BUILD_TESTING)
     # Link the same image objects as the game. An archive lets the test supply
     # the CPU callbacks without pulling in the SDL host and its DOS services.
     add_library(ed3_images STATIC EXCLUDE_FROM_ALL $<TARGET_OBJECTS:ed3_core>)

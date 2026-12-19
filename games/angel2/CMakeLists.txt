@@ -26,7 +26,4 @@ elseif(IOS)
         MACOSX_BUNDLE_BUNDLE_VERSION 1 MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0"
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.dosports.angel2"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
-elseif(NOT ANDROID)
-    add_executable(angel2_rules EXCLUDE_FROM_ALL tests/rules.c)
-    target_link_libraries(angel2_rules PRIVATE angel2_core)
 endif()

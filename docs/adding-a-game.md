@@ -72,6 +72,8 @@ Put native code in `games/<id>/src/` and CMake targets in `games/<id>/CMakeLists
 
 For the [shared SDL host](../common/host.c), call `add_dos_port(Target 0 1 ...)` with the generated module numbers. The helper creates `<id>_core` and the executable. Provide `src/game.h` for dimensions, titles and constants, and `src/port.h` for image selection, startup, DOS EXEC/exit, interrupt extensions and file policy. The host includes the latter once, with access to its CPU and DOS state. See [SWDA hooks](../games/swda/src/port.h) and [Angel II hooks](../games/angel2/src/port.h).
 
+When `BUILD_TESTING` is enabled, `add_dos_port` creates `<id>_rules` if the port has `tests/rules.c`. List it in `VERIFY_TARGETS`. Guard any custom verification targets with `if(BUILD_TESTING)`.
+
 For a flat DOS/4GW program, call `add_dos32_port(Target)` to compile the output of `generate_flat`. Keep `src/main.c`, `src/machine.c`, `src/audio.c` and `src/step.h` in the game. Define the maximum `FRAME_WIDTH` and `FRAME_HEIGHT` before including [window32.h](../common/window32.h). Pass the initial game dimensions to `dos_open_window` and use `audio_open` in [sound.h](../common/sound.h) for the shared [desktop settings](build.md#desktop-settings). Coverage builds reuse the generated objects in the `<id>_probe` module with `tests/probe.c`. See [Super 2](../games/super2/CMakeLists.txt).
 
 If the program installs a handler for an interrupt the host already implements, define `DOS_INTERRUPT_HOOK` in `game.h` and provide `static bool interrupt_hook(CPU *c, unsigned n)` in `port.h`. Return true after handling the interrupt or false to continue to the built-in service. See the [DRA4 launcher and font handlers](../games/dra4/src/port.h).
