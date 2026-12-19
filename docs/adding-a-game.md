@@ -4,7 +4,9 @@ Follow the [repository guidelines](../AGENTS.md). Use [Empire of the Angel II](.
 
 ## 1. Identify the input
 
-Choose a short ID using lowercase ASCII letters, digits and underscores. Record which DOS launcher starts the game, which program it loads, and which files contain executable overlays or assets. Verify the hashes of version-sensitive inputs before using any hard-coded offsets. Keep extracted bytes, maps and disassembly in `.work/<id>/`.
+Choose a short ID using lowercase ASCII letters, digits and underscores. Record which DOS launcher starts the game, which program it loads, and which files contain executable overlays or assets. For example, [Magic Dynasty](../games/dynasty/docs/port.md#original-installation) launches `GAME.EXE` from `PLAY.BAT`. The DOS extender and hardware setup utility are separate from the game.
+
+Require the owner's installation through `--game`. Read it in place and verify the hashes of version-sensitive inputs before using any hard-coded offsets. Keep extracted bytes, maps, disassembly, generated sources and replay evidence under the ignored `.work/<id>/` directory. Keep original assets and generated binaries out of commits and releases.
 
 ## 2. Generate sources
 
@@ -24,11 +26,13 @@ Use [DOS helpers](../common/dos.py) to validate inputs. The [pcrecomp fork](http
 
 For a flat DOS/4GW LE image, use `le_parse.LEImage` to relocate the program and `le_parse.code_pointers` to seed its callbacks. Give `blocks32.discover` the image, base, exclusive code end and verified entry points. The statements from `step32.Step32().lift(block)` return the next linear EIP. Use [generate_flat](../common/translate32.py) for the page dispatcher. A port can list additional coverage-only CMake targets in `COVERAGE_TARGETS`.
 
-For Watcom code with a known frame layout, `blocks32.watcom_frames` can supply additional roots. Use `blocks32.audit_switch_tables` to check that uncovered bytes in the game code are padding or verified inline targets. A CALL may push the address of inline data for its callee to consume. Pass the verified CALL address in `noreturn_calls` to prevent decoding the data as a continuation. See [Super 2 SP](../games/super2sp/generate.py).
+Check candidate entry points against their callers. A relocation into a code section can point to inline data. The [Magic Dynasty generator](../games/dynasty/generate.py) validates two counted destructor lists, removes their addresses from the roots and adds the callbacks and procedures following the lists. A CALL can also push the address of inline data for its callee to consume. Pass that verified CALL address in `noreturn_calls` to prevent decoding the data as a continuation. See [Super 2 SP](../games/super2sp/generate.py).
 
 For runtime callback tables, `le_parse.relocated_stores` yields fixup sites and values stored by immediate MOV instructions. Check the destination code range before accepting these candidates. Use `blocks32.interrupt_stubs` to validate a known 256-entry INT/RET table. See [Super 2](../games/super2/generate.py) for both patterns.
 
-Use `blocks32.watcom_frames(image, base, end)` to find candidate procedure entries in unoptimized Watcom code that uses stack frames. After discovery, use `blocks32.audit_switch_tables(image, base, end, blocks)` where all gaps should be zero fill or inline tables. Supply linear addresses for known data gaps in `skip` or map gap starts to their first pointer in `table_starts`. See [Super](../games/super/generate.py) and [Super 2](../games/super2/generate.py).
+Use `blocks32.watcom_frames(image, base, end)` for unoptimized Watcom code with stack frames. Where the compiler omits the frame pointer, `blocks32.watcom_stack_checks(image, base, end, checker)` finds calls to a verified stack checker preceded by a frame size. Limit each search to code with the matching layout.
+
+After discovery, run `blocks32.audit_switch_tables(image, base, end, blocks)` over ranges where gaps should be zero fill or inline tables. It recognizes zero padding and Watcom alignment NOPs and checks that every pointer names a discovered block. Use `skip` for verified non-table gaps and `table_starts` to map a gap with a known prefix to its first pointer. See [Super](../games/super/generate.py) and [Super 2](../games/super2/generate.py).
 
 For a verified Microsoft EXEPACK executable, use `analyze.load_dos(unexepack.unpack(raw), base, entry=(cs, ip))`. The builder exposes the pinned unpacker in `tools/drm`. Compare the relocated bytes and stack with the original DOS stub in a reference test.
 
@@ -94,6 +98,44 @@ During generation, validate the disc hash with `checked_file` and pass the resul
 
 ## 4. Verify and document
 
-Start with [generation and a clean build](build.md). Exercise startup, input, audio, save and reload. Use [replay](../common/replay.py) to stage the executable and its libraries alongside isolated game files. Construct paired saves around important thresholds and compare selected DOS routines with their compiled counterparts. Record any original quirks separately from translation errors. Inspect a new frame baseline before adopting its hash.
+### Establish a playable build
+
+Start with [generation and a clean build](build.md) on the current host. Use [replay](../common/replay.py) to stage the executable and libraries alongside a fresh copy of the required assets. Use a deterministic replay clock and set game options only in the copy. Exercise startup, input and audio, then save, exit and reload through the menus in a new process. Fix missing targets in discovery and missing DOS services in the host. Keep emulation confined to extraction and reference tests.
+
+For [Magic Dynasty (风雪江山)](../games/dynasty/README.md), run the smoke test first, repeat the coverage command as cases are added, then verify a regular build with counters disabled.
+
+```powershell
+$game = Read-Host "Original DYNASTY directory"
+uv run --locked build.py dynasty --game "$game" --test
+uv run --locked build.py dynasty --game "$game" --verify --coverage
+uv run --locked build.py dynasty --game "$game" --verify
+```
+
+### Extend gameplay coverage
+
+1. Read `uncovered.md` and `summary.csv` in the new [coverage directory](build.md#guest-block-coverage) under `.work/<id>/coverage-*/`. Group gameplay gaps by module and `CS:IP` or linear EIP. Trace callers back to a player action, a state change or a hardware condition.
+2. Prepare a valid save just before the event. Check the record layout, preserve checksums and vary one condition at a time. The [Dynasty replays](../games/dynasty/tests/campaign.py) check that construction fails at 699 silver and starts at 700 and 701. Use longer replays for events such as night attacks that depend on elapsed time and AI decisions.
+3. Separate special setup from normal play. Dynasty uses the original `stage=N` option to create saves for missions 2–12. Mark those replays with `special=True`. Start a fresh process without the option and load each save through the title menu to measure gameplay. Keep script replacements and injected states out of gameplay counts.
+4. Inspect frames before adopting their hashes. Check audio activity, saved fields or other observable results. Compare failures with DOS and document original quirks. Fix translation errors and retain cases that add coverage or catch regressions. After each batch, review the remaining gaps and update the [game table](../README.md) and the game's coverage notes.
+
+### Check the results
+
+Compare compiled code with the original DOS instructions separately. The [Dynasty block tests](../games/dynasty/tests/paths.py) start both implementations from matching states and check the next EIP, registers, defined flags, memory writes and I/O events. Retry a reference fault with a valid fixture. Fail on any mismatch. Recheck representative replays on a fresh copy with the regular build and compare the same checkpoints.
+
+Report gameplay, special entries and DOS comparisons separately. Count each eligible block once in their union. Claim **100% block coverage** only when the union covers the entire inventory after documented, proven exclusions in `DEAD_BLOCKS`. Keep uncertain blocks in the total.
+
+Continue testing through saves and normal input even when the union reaches 100%. Mark save-based verification **Complete** when the remaining gaps are impractical to reach that way. Record the tested revision, host, remaining conditions and untested scenarios. If a replay starts from a prepared ending, state where it begins.
+
+In [Magic Dynasty](../games/dynasty/docs/port.md#coverage), DOS comparisons covered all 23,828 blocks while the first save and reload reached 26.94% through gameplay. Testing all twelve missions and extending battles raised gameplay coverage to 60.94%. The final suite included 92 gameplay replays and 11 special runs. The regular and instrumented builds produced identical images at all 558 checkpoints.
 
 Link the game README and changelog from the root README. Start the game's [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) file with an Unreleased section. Put controls, revision details and coverage in the game's `docs/` directory. Confirm that Git lists only intended source, build definitions and documentation.
+
+## 5. Review the generator for reusable logic
+
+Look for repeated address exceptions that follow a compiler or file format rule. In Dynasty, 23 table offsets all skipped one to three zero bytes before aligned pointers. Teaching pcrecomp's existing table audit to recognize this padding removed those offsets. The game still supplies its hashes, interrupt roots, destructor layouts and compact switch prefixes. Keep host integration, packaging and replays in DOS Ports.
+
+Follow [Maintaining the fork](build.md#maintaining-the-fork). Check the remote, branch and local changes in `.work/deps/pcrecomp/`. Add a synthetic regression test that reproduces the problem and rejects malformed inputs. Run the toolchain tests and `--verify` on the new port and another port using the same component. Dynasty used [XYS](../games/xys/generate.py) for this cross-check.
+
+For a change intended to preserve behaviour, rerun `--verify --coverage` and compare the two `blocks.txt` files first. Bitmap positions depend on block order. If the inventories match, compare the replay bitmaps and DOS comparison results. Investigate any change to the inventory before interpreting a coverage difference.
+
+Commit the toolchain change separately and publish it on the fork's `dos-recomp` branch before committing the new `cmake/pcrecomp.rev` in DOS Ports. Rebuild with the updated pin.
