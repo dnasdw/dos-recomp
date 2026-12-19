@@ -37,6 +37,8 @@ static void mix_samples(int *l, int *r) {
 }
 
 static bool set_wave(struct Sample *s, uint32_t addr) {
+    // A replacement WAV must not inherit the old playback cursor or keep playing.
+    *s = (struct Sample){.volume = s->volume};
     if (!addr || addr > 0x5000000 - 44)
         return false;
     const uint8_t *p = dos32_mem(addr);

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Reset the playback position when replacing a WAV effect so a shorter sample cannot inherit an offset beyond its end.
+
 ### Added
 
 - Static compilation of the DOS/4G CD edition of Xuan Yuan Sheng Zhan Lu.

@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Discard queued sound data when a stream ends and reset the playback position when replacing a WAV effect.
+
 - Preserve disc two in western campaign autosaves so the correct data and music load after a restart. Report an invalid disc without waiting for a manual swap.
 
 ### Added

@@ -47,6 +47,8 @@ static void mix_samples(int *l, int *r) {
 }
 
 static bool set_wave(struct Sample *s, uint32_t addr) {
+    // A replacement WAV must not inherit the old playback cursor or keep playing.
+    *s = (struct Sample){.volume = s->volume};
     if (!addr || addr > 0x5000000 - 44)
         return false;
     const uint8_t *p = dos32_mem(addr);
@@ -145,12 +147,16 @@ bool miles(uint32_t pc, uint32_t *result, uint32_t sp) {
         }
         break;
     case 0x496a50:
+        if (s)
+            *s = (struct Sample){0};
         if (s && handle == handles)
             --handles;
         break;
     case 0x4964c0:
-        if (s)
+        if (s) {
             s->playing = false;
+            s->pending = NULL;
+        }
         break;
     case 0x494ed0: { // FORM XDIR, followed by CAT XMID.
         if (!value || value > 0x5000000 - 30)
