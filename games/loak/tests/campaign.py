@@ -130,6 +130,8 @@ def battles(src):
     yield Case("exit", BOOT + click(410, 320, 428) + click(690, 390, 434), (380, 630), exit_tick=706)
     yield Case("west", WEST + click(1100, 320, 380) + skip(1400, 4100),
                (600, 850, 995, 1230, 2500, 3300, 4110))
+    # Let the movie finish and reach the first dialogue without skipping.
+    yield Case("west-intro", WEST + click(1100, 320, 380), (1230, 2300, 3200, 4500))
     yield Case("east", EAST + click(1100, 320, 380) + skip(1400, 9900),
                (850, 1400, 3300, 4300, 5400, 6900, 9950))
     yield Case("versus", VS + click(3270, 320, 225) + click(3800, 320, 230)
@@ -274,6 +276,10 @@ def arena(east):
 def continuations(read):
     # Use the autosaves produced by the preceding replays. Each load starts
     # a fresh process, with the saved encounter in the first rotating slot.
+    yield Case("west-reload", FIRST, (670, 850, 1150, 1550, 2210), read("west"))
+    # Start on disc two, then load the eastern battle from the system menu.
+    yield Case("disc-back", menu(2, (320, 220), (224, 376)),
+               (1880, 2280, 2490, 3100, 3550), read("east"))
     for name, origin, stop in (
         ("pursuit", "victory", 21400), ("forest", "stage-3", 25400),
         ("ambush", "stage-9", 16200), ("east-battle", "east", 11000),

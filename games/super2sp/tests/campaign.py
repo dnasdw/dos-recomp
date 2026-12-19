@@ -186,7 +186,10 @@ def town_cases(src):
                                ("gift", church, (119, 358)), ("class", church, (567, 270)),
                                ("revive", church, (320, 365))):
         yield Case(name, visit(site, action), (2195, 3150), town(src))
-    yield Case("disc2", OPENING + click(1960, 326, 237), (1850, 2340), edit(town(src, 72), (0x27A, 1, 4)))
+    # Stop at slot selection. The town and its music must load without input.
+    second = edit(town(src, 72), (0x27A, 1, 4))
+    yield Case("disc2", OPENING, (1040, 1250, 1850, 2340), second)
+    yield Case("disc2-inn", OPENING + click(1960, 326, 237), (1850, 2340), second)
     for amount in (186, 187):
         data = wounded(town(src, money=amount), PLAYER + UNIT, 1, True)
         events = visit(church, (325, 364), (61, 350), (390, 257), (405, 236), (369, 247))
@@ -211,6 +214,11 @@ def town_cases(src):
 
 
 def continuations(read):
+    # Load the second-disc battle, then select the first-disc slot from
+    # the system menu. No input follows the second load.
+    second = edit(read("stage72", 72), (0x27A, 1, 4))
+    yield Case("disc-back", prepared(command(2)) + click(2860, 320, 215) + click(3120, 310, 414),
+               (1570, 2700, 3300, 4050), second)
     yield Case("hero-reload", OPENING + skip(1500, 3500), (1780, 3650), read("hero", 1))
     yield Case("late-battle", turns(23400), (6170, 12900, 23700), read("stage129", 129))
     for n in (2, 9, 72, 61):

@@ -107,6 +107,13 @@ def check(exe, game, work):
         if (f"exit 0 tick {stop}\n" not in trace or f"track={track} first=16" not in trace
                 or "pcm=0 " in trace):
             raise AssertionError(f"{case.name} expected track {track}\n{trace[-240:]}")
+        disc = {"west": 2, "west-intro": 2, "west-reload": 2, "disc-back": 1}.get(case.name)
+        if disc and f"mounted={disc}\n" not in trace:
+            raise AssertionError(f"{case.name} expected disc {disc}\n{trace[-240:]}")
+        if case.name == "west":
+            saved = (dest / "SAVE/UJ52.SAV").read_bytes()
+            if unpack_from("<I", saved, 0x4DFD)[0] != 1:
+                raise AssertionError("Western autosave lost the second disc number")
         h = hashlib.sha256()
         for t in case.frames:
             h.update((dest / f"frame{t}.bmp").read_bytes())
@@ -141,4 +148,5 @@ def check(exe, game, work):
     if runs.coverage_dir is not None:
         from . import paths
 
+        runs.check_no_disc_prompt("loak", 0x446B40)
         return paths.check(exe, game, runs.coverage_dir, root)

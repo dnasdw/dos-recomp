@@ -40,12 +40,14 @@ SAVED_MAPS = {
     9: (0x3D808, 160 * 100 + 160 * 75),
     10: (0x3D7EE, 120 * 75 + 120 * 75),
     11: (0x3D836, 160 * 125 + 120 * 75),
+    12: (0x3D7FE, 160 * 150 + 80 * 50),
     14: (0x3D7E5, 120 * 125 + 80 * 75),
     16: (0x3D7FE, 30000),
     22: (0x3D7CE, 40 * 50),
     24: (0x3D7D8, 160 * 125),
     28: (0x3D7C9, 160 * 75),
     29: (0x3D7DE, 80 * 75 + 120 * 100),
+    104: (0x3D7CE, 320 * 200),
     126: (0x3D7FD, 160 * 100),
     129: (0x3D694, 80 * 75),
     229: (0x3D7CD, 80 * 75 + 40 * 25),
@@ -82,6 +84,10 @@ def prepare(path, case, *, party=None):
         data[0] = case.disc
     if case.step_scroll:
         data[1] = 1
+    if case.free_travel:
+        # The early party normally has a limited list of destinations.
+        # 0040F2A7 checks this flag before reading the list.
+        data[0x63BC] = 0
     if case.event is not None:
         # Each map has ten bytes of one-shot trigger bits, starting at event
         # 75. Leave the saved script offsets and the tile records untouched.

@@ -10,14 +10,9 @@ STORE = "1850:up+45 2110:up+143 2370:space+15 2600:space+15 2790:"
 FIGHT = "1850:right+220 2150:up+110 2275:down+110 2400:up+110 2525:down+110 "
 
 
-def load(slot, disc=None):
-    seq = START + [(1070, "down enter"), (1140, "down " * slot + "enter"),
-                   (1250, "left enter")]
-    if disc is None:
-        disc = 2 if slot else 1
-    if disc == 2:
-        seq.append((1500, "space"))
-    return seq
+def load(slot):
+    return START + [(1070, "down enter"), (1140, "down " * slot + "enter"),
+                    (1250, "left enter")]
 
 
 def events(seq, frames, *, until=None):
@@ -54,10 +49,11 @@ class Case:
     sound: int | None = None
     step_scroll: bool = False
     late_party: bool = False
+    free_travel: bool = False
     exit_tick: int | None = None
 
     def script(self):
-        seq = load(self.slot, self.disc) if self.slot is not None else []
+        seq = load(self.slot) if self.slot is not None else []
         for group in self.commands.split():
             tick, keys = group.split(":")
             seq.append((int(tick), keys.replace(",", " ")))
@@ -132,7 +128,7 @@ def cases():
         yield Case(name, 2, FIGHT + "2850:up,enter 3030:up,enter 3190:up,enter 3480:up,enter "
                    "3730:up,enter 4100:enter*70 5200:space+12 5500:esc+12",
                    (2830, 3420, 4060, 5100, 6350), fields=fields)
-    yield Case("party", 4, "1800:down+180 2050:left+280 2400:right+260 2700:left+330 "
+    yield Case("party", 4, "1790:down+180 2040:left+280 2390:right+260 2700:left+330 "
                "3100:enter*290", (2700, 3850, 5260, 7110), "level=43 xp=26921 ")
     yield Case("boatman", 1, "1850:up+160 2110:up+47,down+9 2240:space+10 2350:space+10 "
                "2500:space+10 2650:space+10 2810:space+10 3000:enter 3200:enter", (2220, 2700, 3130))
@@ -142,8 +138,12 @@ def cases():
                "2950:space+14 3150:enter", (2510, 2830, 3270), position=(31, 72, 2))
     yield Case("counter", 0, "1860:up+42 2150:up+135 2340:left+102 2500:up+43 2600:right+28 "
                "2690:space+14 2850:space+14 3050:enter", (2680, 3020), position=(96, 106, 2))
-    yield Case("change_disc", 0, MENU + "right,down,down,enter 2050:down,enter 2200:down,down,enter "
-               "2370:left,enter 2650:space+12", (2130, 2300, 2590, 3230), "disc=2")
+    # Load from the field menu in both directions. No input follows confirmation.
+    reload_menu = MENU + "right,down,down,enter 2050:down,enter "
+    yield Case("change_disc", 0, reload_menu + "2200:down,down,enter 2370:left,enter",
+               (2130, 2300, 2590, 3230), "map=10 x=105 y=34 dir=0 size=120,75 disc=2")
+    yield Case("disc_back", 1, reload_menu + "2200:enter 2370:left,enter",
+               (1850, 2130, 2300, 2590, 3230), "map=11 x=9 y=108 dir=1 size=160,125 disc=1")
     yield Case("teacher", None, "310:F10 510:esc+12 1070:enter 1780:up+165 2020:up+149 "
                "2260:space+12 2450:space+12 2700:space+12*110", (2020, 2220, 2600, 4500))
 

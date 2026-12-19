@@ -40,6 +40,12 @@ def capture(exe, dest, name, script, frames, expect="", *, exit_tick=None, sound
         raise AssertionError(f"{name}: {trace[-500:]}")
     if expect and expect not in trace.split(f"{frames[-1]} f pc=")[-1]:
         raise AssertionError(f"{name} expected {expect!r}, got {trace[-180:]}")
+    # The save records the request before the game validates the mounted disc.
+    if name == "story_disc" and "map=12 x=130 y=35 dir=0 size=160,150 disc=1" not in trace:
+        raise AssertionError("Expected disc one before stepping onto event 87")
+    disc = {"load1": 2, "change_disc": 2, "disc_back": 1, "defeat": 1, "story_disc": 2}.get(name)
+    if disc and f"mounted={disc}\n" not in trace:
+        raise AssertionError(f"{name} expected disc {disc}, got {trace[-180:]}")
     digest = hashlib.sha256()
     for tick in frames:
         digest.update((dest / f"frame{tick}.bmp").read_bytes())
@@ -83,7 +89,7 @@ def check(exe, game, work):
             for filename in ("trace.txt", "replay.txt", "blocks.bin"):
                 if (dest / filename).exists():
                     (dest / filename).rename(dest / ("write-" + filename))
-            seq = load(4, disc=1)
+            seq = load(4)
             if case.name == "master":
                 place_at_herbs(dest / file)
                 frames = (2010, 2480, 3650, 5330, 8450, 11000)
@@ -104,4 +110,6 @@ def check(exe, game, work):
     print(f"Verified {len(names)} gameplay replays")
     if replay.coverage_dir is not None:
         from . import paths
+
+        replay.check_no_disc_prompt("shk3", 0x404E2F)
         return paths.check(exe, game, replay.coverage_dir)

@@ -4,6 +4,10 @@ Changes to the [Super 2 SP desktop port](README.md) follow [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Report a rejected disc image before the retry dialogue. Verify automatic loading in both directions with no input after slot selection.
+
 ### Added
 
 - Static recompilation of the Traditional Chinese DOS/4GW CD edition, version 1.3.

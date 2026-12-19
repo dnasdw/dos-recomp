@@ -113,8 +113,8 @@ void mix_frame(void) {
 
 void end_audio(FILE *trace) {
     if (trace)
-        fprintf(trace, "audio peak=%u pcm=%u midi=%u plays=%u track=%u first=%u\n", peak, pcm_count,
-                dos_midi_count(), track_count, last_track, first_track);
+        fprintf(trace, "audio peak=%u pcm=%u midi=%u plays=%u track=%u first=%u mounted=%u\n",
+                peak, pcm_count, dos_midi_count(), track_count, last_track, first_track, mounted);
     audio_close();
     cd_stop();
     SDL_free(discs[0].image);

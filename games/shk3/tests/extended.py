@@ -115,7 +115,8 @@ def visits():
         ("crossroads", 4, (14, 15, 2), "map=29 x=70 y=4 "),
     ):
         direction = ("down", "left", "up", "right")[pos[2]]
-        keys = f"1850:{direction}+42 2110:{direction}+95 2370:space+12*37 3100:enter*40"
+        hold = 100 if name == "west_gate" else 95
+        keys = f"1850:{direction}+42 2110:{direction}+{hold} 2370:space+12*37 3100:enter*40"
         frames = (1950, 2260, 2500, 2820, 3250, 3500)
         if name == "street_vendor":
             keys = "1850:space+12 2010:up+34 2160:space+12*45 3000:enter*32"
@@ -175,7 +176,7 @@ def destinations():
                    source=source, save_map=dest)
     # The ferry movie and the tournament use the second disc. Bring the
     # original late party to the mountain and save after entering Wudang.
-    yield Case("ferry", 4, "1850:up+45 2140:up+70 2700:space+12*290",
+    yield Case("ferry", 4, "1870:up+45 2160:up+70 2700:space+12*290",
                (2060, 2600, 3170, 3500, 5040, 7190), "map=1 x=171 y=14 ",
                position=(223, 122, 2), disc=2, source="west_road")
     yield Case("wudang", 4, "1850:up+48" + save_four(2720), (2050, 2400, 2700, 3160, 3530),
@@ -207,7 +208,7 @@ def scenes():
     # endings. Let the program return on its own after the credits.
     for trigger, pos, direction, xp, tick in (
         (75, (129, 66, 0), "down", 27318, 30125),
-        (76, (127, 69, 2), "up", 27526, 41318),
+        (76, (127, 69, 2), "up", 27526, 41319),
     ):
         frames = (2080, 2690, 3400, 4850, 6170, 7610, 9200, 11740, 13230, 15210, 18450,
                   21780, 25300, 29100)
@@ -223,4 +224,15 @@ def journeys():
     # Each batch can run in parallel after the preceding saves have closed.
     yield [*roads(), *visits()]
     yield list(destinations())
-    yield list(scenes())
+    crossing = Case("crossing", 4, "1850:right+48" + save_four(2800),
+                    (2010, 2500, 3070, 3490, 3870), "map=104 x=25 y=175 ",
+                    position=(73, 87, 3), source="dock", event=80, save_map=104)
+    yield [*scenes(), crossing]
+    yield [Case("landfall", 4, "1850:up+45 2140:up+70" + save_four(2750),
+                (2010, 2500, 3020, 3400, 3810), "map=12 x=138 y=133 ",
+                position=(176, 52, 2), source="crossing", free_travel=True, save_map=12)]
+    # One step onto row 36 runs MAP012.TFO event 87 (change to disc two).
+    # Leave the original event and the map tiles intact.
+    yield [Case("story_disc", 4, "1850:down", (1800, 1880, 1950, 2100, 2500, 3100),
+                "map=12 x=130 y=36 dir=0 size=160,150 disc=2",
+                position=(130, 35, 0), source="landfall", event=87)]

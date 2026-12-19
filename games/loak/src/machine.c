@@ -33,6 +33,13 @@ void run_guest(uint32_t pc) {
         }
         if (pc == 0x446af9 && g_eax <= 1)
             select_disc(g_eax + 1);
+        // With the ISO already mounted, the first ID check succeeds.
+        // Use the game's post-swap success block so saves and music
+        // also use the new disc number at 0x53cb08.
+        if (pc == 0x446b18)
+            pc = 0x446b73;
+        if (pc == 0x446b1d)
+            fail("LOAK disc %u failed validation", MEM32(g_ebp - 0x10) + 1);
         if (pc >= 0x48ef00 && pc < 0x497000 && miles(pc, &g_eax, g_esp)) {
             pc = MEM32(g_esp);
             g_esp += 4;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Switch discs without the insert-disc message or Space confirmation. Check the mounted disc during the story and verify menu loads in both directions.
+
 ### Added
 
 - Initial SHK3 static port with two-disc support, normal gameplay replays

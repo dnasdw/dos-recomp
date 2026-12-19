@@ -9,6 +9,15 @@ from pathlib import Path
 coverage_dir = None
 
 
+def check_no_disc_prompt(module: str, pc: int):
+    """Catch even a transient insert-disc message between captured frames."""
+    blocks = (coverage_dir / "blocks.txt").read_text(encoding="ascii").splitlines()
+    index = blocks.index(f"{module} {pc:08x}")
+    for bitmap in coverage_dir.glob("play-*.bin"):
+        if bitmap.read_bytes()[index]:
+            raise AssertionError(f"{module} reached the disc prompt at {pc:08x} in {bitmap.name}")
+
+
 def directory(work: Path, prefix="smoke-"):
     run = Path(tempfile.mkdtemp(prefix=prefix, dir=work))
     print(f"Replay and frames: {run}", flush=True)

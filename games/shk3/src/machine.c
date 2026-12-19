@@ -31,11 +31,19 @@ void run_guest(uint32_t pc) {
             g_esp += 4;
             continue;
         }
-        // The game has closed its archives and requested a disc by number.
-        if (pc == 0x404e1a)
-            select_disc(MEM8(0x492557));
         g_cur_func = pc;
         pc = step(pc);
+        if (pc == 0x404e1a) {
+            // Only the first entry follows archive cleanup. A retry means
+            // the game's SHK3.YIN check rejected the mounted image.
+            unsigned disc = MEM8(0x492557);
+            if (g_cur_func != 0x404e17)
+                fail("SHK3.YIN failed validation on disc %u", disc);
+            select_disc(disc);
+            // Skip just the insert-disc dialogue and its Space wait.
+            // Resume at the original file check and archive reopen.
+            pc = 0x404e34;
+        }
         if (++g_backedges == 512) {
             g_backedges = 0;
             g_cur_func = pc;

@@ -96,6 +96,19 @@ The [audio reader](../common/cd_audio.h) supports one quoted filename per track 
 
 During generation, validate the disc hash with `checked_file` and pass the resulting bytes and a relative path to [`common.iso9660.iso_file`](../common/iso9660.py). The port decides which programs to recompile and how to handle EXEC. See the [GIN4EX generator](../games/gin4ex/generate.py) for an example.
 
+#### Automatic disc changes
+
+With all supported images present, the port must select the requested disc during play and when loading a save. The player must never see an insert-disc or disc-change message, wait for confirmation, press a hotkey or supply an extra key or click. Do not simulate input to dismiss a prompt. Preserve ordinary menus, dialogue and gameplay input.
+
+Switch the data image and CD audio track table together. Keep existing file handles valid and report missing or invalid media. Keep the game-specific request and prompt handling in the port.
+
+For acceptance, replay a transition from a fresh copy through the normal game menus. Cover cross-disc loads and in-game transitions where available, including a return to the first disc when supported.
+
+1. Stop sending input after the action that triggers the change.
+2. Check the actual mount, the resulting scene and the audio. A disc number in the save only identifies the request.
+3. Check that the prompt never appears, even between captured frames. For example, use the coverage bitmaps to check the original prompt code.
+4. In a separate copy, check that a wrong image produces a clear error without a retry loop. Record the routes and any untested cases in the port notes.
+
 ## 4. Verify and document
 
 ### Establish a playable build

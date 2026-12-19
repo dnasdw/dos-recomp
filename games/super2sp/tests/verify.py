@@ -87,6 +87,10 @@ def check(exe, game, work):
         trace = runs.replay(exe, dest, case.replay(), timeout=300, expected_exit=rc)
         track, digest = expected[case.name]
         audio = f"track={track} first=17"
+        if case.name == "disc2":
+            audio += " mounted=2"
+        elif case.name == "disc-back":
+            audio = f"plays=3 {audio} mounted=1"
         stop = case.exit_tick or case.frames[-1] + 5
         if case.name == "battle-music" and "midi=4566 " not in trace:
             raise AssertionError("Unexpected MIDI event count after switching music")
@@ -118,4 +122,5 @@ def check(exe, game, work):
     if runs.coverage_dir is not None:
         from . import paths
 
+        runs.check_no_disc_prompt("super2sp", 0x442E1E)
         return paths.check(exe, game, runs.coverage_dir)

@@ -18,6 +18,14 @@ The host uses the VBE 2.0 linear framebuffer. At `00480CB0` it clears the reques
 
 The DOS32 runtime logs unsupported probes for the DBCS lead-byte table (INT 21h/63h), Windows and VxD presence (INT 2Fh/160Ah and 1684h) and VBE DAC width (INT 10h/4F08h). The tested version continues through these probes. The tests check rendered Traditional Chinese frames and palette output in the port. They do not validate these optional services on real hardware.
 
+## Automatic disc changes
+
+The [disc-change checks](../../../docs/adding-a-game.md#automatic-disc-changes) keep the original disc-ID validation. If the game rejects an image at `00442E1E`, the host reports the error before the retry dialogue. The coverage run fails if any normal replay reaches that branch.
+
+The `disc2` replay loads a stage 72 town on disc two and stops sending input at slot selection. The town appears by tick 1,250 and plays track 19. The later click in `disc2-inn` enters the inn. To test the reverse direction, `disc-back` marks a game-written stage 72 battle save for disc two at offset `027A`, then loads slot 52 from the system menu. The first-disc battle resumes on track 16 without further input. Both cases check the actual mount and the captured frames.
+
+In a separate test copy, pointing the second CUE at the first ISO caused the town load to exit with status 1 and report `SUPERSP disc 2 failed validation`.
+
 ## Coverage
 
 Run on Windows x64 with the original version 1.3 configuration and the matching `SAVE/UJ51.SAV`, `UJ52.SAV` and `UJ53.SAV`. The [suite](../tests/verify.py) validates their digests before creating test copies.
@@ -36,6 +44,7 @@ Each coverage run records `summary.csv`, `uncovered.md`, the ordered block inven
 | Combat, town, deployment and later chapters | 89 | 20,418 | 37.34% | 0 | 54,688 | 0 | 54,688 / 54,688 |
 | Both protagonists, versus, settings and credits | 107 | 21,781 | 39.83% | 0 | 54,688 | 0 | 54,688 / 54,688 |
 | Manual melee, movement confirmation and battle music | 113 | 21,928 | 40.10% | 0 | 54,688 | 0 | 54,688 / 54,688 |
+| Disc-two town load and return to a disc-one battle | 115 | 21,943 | 40.12% | 0 | 54,688 | 0 | 54,688 / 54,688 |
 
 [Campaign cases](../tests/campaign.py) start at the normal title. They use mouse and keyboard input and load through the game's menus. Each process has its own writable configuration and saves. Independent directories can hard-link immutable resources from the staging copy. The manual save case writes slot 1 and starts a new process to load it. Other cases reuse the game's own turn saves after a new game or deployment. The [frame list](../tests/frames.txt) stores the last CD track and the SHA-256 of each case's ordered BMP captures. The opening has two independent checks. The suite checks PCM output, MIDI activity, exit ticks and selected save records. The DOS program exits with status 32 after title confirmation and after the credits. These three cases require that result at the expected tick. All other replays require status zero.
 
@@ -49,14 +58,14 @@ The original battle save contains 14 allied records, including NPCs. Each side s
 
 ## Remaining gameplay gaps
 
-Save-based verification is **Complete** for the tested Windows x64 edition. The final suite checks 350 frames. A separate Release run without coverage produced byte-identical frames, 337 matching save files and 113 matching configurations. Of the 32,760 blocks left outside gameplay, 18,215 are in the library ranges starting at `00477B98`. The combined union is 100% with no special entries or exclusions.
+Save-based verification is **Complete** for the tested Windows x64 edition. The coverage and regular Release builds produced byte-identical results for all 358 frames, 343 save files and 114 configurations. The save and reload replays share a directory. Of the 32,745 blocks left outside gameplay, 18,215 are in the library ranges starting at `00477B98`. The combined union is 100% with no special entries or exclusions.
 
 | Linear EIP range | Gameplay | Eligible | Remaining |
 | --- | ---: | ---: | ---: |
 | `00400000–0041FFFF` | 5,158 | 8,524 | 3,366 |
 | `00420000–0043FFFF` | 5,273 | 8,630 | 3,357 |
-| `00440000–0045FFFF` | 4,968 | 8,670 | 3,702 |
-| `00460000–00477B97` | 3,377 | 7,497 | 4,120 |
+| `00440000–0045FFFF` | 4,976 | 8,670 | 3,694 |
+| `00460000–00477B97` | 3,384 | 7,497 | 4,113 |
 | `00477B98–0048FFFF` | 1,558 | 4,428 | 2,870 |
 | `00490000–004D0DA8` | 1,594 | 16,939 | 15,345 |
 

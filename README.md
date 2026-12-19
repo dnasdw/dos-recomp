@@ -21,19 +21,19 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [The Legend of Heroes IV: A Tear of Vermilion (英雄传说 IV 朱红血)](games/ed4/README.md) | `ed4` | [Changelog](games/ed4/CHANGELOG.md) | [78.26%](games/ed4/docs/port.md#coverage) | 100% | Complete |
 | [Super (超时空英雄传说)](games/super/README.md) | `super` | [Changelog](games/super/CHANGELOG.md) | [69.15%](games/super/docs/port.md#coverage) | 100% | Complete |
 | [Super 2 (超时空英雄传说 2 复仇魔神)](games/super2/README.md) | `super2` | [Changelog](games/super2/CHANGELOG.md) | [50.28%](games/super2/docs/port.md#coverage) | 100% | Complete |
-| [Super 2 SP (超时空英雄传说 2 外传 北方密使)](games/super2sp/README.md) | `super2sp` | [Changelog](games/super2sp/CHANGELOG.md) | [40.10%](games/super2sp/docs/port.md#coverage) | 100% | Complete |
+| [Super 2 SP (超时空英雄传说 2 外传 北方密使)](games/super2sp/README.md) | `super2sp` | [Changelog](games/super2sp/CHANGELOG.md) | [40.12%](games/super2sp/docs/port.md#coverage) | 100% | Complete |
 | [Dragon Knight 4 (龙骑士4)](games/dra4/README.md) | `dra4` | [Changelog](games/dra4/CHANGELOG.md) | [80.46%](games/dra4/docs/port.md#coverage) | 100% | Complete |
 | [Wo Long Zhuan (卧龙传)](games/wdragon/README.md) | `wdragon` | [Changelog](games/wdragon/CHANGELOG.md) | [80.47%](games/wdragon/docs/port.md#coverage) | 100% | Complete |
 | [Romance of the Three Kingdoms III (三国志 III)](games/san3/README.md) | `san3` | [Changelog](games/san3/CHANGELOG.md) | [70.62%](games/san3/docs/port.md#coverage) | 100% | Complete |
 | [灰石传说～魔界之泉～](games/bgs/README.md) | `bgs` | [Changelog](games/bgs/CHANGELOG.md) | [44.92%](games/bgs/docs/port.md#coverage) | 100% | Complete |
 | [魔界之泉 外传 ～动乱的魔都～](games/gse/README.md) | `gse` | [Changelog](games/gse/CHANGELOG.md) | [81.13%](games/gse/docs/port.md#coverage) | 100% | Complete |
-| [Lords of Ancient Kingdom (古文明霸王传)](games/loak/README.md) | `loak` | [Changelog](games/loak/CHANGELOG.md) | [37.98%](games/loak/docs/port.md#coverage) | 100% | Complete |
+| [Lords of Ancient Kingdom (古文明霸王传)](games/loak/README.md) | `loak` | [Changelog](games/loak/CHANGELOG.md) | [38.02%](games/loak/docs/port.md#coverage) | 100% | Complete |
 | [天晴傳](games/orfd/README.md) | `orfd` | [Changelog](games/orfd/CHANGELOG.md) | [73.07%](games/orfd/docs/port.md#coverage) | 100% | Complete |
 | [Hiōden II (绯王传2)](games/hio2/README.md) | `hio2` | [Changelog](games/hio2/CHANGELOG.md) | [75.67%](games/hio2/docs/port.md#coverage) | 100% | Complete |
 | [TunTown (阿猫阿狗)](games/tuntown/README.md) | `tuntown` | [Changelog](games/tuntown/CHANGELOG.md) | [45.19%](games/tuntown/docs/port.md#coverage) | 100% | Complete |
 | [七英雄物語 II](games/nana2/README.md) | `nana2` | [Changelog](games/nana2/CHANGELOG.md) | [68.08%](games/nana2/docs/port.md#coverage) | 100% | Complete |
 | [轩辕圣战录](games/xys/README.md) | `xys` | [Changelog](games/xys/CHANGELOG.md) | [31.74%](games/xys/docs/port.md#coverage) | 100% | Complete |
-| [侠客英雄传3](games/shk3/README.md) | `shk3` | [Changelog](games/shk3/CHANGELOG.md) | [50.61%](games/shk3/docs/port.md#coverage) | 100% | Complete |
+| [侠客英雄传3](games/shk3/README.md) | `shk3` | [Changelog](games/shk3/CHANGELOG.md) | [50.63%](games/shk3/docs/port.md#coverage) | 100% | Complete |
 | [Magic Dynasty (风雪江山)](games/dynasty/README.md) | `dynasty` | [Changelog](games/dynasty/CHANGELOG.md) | [60.94%](games/dynasty/docs/port.md#coverage) | 100% | Complete |
 | [Lunatic Dawn II (侠客游2)](games/luna2/README.md) | `luna2` | [Changelog](games/luna2/CHANGELOG.md) | [51.79%](games/luna2/docs/port.md#coverage) | 100% | Complete |
 

@@ -16,6 +16,14 @@ The SDL3 desktop host presents VBE video and injects keyboard, mouse and timer e
 
 The generated switch preserves the original guest control flow. pcrecomp supplies the LE loader, `relocated_immediates` for PUSH or MOV arguments and the optional unaligned-vector check in `audit_switch_tables`. The latter infers 0–3 bytes of Watcom NOP padding from the end of a pointer vector, then checks each target. The port only supplies explicit offsets for the four indexed vectors at `0044BD2D`, `0046176B`, `00468B09` and `0046918B`. The ordered block list was byte-identical before and after extraction.
 
+## Automatic disc changes
+
+The host mounts the requested disc before the game checks `LOAK.ID`. A successful first check used to skip the update to the game's own disc number. This left a western campaign autosave pointing to disc one. After validation, the host now redirects `00446B18` to the game's success block at `00446B73`, which updates `0053CB08`. The game writes the zero-based value 1 at offset `4DFD` in the western `UJ52.SAV`. A failed check at `00446B1D` reports the rejected image.
+
+The [disc-change checks](../../../docs/adding-a-game.md#automatic-disc-changes) let the western introduction reach the first dialogue without skipping the movie. A cold restart loads the western autosave from slot 51 on disc two and plays track 4. Another replay starts in a disc-two battle and loads the eastern battle on disc one through the system menu, with track 2. Neither load takes input after slot selection. The tests check the mounted disc, frames and audio. Coverage rejects any visit to the prompt at `00446B40`.
+
+In a separate test copy, pointing the second CUE at the first ISO caused a disc-two load to exit with status 1 and report `LOAK disc 2 failed validation`.
+
 ## Coverage
 
 Windows x64, OCIV 1.2b. The inventory is the generated switch cases in the single `loak` module. There are no special replays or exclusions.
@@ -27,8 +35,11 @@ Windows x64, OCIV 1.2b. The inventory is the generated switch cases in the singl
 | Longer battles, skills, items, deployments, tavern and late scenarios | 153 | 24,950 | 37.05% | 67,337 | 67,337 / 67,337 |
 | Promotion and resurrection thresholds | 155 | 25,392 | 37.71% | 67,337 | 67,337 / 67,337 |
 | Arena tiers, slot 53 and failure transitions after extraction | 165 | 25,574 | 37.98% | 67,337 | 67,337 / 67,337 |
+| Western introduction, autosave restart and return to disc one | 168 | 25,599 | 38.02% | 67,337 | 67,337 / 67,337 |
 
-**Save-based verification is Complete on Windows x64.** The 165 replays checked 667 captured frames. Fresh instrumented and regular runs produced identical replay traces and identical save bytes. Launching the staged release with an empty save directory also passed. They hit 20,877 of 35,651 application blocks and 4,697 of 31,686 library blocks. Of the 41,763 blocks still unseen in play, 14,774 belong to the application and 26,989 to libraries. The DOS comparisons cover all eligible blocks independently. The unique union is 67,337 of 67,337 (100%). Each row is a separate run. No gameplay coverage is credited for running a compiled block in isolation.
+**Save-based verification is Complete on Windows x64.** The 168 replays checked 681 captured frames. They hit 20,891 of 35,651 application blocks and 4,708 of 31,686 library blocks. Of the 41,738 blocks still unseen in play, 14,760 belong to the application and 26,978 to libraries. The DOS comparisons cover all eligible blocks independently, including the old shortcut at `00446B18`. The unique union is 67,337 of 67,337 (100%). Each row is a separate run. No gameplay coverage is credited for running a compiled block in isolation.
+
+Fresh instrumented and regular builds produced byte-identical frames, replay traces, 507 save files and 168 configurations. The 165-replay batch also verified a staged release with an empty save directory.
 
 ## Reproducing the tests
 

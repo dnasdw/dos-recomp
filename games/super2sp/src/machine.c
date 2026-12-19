@@ -37,6 +37,10 @@ void run_guest(uint32_t pc) {
             MEM32(g_esp + 8) = 0;
         if (pc == 0x442ddd && g_eax <= 1)
             select_disc(g_eax + 1);
+        // The original disc-ID check has rejected the mounted image.
+        // A physical swap and retry cannot fix an incorrect CUE.
+        if (pc == 0x442e1e)
+            fail("SUPERSP disc %u failed validation", MEM32(g_ebp - 0xc) + 1);
         if (pc >= 0x486000 && pc < 0x48a000 && miles(pc, &g_eax, g_esp)) {
             pc = MEM32(g_esp);
             g_esp += 4;
