@@ -1,5 +1,9 @@
 # Hiōden II changelog
 
+## Unreleased
+
+- Restore battle sounds with Y13 selected. The resident HIOSYS driver now receives the Sound Blaster detection and playback interrupts.
+
 ## 2026-12-19
 
 - Added a [DOS Ports](../../README.md) desktop build for the Traditional Chinese release. It compiles the resident loader, main game, opening, ending and story player.

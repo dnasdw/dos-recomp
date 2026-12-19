@@ -130,7 +130,10 @@ def combat(exe, game, work):
             if at == 22000:
                 events += frame(22500)
         trace = replay(exe, run, events + frame(49000))
-        assert re.search(r"PCM [1-9]\d* peak [1-9]", trace)
+        # One-byte IRQ probes alone used to satisfy the PCM check.
+        assert trace.count("PCM 02f31 1\n") == 1
+        assert "ADPCM4 02ff2 712\n" in trace
+        assert re.search(r"PCM [1-9]\d{4,} peak [1-9]", trace)
         if 0x80 in weak:
             assert "game over" in trace and "frame 49000 module 1 16b1:" in trace
         elif 0xC0 in weak:

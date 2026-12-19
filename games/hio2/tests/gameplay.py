@@ -135,7 +135,8 @@ TILES = {
 }
 
 INTRO = "6be18d22ebde4379d360740fb7e9b1cb"
-NO_MANA = "55a6f9d5c81b064e08c94eeee5483419"
+# The Y13 battle includes the resident VOC driver's detection and playback IRQs.
+NO_MANA = "143d5cc7a5554ead0a6acd7c511cf842"
 
 # The first two cases straddle the 10 MP cost of the healing spell.
 SPELLS = [

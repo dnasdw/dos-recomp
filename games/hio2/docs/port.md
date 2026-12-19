@@ -16,8 +16,10 @@ A separate DOS comparison changes only that operand and follows the call
 into the drawing routine.
 
 The tested installation uses `N13` in SET.TXT. The battle replays also use
-`Y13` on private copies and check nonzero Sound Blaster PCM output. The
-host reports no MSCDEX driver. The installation supplied no CD audio tracks.
+`Y13` on private copies. HIOSYS installs its Sound Blaster detection and
+playback handlers at `0200:0E12` and `0200:0E30`. The IRQ number is stored
+at `0200:0F18`. The handlers remain below the game overlays in memory.
+The host reports no MSCDEX driver. The installation supplied no CD audio tracks.
 The clock uses local time for play and 1996-01-01 for deterministic replays.
 
 ## Coverage
@@ -31,16 +33,17 @@ Windows x64, Traditional Chinese DOS release. No exclusions or special entries.
 | Windows, items, floor objects, formation and the underworld | 9,386 / 12,945 (72.51%) | 100% |
 | Spell costs, final-floor save, summons and boss battles | 9,695 / 12,945 (74.89%) | 100% |
 | Story clicks and uninterrupted credits | 9,796 / 12,945 (75.67%) | 100% |
+| Resident Sound Blaster interrupts and battle effects | 9,865 / 12,954 (76.15%) | 100% |
 
 Save-based verification is **Complete** on this host. Across 66 replays,
-3,149 blocks remain outside gameplay. The separate DOS comparison pass
-covered all 12,945 blocks in 5,591 paths and 52,676 visits. The union
+3,089 blocks remain outside gameplay. The separate DOS comparison pass
+covered all 12,954 blocks in 5,596 paths and 52,721 visits. The union
 counts each block once. No entry bypasses the launcher and no block
 was removed from the inventory.
 
 | Image | Gameplay | Gameplay gaps | Special entries | DOS comparisons | Eligible |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| HIOSYS | 874 | 314 | 0 | 1,188 | 1,188 |
+| HIOSYS | 943 | 254 | 0 | 1,197 | 1,197 |
 | HIO | 6,951 | 2,674 | 0 | 9,625 | 9,625 |
 | OP_E | 853 | 62 | 0 | 915 | 915 |
 | ED_E | 645 | 42 | 0 | 687 | 687 |
@@ -74,6 +77,12 @@ their offsets. Each independent route starts from a private copy.
 - Place enemies by the party and compare a normal encounter with a one-HP
   party, one-HP opponents and exhausted MP. Vary healing MP from 9 to 10
   with all other inputs fixed. Use the portal to inspect and rearrange units.
+- Require a single one-byte detection probe followed by actual effects.
+  Four failed probes previously accounted for all 32 PCM frames. In the
+  three combat replays, 28 DMA buffers matched the ADPCM payload of
+  `B_06.VOC` and three matched the PCM payload of `B_03.VOC` byte for byte.
+  The exhausted-MP frame at 83 seconds reflects the timing of the restored
+  interrupts, including the party sprites and status values.
 - Use the game's Ctrl+S+F shortcut while unpaused. Check the ordered reads
   of MP01 through MP21, all 20 transitions, nine VIS loads, ED14 and the
   return to the title. Separate runs exercise story clicks and Escape,

@@ -2,7 +2,7 @@
 
 from common.tests.paths import AX, BX, CX, DS, SI, SP, SS, REGS, Runner as PathRunner, put
 
-COUNTS = {0: 1188, 1: 9625, 2: 915, 3: 687, 4: 530}
+COUNTS = {0: 1197, 1: 9625, 2: 915, 3: 687, 4: 530}
 
 # The renderer rewrites just the displacement of CALL at 06B1:4D1E.
 DRAW = (1, 0x6B1, 0x4CF1)
