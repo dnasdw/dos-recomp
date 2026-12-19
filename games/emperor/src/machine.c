@@ -1,7 +1,6 @@
 #include "port.h"
 #include "step.h"
 #include <stdarg.h>
-#include "screen.h"
 
 int direction = 1, fpu_cmp = 1;
 #ifdef DOS_COVERAGE
@@ -77,8 +76,6 @@ static int error(dos32_regs *r, int code) {
 }
 
 int service(int n, dos32_regs *r) {
-    if (n == 0x10 && (uint16_t)r->eax == 0x12)
-        screen_reset();
     if (n == 0x66)
         return driver(r);
     if (n == 0x1c) // No user timer installed yet.

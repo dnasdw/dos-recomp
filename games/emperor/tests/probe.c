@@ -81,10 +81,7 @@ void recomp_out32(uint32_t port, uint32_t v) {
     event(v);
 }
 
-uint8_t screen_read(uint32_t a) { return MEM8(a); }
-void screen_write(uint32_t a, uint8_t v) { MEM8(a) = v; }
-void screen_out8(uint32_t p, uint8_t v) { recomp_out8(p, v); }
-void screen_out16(uint32_t p, uint16_t v) { recomp_out16(p, v); }
-void screen_copy(uint32_t d, uint32_t s, uint32_t n, uint32_t size, int df) {
-    recomp_rep_movs(d, s, n, size, df);
-}
+// The comparison fixture uses RAM for the aperture and observes raw port I/O.
+uint8_t recomp_vga_read8(uint32_t a) { return MEM8(a); }
+void recomp_vga_write8(uint32_t a, uint8_t v) { MEM8(a) = v; }
+int recomp_vga_movs(uint32_t d, uint32_t s, uint32_t n, uint32_t size, int df) { return 0; }

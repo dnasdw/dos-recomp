@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#define RECOMP_DOS32_VGA
 #include "recomp_types.h"
 #include "machine.h"
 
@@ -14,14 +15,6 @@ uint32_t step(uint32_t pc);
 void run_guest(uint32_t pc);
 
 #ifdef RECOMP_GENERATED_CODE
-uint8_t screen_read(uint32_t address);
-void screen_write(uint32_t address, uint8_t value);
-void screen_out8(uint32_t port, uint8_t value);
-void screen_out16(uint32_t port, uint16_t value);
-void screen_copy(uint32_t dst, uint32_t src, uint32_t count, uint32_t size, int df);
-#define recomp_out8 screen_out8
-#define recomp_out16 screen_out16
-#define recomp_rep_movs screen_copy
 #define _df direction
 #define _fpu_cmp fpu_cmp
 #define _flag_a g_flag_a

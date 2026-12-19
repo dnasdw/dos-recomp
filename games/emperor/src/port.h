@@ -4,7 +4,6 @@
 #include "dos32.h"
 
 void fail(const char *format, ...);
-void screen_flush(void);
 void close_files(void);
 void start_audio(bool replay);
 void end_audio(FILE *trace);

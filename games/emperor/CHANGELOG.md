@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Use pcrecomp for loop-tail discovery, latched mode 12h graphics and the mouse bounds query at shutdown.
+
 ### Added
 
 - Static Windows desktop build of the Chinese DOS/4GW version of Emperor.

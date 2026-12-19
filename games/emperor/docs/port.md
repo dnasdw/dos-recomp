@@ -10,9 +10,9 @@ In the palace, click the small blue circle at the upper left to open settings. T
 
 `P.BAT` invokes `VMM.BAT` to select the DOS extender configuration, then starts `SKING.EXE`. The supported file is 859,145 bytes with SHA-256 `48103d169240f108878f0ff842e3c55c176792e2bfc82e0c8b69055bb81f478a`. Generation reads and relocates its LE image at 00400000. Execution starts at 0048ABB8 with ESP 004EF660. The port needs neither DOS4GW.EXE nor the swap file.
 
-The generator follows relocated callbacks, Watcom stack-check prologues, the int386 stubs, the timer and floating-point vectors, and isolated loop jumps. The startup branch at 00405874 skips three bytes. The stack failure call at 0048A9EC terminates the program. At 00494C17, CALL pushes a table pointer that POP EDI consumes before RET.
+The generator follows relocated callbacks, Watcom stack-check prologues, the int386 stubs and the timer and floating-point vectors. The pcrecomp discovery pass checks gaps below 0048A380 for isolated loop jumps. This replaces 45 manual roots. The startup branch at 00405874 skips three bytes. The stack failure call at 0048A9EC terminates the program. At 00494C17, CALL pushes a table pointer that POP EDI consumes before RET.
 
-The graphics routines use VGA mode 12h. FLC decoding needs a masked write per pixel. The cursor also combines the destination latches with a logical operation. The host collects these writes in four planes and publishes the visible 80 × 480 bytes of each plane at retrace. DOS32 handles the palette and display. The game reads SOUNDRV.COM and VECTOR.COM as data. Its INT 66h calls play unsigned mono samples from SOUND.BIN through the shared mixer.
+The graphics routines use VGA mode 12h. FLC decoding needs a masked write per pixel. The cursor also combines the destination latches with a logical operation. The generator selects the byte accesses in the drawing, cursor and FLC routines. The pcrecomp DOS32 runtime applies the VGA registers and latches directly to the four planes and decodes the visible pixels at retrace. The game reads SOUNDRV.COM and VECTOR.COM as data. Its INT 66h calls play unsigned mono samples from SOUND.BIN through the shared mixer.
 
 ## Coverage
 
@@ -66,3 +66,9 @@ The 15,068 unplayed blocks stay in the inventory. The largest groups reflect the
 - Comparing the exploratory bitmaps with the retained union left six extra case addresses from unvalidated inputs. They needed an out-of-range time phase, an unsupported order column or several simultaneous project flags without a matching allocation. These inputs were discarded. The remaining Watcom and driver paths include faults, debug traps, unused INT stubs and alternate library callbacks. No address was declared dead.
 
 Other operating systems, physical audio output and exhaustive campaign play remain unverified.
+
+### Toolchain comparison
+
+The last survey before extraction used pcrecomp `92c8ecb`. With [the shared implementation](https://github.com/soarqin/pcrecomp/commit/49c23867de677a25996ab5f921de4f1bc70ea10e), the ordered inventory, all 195 replay bitmaps including duplicate hit sets, 198 captured BMPs and the complete x86 comparison log matched. The reference probe still binds the aperture to plain RAM and observes port writes. The DOS32 synthetic tests check latch semantics separately.
+
+In a separate regular-build run using copies of five original slots, resuming slot one in the third month reproduced the palace and court images and played PCM audio. All five files remained byte-identical. These personal saves are outside the automated suite.

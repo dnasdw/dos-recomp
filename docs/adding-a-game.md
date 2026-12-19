@@ -34,6 +34,10 @@ For runtime callback tables, `le_parse.relocated_stores` yields fixup sites and 
 
 Use `blocks32.watcom_frames(image, base, end)` for unoptimized Watcom code with stack frames. Where the compiler omits the frame pointer, `blocks32.watcom_stack_checks(image, base, end, checker)` finds calls to a verified stack checker preceded by a frame size. Limit each search to code with the matching layout.
 
+For isolated loop tails in a verified compiler code region, set `loop_tails_until` on `blocks32.discover` to the region's exclusive end. It accepts a gap after an unconditional jump only if the entire gap consists of short or near jumps back to known instructions. The [Emperor generator](../games/emperor/generate.py) keeps the region boundary and exceptions in the port.
+
+For latched VGA mode 12h, set `dos32_config.planar_vga`, define `RECOMP_DOS32_VGA` before including `recomp_types.h` and pass a `vga_byte(insn, mem)` predicate to `Step32`. Identify the byte MOV, MOVSX and MOVZX sites that can reach A0000h. Check REP MOVS, wide stores and other access forms against the [DOS32 runtime guide](https://github.com/soarqin/pcrecomp/blob/dos-recomp/docs/DOS32.md#flat-discovery-and-planar-video).
+
 After discovery, run `blocks32.audit_switch_tables(image, base, end, blocks)` over ranges where gaps should be zero fill or inline tables. It recognizes zero padding and Watcom alignment NOPs and checks that every pointer names a discovered block. Use `skip` for verified non-table gaps and `table_starts` to map a gap with a known prefix to its first pointer. See [Super](../games/super/generate.py) and [Super 2](../games/super2/generate.py).
 
 For a verified Microsoft EXEPACK executable, use `analyze.load_dos(unexepack.unpack(raw), base, entry=(cs, ip))`. The builder exposes the pinned unpacker in `tools/drm`. Compare the relocated bytes and stack with the original DOS stub in a reference test.

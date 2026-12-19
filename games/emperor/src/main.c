@@ -4,12 +4,6 @@
 enum { FRAME_WIDTH = 640, FRAME_HEIGHT = 480 };
 #include "window32.h"
 
-static void refresh(void) {
-    if (dos32_video_mode() == 0x12)
-        screen_flush();
-    frame();
-}
-
 static void replay(void) {
     static int at;
     static char op;
@@ -86,7 +80,7 @@ int main(int argc, char **argv) {
             fail("Window creation failed: %s", SDL_GetError());
     }
     start_audio(replay_mode);
-    dos32_on_retrace = refresh;
+    dos32_on_retrace = frame;
     dos32_config cfg = {.root = SDL_GetBasePath(),
                         .cwd = "\\",
                         .args = "",
@@ -97,6 +91,7 @@ int main(int argc, char **argv) {
                         .entry = ENTRY,
                         .stack = STACK,
                         .log = getenv("EMPEROR_TRACE") != NULL,
+                        .planar_vga = 1,
                         .interrupt = service};
     int rc = dos32_run(&cfg);
     close_files();
