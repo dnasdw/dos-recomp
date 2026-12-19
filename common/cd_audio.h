@@ -73,6 +73,10 @@ static void cd_mount_cue(SDL_IOStream *in, const char *path) {
             SDL_snprintf(cd_tracks[cd_last + 1].path, sizeof cd_tracks[0].path, "%.*s%s", prefix,
                          path, name);
             expected = TRACK_LINE;
+        } else if (expected == FILE_LINE && cd_last &&
+                   sscanf(line, "POSTGAP %2u:%2u:%2u %c", &m, &s, &f, &extra) == 3 && s < 60 &&
+                   f < 75) {
+            cd_tracks[cd_last].end += (m * 60 + s) * 75 + f;
         } else if (expected == TRACK_LINE &&
                    sscanf(line, "TRACK %2u %31s %c", &n, type, &extra) == 2 && n == cd_last + 1 &&
                    !SDL_strcasecmp(type, n == 1 ? "MODE1/2048" : "AUDIO")) {

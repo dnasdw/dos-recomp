@@ -1,0 +1,80 @@
+#include "port.h"
+#include "host.h"
+#include "midi.h"
+#include "opl.h"
+#include <limits.h>
+#include <stdlib.h>
+
+static bool headless;
+static unsigned first_track, last_track, track_count;
+#define LOG(...) fprintf(stderr, __VA_ARGS__)
+#define DOS_CD_AUDIO
+
+#define memory (dos32_mem(0))
+#include "cdrom.h"
+static void mix_samples(int *l, int *r);
+#define DOS_PCM_MIX mix_samples
+#include "sound.h"
+
+#include "miles.h"
+
+SDL_IOStream *disc_file(const char *name) { return cd_open(name); }
+
+void port_out8(CPU *c, uint16_t p, uint8_t v) { sound_write(p, v); }
+void port_out16(CPU *c, uint16_t p, uint16_t v) {
+    sound_write(p, v);
+    sound_write(p + 1, v >> 8);
+}
+uint8_t port_in8(CPU *c, uint16_t p) { return sound_read(p); }
+
+static void play(int track, uint32_t offset, uint32_t count) {
+    if (track <= 1 || track > cd_last) {
+        cd_stop();
+        return;
+    }
+    if (cd_play(cd_tracks[track].start + offset, count)) {
+        if (!track_count)
+            first_track = track;
+        last_track = track;
+        ++track_count;
+    }
+}
+
+static void mount(void) {
+    const char *path = "cd/SHENWEN.CUE";
+    SDL_IOStream *cue = game_file(path, "rb");
+    if (!cue)
+        fail("Cannot open %s", path);
+    cd_mount_cue(cue, path);
+    SDL_CloseIO(cue);
+    uint32_t sectors[100];
+    for (unsigned i = 1; i <= cd_last; ++i)
+        sectors[i - 1] = i < cd_last ? cd_tracks[i + 1].start - cd_tracks[i].start
+                                     : cd_tracks[i].end - cd_tracks[i].start;
+    dos32_cd_tracks(cd_last, sectors);
+    dos32_cd_play = play;
+}
+
+void start_audio(bool replay) {
+    headless = replay;
+    rate = dos_opl_init(OPL_GAME);
+    dos_midi_init(true);
+    mount();
+    audio_open();
+}
+
+void mix_frame(void) {
+    static unsigned remainder;
+    remainder += 1000000;
+    audio_advance(remainder / 70);
+    remainder %= 70;
+}
+
+void end_audio(FILE *trace) {
+    if (trace)
+        fprintf(trace, "audio peak=%u pcm=%u midi=%u plays=%u track=%u first=%u\n", peak, pcm_count,
+                dos_midi_count(), track_count, last_track, first_track);
+    audio_close();
+    cd_stop();
+    SDL_free(cd_image);
+}
