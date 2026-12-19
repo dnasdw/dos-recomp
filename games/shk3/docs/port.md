@@ -2,30 +2,118 @@
 
 ## Coverage
 
-The startup baseline covered 4,278 of 18,665 blocks (22.92%) in six normal replays.
-The first replay started a new game. Five more loaded slots 0–4 through the title
-menu, including the second-disc request and Space acknowledgement for slots 1–4.
-No special entries or exclusions.
+Run these commands from the project root on the Simplified Chinese two-disc
+release. [The generator](../generate.py) checks the executable and both ISO
+images. [The replay suite](../tests/saves.py) checks SAVEHEAD.DAT and slots
+0–4 against the supplied save set. Use the original SETUP.CFG. The suite
+copies the media, configuration and saves into private replay directories.
 
-The first expansion reached 7,439 blocks (39.86%) in 40 replays. It added a
-cold restart after saving, inn and medicine transactions, menu navigation,
-the level and skill thresholds, three successive encounters and defeat.
-The separate x86 comparisons matched all 18,665 blocks.
+```powershell
+$game = Read-Host "Original SHK3 directory"
+uv run --locked build.py shk3 --game "$game" --verify --coverage
+uv run --locked build.py shk3 --game "$game" --verify
+```
 
-The Windows x64 checkpoint used the Simplified Chinese two-disc release
-identified by the executable and ISO hashes in generate.py. The 97 normal
-replays reached 8,724 of 18,665 blocks (46.74%). They included three long
-walks, forging and selling swords, party and inventory variations, and the
-school assembly followed by a save, cold restart and herb-drying scene.
-The assembly caught a stale interrupt return marker in a popped stack slot.
-The host now leaves the interrupted guest PC there after the handler returns.
+The Windows x64 runs use one flat LE module, `shk3`. Each row counts the
+distinct blocks reached by normal launches and menu-loaded saves.
 
-Separate x86 comparisons reached 18,665 blocks, including a second check
-of the 137 modified sound calls. The union was 18,665 of 18,665 (100%),
-with no special replays or exclusions. Gameplay still misses 9,941 blocks.
-Later story events, endings, uncommon combat paths and other platforms
-remain unverified. Save-based verification is in progress.
+| Batch | Replays | Gameplay blocks | Share |
+| --- | ---: | ---: | ---: |
+| New game and the five original saves | 6 | 4,278 | 22.92% |
+| Saving, transactions and first encounters | 40 | 7,439 | 39.86% |
+| Reproduced checkpoint with long walks and school scenes | 97 | 8,724 | 46.74% |
+| Regional travel, party variations and both endings | 185 | 9,421 | 50.47% |
+| Full-party remedies, crafting quantities and smaller formations | 199 | 9,447 | 50.61% |
 
-The checkpoint used local pcrecomp commit 5e22731587aebaee14196644280aacc1d234706c
-for AAD support. The dependency pin has not been updated. The other port
-verification and toolchain publication are pending.
+[Independent comparisons](../tests/paths.py) matched all 18,665 compiled
+blocks against relocated DOS instructions in Unicorn. This includes a
+second comparison of each of 137 sound calls after the driver changes
+them. The union is **18,665 / 18,665 (100%)**, with zero special replays
+and zero exclusions. A block reached by both methods counts once. The
+comparison checks individual block results, including defined flags,
+registers, memory writes and I/O requests. It does not validate every
+possible input to each block.
+
+The [coverage directory](../../../docs/build.md#guest-block-coverage)
+contains `summary.csv`, `uncovered.md`, the block list, per-process bitmaps
+and `probes.tsv`. The [frame list](../tests/frames.sha256) records one
+SHA-256 digest per replay over its ordered BMP captures.
+
+The coverage build and regular Release build each passed all 199 replays
+on fresh copies. All 916 BMP captures, replay traces, saves, save headers
+and configuration files matched byte for byte across builds. The extended
+suite reached 723 more gameplay blocks than the 97-replay checkpoint and
+retained every previous hit.
+
+## What the replays check
+
+- [The original routes](../tests/campaign.py) cover startup, disc changes,
+  saving, a cold restart, inns, trading, equipment, skill and level thresholds,
+  consecutive encounters and defeat. The school assembly and herb-drying
+  sequence check the interrupt return fix. After a handler returns, the
+  popped interrupt frame retains the interrupted guest PC.
+- [The extended routes](../tests/extended.py) vary party size from one to
+  six. Four or more opponents exercise reinforcements. At five the game
+  starts checking the number of distinct enemy types. Other cases cover
+  weapon effects, socket levels four and five, ailments, single and group
+  remedies, crafting, buying and selling, and both columns of skills.
+  The volume cases use sound settings 3 and 4 on private configuration
+  copies and check both volume limits. They expect CD playback and zero
+  PCM activity. The other cases require nonzero PCM and CD playback.
+- The game writes eleven slot-four checkpoints across two generations.
+  A later process loads each one through the title menu. Fixtures can
+  change the party and inventory, coordinates, facing, movement mode,
+  disc number and one-shot event flags. They keep the original script
+  offsets, map tiles and event programs. All control after loading comes
+  from ordinary key presses. The ferry needs disc two for its movie.
+- The Wudang route uses the late party from the original `SHK3-4.SAV`.
+  Both branches start from the same mountain save. Walking onto adjacent
+  event rows leads to different conversations, battles, ending movies
+  and credits. The first branch reaches level 43
+  with 27,318 XP and exits at tick 30,125. The second reaches level 43
+  with 27,526 XP and exits at tick 41,318. Both return 40 from DOS cleanup.
+  The suite checks the exact exit tick and code.
+- DOS can overwrite a long save with a shorter one without truncating
+  the file. The reader uses the map-specific position offset and tile
+  counts to find the 1,012-byte party and inventory record. It checks the
+  checksum there before editing a private copy. For example the Wudang
+  record ends at byte 380,925 in a 572,872-byte file. The old checksum
+  at physical EOF could still pass even if the current record was damaged.
+
+## Remaining gameplay gaps
+
+Save-based verification is **Complete** for this Windows x64 release.
+The following ranges group the remaining 9,218 blocks by linear EIP.
+They include code without a known normal caller. All remain eligible.
+
+| EIP range | Gameplay hits | Missing | Limits of normal input |
+| --- | ---: | ---: | --- |
+| 00400000–00413165 | 2,884 | 2,096 | Map, event and animation code includes editor menus, handlers without known callers, script-specific branches and resource errors. |
+| 00413166–0041AED5 | 1,857 | 297 | Combat depends on enemy choices, status combinations, timing and transient targeting state. |
+| 0041AED6–0041CFC7 | 10 | 571 | Enemy test and editing tools sit outside the normal campaign menus. |
+| 0041CFC8–00424C51 | 1,731 | 290 | Inventory and save handling includes diagnostic shortcuts, invalid saves and unusual menu states. |
+| 00424C52–0043E16F | 2,965 | 5,964 | Watcom library code, sound and graphics drivers, interrupt stubs, hardware probes and failure paths. |
+
+A menu save cannot preserve a partly executed battle or change the installed
+hardware. Of 145 Watcom procedure starts still missing, 54 have no direct
+CALL in the discovered code. Indirect transfers may reach them. A separate
+survey of 30 more combat replays varied partners, attack and guard sequences,
+and skill choices without adding a block to the final suite. Those replays
+do not enter the totals. The suite does not cover every story choice,
+a continuous run from the opening through the credits, or other platforms.
+The host still reports optional video BIOS and port 3CDh probes during
+startup. The replay checks are specific to the tested video and audio setup.
+
+## Toolchain
+
+The pinned pcrecomp revision includes 32-bit AAD support. The port now
+uses `blocks32.watcom_stack_checks` for Watcom procedure discovery. The
+scanner identified the same 441 roots as the former local loop. All 21
+generated files, including the ordered block inventory, matched byte for
+byte. SHK3 retains the checker address, callback choices and live sound
+driver patches. The driver overwrites a call and its overlapping return
+jump, so the generator decodes the two forms separately. The PC ranges,
+replacement encodings and branch targets are specific to this release.
+The fork's LE parser and 32-bit lifting tests passed. A regular XYS build
+using the same scanner passed its 127 campaign frame checks and cold
+continuation test.

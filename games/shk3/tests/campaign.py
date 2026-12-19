@@ -10,10 +10,12 @@ STORE = "1850:up+45 2110:up+143 2370:space+15 2600:space+15 2790:"
 FIGHT = "1850:right+220 2150:up+110 2275:down+110 2400:up+110 2525:down+110 "
 
 
-def load(slot):
+def load(slot, disc=None):
     seq = START + [(1070, "down enter"), (1140, "down " * slot + "enter"),
                    (1250, "left enter")]
-    if slot:
+    if disc is None:
+        disc = 2 if slot else 1
+    if disc == 2:
         seq.append((1500, "space"))
     return seq
 
@@ -45,13 +47,21 @@ class Case:
     expect: str = ""
     fields: tuple = ()
     position: tuple | None = None
+    disc: int | None = None
+    event: int | None = None
+    source: str = ""
+    save_map: int | None = None
+    sound: int | None = None
+    step_scroll: bool = False
+    late_party: bool = False
+    exit_tick: int | None = None
 
     def script(self):
-        seq = load(self.slot) if self.slot is not None else []
+        seq = load(self.slot, self.disc) if self.slot is not None else []
         for group in self.commands.split():
             tick, keys = group.split(":")
             seq.append((int(tick), keys.replace(",", " ")))
-        return events(seq, self.frames, until=2500 if self.name == "exit" else None)
+        return events(seq, self.frames, until=self.exit_tick + 1 if self.exit_tick else None)
 
 
 def cases():
@@ -201,4 +211,4 @@ def cases():
     yield Case("harbour", 1, "1840:up+120 2070:right+180 2310:left+180 2550:right+180 "
                "2790:left+180 3050:enter*170", (2050, 3040, 4090, 5460), position=(102, 23, 2))
     yield Case("exit", 0, MENU + "right,down,down,enter 2070:up,enter 2200:left,enter",
-               (2020, 2150))
+               (2020, 2150), exit_tick=2239)

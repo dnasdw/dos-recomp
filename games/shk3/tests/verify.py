@@ -11,6 +11,7 @@ from common import replay
 from common.dos import checked_file
 from ..generate import package_assets
 from .campaign import cases, events, load
+from .extended import battles, journeys, menus
 from .saves import FIXTURES, place_at_herbs, prepare, validate
 
 FRAMES = {name: digest for digest, name in (
@@ -28,12 +29,13 @@ def copy_asset(src, dst):
     return shutil.copyfile(src, dst)
 
 
-def capture(exe, dest, name, script, frames, expect=""):
-    # Menu Exit returns the low byte left in EAX by the DOS cleanup path.
-    status, tick = (40, 2239) if name == "exit" else (0, frames[-1] + 3)
+def capture(exe, dest, name, script, frames, expect="", *, exit_tick=None, sound=None):
+    # Both menu exit and the end credits return 40 from the DOS cleanup path.
+    status, tick = (40, exit_tick) if exit_tick else (0, frames[-1] + 3)
     trace = replay.replay(exe, dest, script, timeout=240, expected_exit=status)
+    pcm = "0" if sound in (3, 4) else r"[1-9]\d*"
     if f"exit {status} tick {tick}\n" not in trace or not re.search(
-        r"audio peak=[1-9]\d* pcm=[1-9]\d* midi=0 plays=[1-9]\d* track=\d+ first=2", trace
+        rf"audio peak=[1-9]\d* pcm={pcm} midi=0 plays=[1-9]\d* track=\d+ first=2", trace
     ):
         raise AssertionError(f"{name}: {trace[-500:]}")
     if expect and expect not in trace.split(f"{frames[-1]} f pc=")[-1]:
@@ -58,8 +60,20 @@ def check(exe, game, work):
             for name, data in originals.items():
                 (dest / name).write_bytes(data)
         if case.slot is not None:
-            prepare(dest / f"SHK3-{case.slot}.SAV", case.slot, case.position, case.fields)
-        capture(exe, dest, case.name, case.script(), case.frames, case.expect)
+            if case.source:
+                for file in ("SAVEHEAD.DAT", "SHK3-4.SAV"):
+                    shutil.copyfile(root / case.source / file, dest / file)
+            prepare(dest / f"SHK3-{case.slot}.SAV", case,
+                    party=originals["SHK3-4.SAV"] if case.late_party else None)
+        if case.sound is not None:
+            config = dest / "SETUP.CFG"
+            settings = bytearray(config.read_bytes())
+            settings[0] = case.sound
+            config.write_bytes(settings)
+        capture(exe, dest, case.name, case.script(), case.frames, case.expect,
+                exit_tick=case.exit_tick, sound=case.sound)
+        if case.save_map is not None:
+            validate(dest / "SHK3-4.SAV", case.save_map)
         if case.name in ("overwrite", "master"):
             file = "SHK3-4.SAV"
             if validate(dest / file) == originals[file]:
@@ -69,7 +83,7 @@ def check(exe, game, work):
             for filename in ("trace.txt", "replay.txt", "blocks.bin"):
                 if (dest / filename).exists():
                     (dest / filename).rename(dest / ("write-" + filename))
-            seq = load(4)[:-1]
+            seq = load(4, disc=1)
             if case.name == "master":
                 place_at_herbs(dest / file)
                 frames = (2010, 2480, 3650, 5330, 8450, 11000)
@@ -80,8 +94,14 @@ def check(exe, game, work):
                 capture(exe, dest, "restart", events(seq, frames), frames, "map=11 x=9 y=108 ")
 
     with ThreadPoolExecutor(max_workers=5) as pool:
-        list(pool.map(run, cases()))
-    print(f"Verified {len(FRAMES)} gameplay replays")
+        launches = [*cases(), *battles(), *menus()]
+        batches = [launches, *journeys()]
+        names = [case.name for batch in batches for case in batch] + ["restart", "herbs"]
+        if len(set(names)) != len(names) or set(names) != FRAMES.keys():
+            raise AssertionError(f"Duplicate case or frame list mismatch: {set(names) ^ FRAMES.keys()}")
+        for batch in batches:
+            list(pool.map(run, batch))
+    print(f"Verified {len(names)} gameplay replays")
     if replay.coverage_dir is not None:
         from . import paths
         return paths.check(exe, game, replay.coverage_dir)

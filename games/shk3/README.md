@@ -2,14 +2,21 @@
 
 ## Description
 
-This [DOS Ports](../../README.md) work in progress statically recompiles the
-two-disc DOS release. See the [changelog](CHANGELOG.md) and [coverage notes](docs/port.md).
+This [DOS Ports](../../README.md) port statically recompiles the Simplified
+Chinese two-disc DOS release. See the [changelog](CHANGELOG.md) and
+[coverage notes](docs/port.md).
 
 ## Build
 
-This checkpoint needs the local pcrecomp change described in the
-[port notes](docs/port.md). The project pin still needs updating before a
-fresh checkout can build this port. See the [build guide](../../docs/build.md).
+From the repository root, supply the original installation with both disc
+images and audio tracks under `CD/`.
+
+```powershell
+.\build.cmd shk3 --game "D:\DOS\SHK3" --test
+```
+
+The [build guide](../../docs/build.md) covers installation and build options.
+The [full suite](docs/port.md#coverage) also needs the five matching saves.
 
 ## CREDIT
 
