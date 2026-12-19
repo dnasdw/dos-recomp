@@ -1,4 +1,5 @@
 #include "dos32/sb_adpcm.h"
+#include "config.h"
 
 // The lifted FM/RIX sequencers write OPL2/OPL3 registers; MIDI drivers write
 // MPU-401 or Sound Blaster DSP MIDI ports; the VOC player programs DMA channel 1
@@ -31,6 +32,8 @@ static void audio_open(void) {
     SDL_AudioSpec fmt = {SDL_AUDIO_S16, 2, (int)rate};
     if (SDL_InitSubSystem(SDL_INIT_AUDIO))
         wave = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &fmt, NULL, NULL);
+    if (wave && !SDL_SetAudioStreamGain(wave, dos_config()->volume / 100.0f))
+        SDL_Log("Cannot set output volume: %s", SDL_GetError());
     if (!wave || !SDL_ResumeAudioStreamDevice(wave))
         SDL_Log("Audio unavailable: %s", SDL_GetError());
 }

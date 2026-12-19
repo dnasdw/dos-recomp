@@ -226,7 +226,7 @@ def compile_game(args, port, work):
     targets = [port.TARGET]
     if args.verify:
         targets.extend(port.VERIFY_TARGETS)
-        targets.append("dos_audio_test")
+        targets.extend(("dos_audio_test", "dos_display_test"))
         if args.coverage:
             targets.extend(getattr(port, "COVERAGE_TARGETS", ()))
         if path_tests(args):
@@ -256,12 +256,8 @@ def main():
     exe = compile_game(args, port, work)
     print(exe, flush=True)
     if args.verify:
-        subprocess.run(
-            [exe.with_name("dos_audio_test" + exe.suffix)],
-            cwd=work,
-            check=True,
-            timeout=15,
-        )
+        for check in ("dos_audio_test", "dos_display_test"):
+            subprocess.run([exe.with_name(check + exe.suffix)], cwd=work, check=True, timeout=15)
     if args.test or args.verify:
         suite = "verify" if args.verify else "smoke"
         tests = importlib.import_module(f"{package}.tests.{suite}")
@@ -285,6 +281,9 @@ def main():
         from common.replay import stage_binary
 
         dest = stage_binary(exe, args.game, verify=True)
+        config = args.game / "dosports.ini"
+        if not config.exists() and not config.is_symlink():
+            shutil.copyfile(ROOT / "dosports.ini", config)
         print(f"Installed {dest}")
 
 

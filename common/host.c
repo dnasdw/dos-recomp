@@ -759,8 +759,5 @@ void SDL_AppQuit(void *state, SDL_AppResult result) {
 #endif
     if (trace)
         fclose(trace);
-    if (renderer)
-        SDL_DestroyRenderer(renderer);
-    if (window)
-        SDL_DestroyWindow(window);
+    dos_close_window();
 }

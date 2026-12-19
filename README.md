@@ -59,7 +59,7 @@ Linux and macOS
 
 By default the build targets the current machine. To cross-compile, replace `--test` with a [desktop target](docs/build.md#desktop-targets) such as `--target aarch64-macos`. Use `--install` to copy the executable and its runtime libraries into the supplied directory after any requested tests pass. See the [platform guide](games/angel2/docs/platforms.md) for the Android, iOS and WebAssembly SDKs.
 
-Use [`--scale N`](docs/build.md#desktop-window-size) on the desktop game executable to choose the initial window size. [General MIDI](docs/build.md#audio-and-midi) uses built-in FM instruments. See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
+Edit [`dosports.ini`](docs/build.md#desktop-settings) beside any desktop game executable to set the window mode, initial scale, 4:3 display, GLSL shader and output volume. [General MIDI](docs/build.md#audio-and-midi) uses built-in FM instruments. See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
 
 ## CREDIT
 

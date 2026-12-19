@@ -13,7 +13,6 @@ static void (*render)(int16_t *, int, void *);
 static void *context;
 static int (*card_in)(uint32_t, uint8_t *);
 static int (*card_out)(uint32_t, uint8_t);
-static SDL_AudioStream *stream;
 // The common audio port interface supplies the MPU and legacy DSP services.
 // DOS32 drives the auto-initialized SB Pro DMA stream separately.
 static bool headless;
@@ -71,13 +70,8 @@ void start_audio(bool replay) {
     card_out = dos32_port_out;
     dos32_port_in = input;
     dos32_port_out = output;
-    if (replay)
-        return;
-    SDL_AudioSpec fmt = {SDL_AUDIO_S16, 2, rate};
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO))
-        stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &fmt, NULL, NULL);
-    if (!stream || !SDL_ResumeAudioStreamDevice(stream))
-        SDL_Log("Audio unavailable: %s", SDL_GetError());
+    headless = replay;
+    audio_open();
 }
 
 void mix_frame(void) {
@@ -96,14 +90,13 @@ void mix_frame(void) {
         unsigned p = SDL_max(abs(samples[i]), abs(samples[i + 1]));
         peak = SDL_max(peak, p);
     }
-    if (stream && SDL_GetAudioStreamQueued(stream) < 8 * (int)sizeof samples)
-        SDL_PutAudioStreamData(stream, samples, count * 4);
+    if (wave && SDL_GetAudioStreamQueued(wave) < 8 * (int)sizeof samples)
+        SDL_PutAudioStreamData(wave, samples, count * 4);
 }
 
 void end_audio(FILE *trace) {
     if (trace)
         fprintf(trace, "audio peak=%u pcm=%u midi=%u opl=%u\n", peak, pcm,
                 dos_midi_count(), writes);
-    if (stream)
-        SDL_DestroyAudioStream(stream);
+    audio_close();
 }

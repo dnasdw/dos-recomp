@@ -1,3 +1,5 @@
+#include "display.h"
+
 static void queue_key(int code) {
     if (last - first < 256)
         keys[last++ & 255] = code;
@@ -27,8 +29,6 @@ static void mouse_input(int x, int y, int state) {
         events |= (state & 2) ? 8 : 16;
     buttons = state;
 }
-static SDL_Renderer *renderer;
-static SDL_Texture *texture;
 static bool pressed[128], paused, touching;
 static Uint64 touch_release, escape_release;
 static SDL_FingerID finger;
@@ -44,13 +44,12 @@ static void deliver(int state) {
 }
 
 static void point(float x, float y) {
-    float u, v;
-    if (SDL_RenderCoordinatesFromWindow(renderer, x, y, &u, &v)) {
+    SDL_Point p;
+    if (dos_window_point(x, y, &p)) {
 #ifdef DOS_MOUSE_POINT
-        game_mouse_point((int)u, (int)v, buttons);
+        game_mouse_point(p.x, p.y, buttons);
 #else
-        mouse_input(SDL_clamp((int)u, 0, SCREEN_WIDTH - 1),
-                    SDL_clamp((int)v, 0, SCREEN_HEIGHT - 1), buttons);
+        mouse_input(p.x, p.y, buttons);
 #endif
     }
 }
@@ -149,39 +148,13 @@ SDL_AppResult SDL_AppEvent(void *state, SDL_Event *e) {
 }
 
 static void open_window(int scale) {
-    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
-    int width = SCREEN_WIDTH, height = SCREEN_HEIGHT;
-#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
-    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
-    flags = SDL_WINDOW_FULLSCREEN;
-#elif !defined(__EMSCRIPTEN__)
-    SDL_Rect area;
-    if (!scale && SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &area)) {
-        // Reserve space for window decorations before capping the client height.
-        int max_height = SDL_min(1080, area.h - 48);
-        scale = SDL_min((area.w - 16) / width, max_height / height);
-        if (scale < 1) {
-            // Let SDL letterbox the image if even the native size won't fit.
-            width = SDL_min(width, area.w);
-            height = SDL_min(height, area.h);
-        }
-    }
-#endif
-    scale = SDL_max(1, scale);
-    if (!SDL_CreateWindowAndRenderer(GAME_TITLE, width * scale, height * scale, flags,
-                                     &window, &renderer))
+    window = dos_open_window(GAME_TITLE, SCREEN_WIDTH, SCREEN_HEIGHT, scale);
+    if (!window)
         fail("Window creation failed: %s", SDL_GetError());
 #ifdef SETUP_WINDOW
     extern void SETUP_WINDOW(SDL_Window *window);
     SETUP_WINDOW(window);
 #endif
-    texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING,
-                                SCREEN_WIDTH, SCREEN_HEIGHT);
-    if (!texture || !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST) ||
-        !SDL_SetRenderLogicalPresentation(renderer, SCREEN_WIDTH, SCREEN_HEIGHT,
-                                          SDL_LOGICAL_PRESENTATION_LETTERBOX))
-        fail("Renderer setup failed: %s", SDL_GetError());
-    SDL_HideCursor();
     previous = SDL_GetTicks();
 }
 
@@ -212,10 +185,8 @@ SDL_AppResult SDL_AppIterate(void *state) {
         run_ms();
     if (now >= next_frame) {
         render();
-        SDL_UpdateTexture(texture, NULL, pixels, sizeof pixels[0]);
-        SDL_RenderClear(renderer);
-        SDL_RenderTexture(renderer, texture, NULL, NULL);
-        SDL_RenderPresent(renderer);
+        if (!dos_present(pixels, SCREEN_WIDTH, SCREEN_HEIGHT))
+            fail("Presentation failed: %s", SDL_GetError());
         next_frame = now + 16;
     }
     return quit ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;

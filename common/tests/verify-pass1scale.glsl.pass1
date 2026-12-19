@@ -1,0 +1,29 @@
+// Restore the original colors only when both textures and sizes are correct.
+#ifdef VERTEX
+in vec4 VertexCoord;
+in vec2 TexCoord;
+out vec2 uv;
+
+void main() {
+    gl_Position = VertexCoord;
+    uv = TexCoord;
+}
+#elif defined(FRAGMENT)
+in vec2 uv;
+out vec4 frag;
+uniform sampler2D Texture, PassPrev2Texture;
+uniform vec2 InputSize, TextureSize, OutputSize, PassPrev2TextureSize;
+uniform int FrameDirection, FrameCount;
+
+void main() {
+    vec2 src = FrameCount == 0 ? vec2(320, 200) : vec2(640, 480);
+    vec2 dst = FrameCount == 0 ? vec2(800, 500) : vec2(800, 600);
+    vec4 tmp = texture(Texture, uv);
+    vec4 original = texture(PassPrev2Texture, uv);
+    bool valid = PassPrev2TextureSize == src && tmp.bgr == original.rgb &&
+                 abs(tmp.a - 0.5) < 0.01 && OutputSize == dst &&
+                 InputSize == src && TextureSize == src &&
+                 FrameDirection == 1 && original.a == 1.0;
+    frag = valid ? vec4(tmp.bgr, 1) : vec4(0);
+}
+#endif

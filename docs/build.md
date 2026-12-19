@@ -28,8 +28,8 @@ $game = Read-Host "Original game directory"
 | `--package-assets` | Stage the selected game’s read-only resources for web and mobile packaging. |
 | `--debug` | Use a separate Debug build tree. Release is the default. |
 | `--test` | Run the port's short replay test. |
-| `--verify` | Test the audio ports and built-in MIDI instruments, then run the full game suite. Choose this or `--test`. |
-| `--install` | Copy the executable and its runtime libraries into the game directory after any requested tests pass. This replaces same-named files. |
+| `--verify` | Check display settings, audio ports and built-in MIDI instruments, then run the full game suite. Choose this or `--test`. |
+| `--install` | Copy the executable and runtime libraries into the game directory after any requested tests pass, replacing same-named files. Add the default `dosports.ini` if missing. |
 
 ## Desktop targets
 
@@ -53,11 +53,31 @@ The build prints the executable path. Each target has a separate `.work/<id>/<ho
 
 Use `--test` and `--verify` on native builds only. Cross-builds never run a target binary on the host. Generation is shared across targets, so run one generator at a time. Super and Super 2 use the DOS/4GW runtime, which needs x86 debug registers on Windows and requires the x86-64 Windows target. For web, Android and iOS, [stage assets and use the platform SDK](../games/angel2/docs/platforms.md#prepare-packaged-resources).
 
-## Desktop window size
+## Desktop settings
 
-Pass `--scale N` or `--scale=N` to the game executable after placing it beside the original game files. For example, `.\Angel2.exe --scale 2` opens a 1280 × 700 window. The multiplier must be a positive integer. An explicit scale overrides the automatic height limit and can produce a window larger than the desktop.
+All desktop ports read [`dosports.ini`](../dosports.ini) beside the executable at startup. The build places a default file in `bin/`. For manual installations, copy it with the game or create it with a UTF-8 text editor. Rebuilding and installing preserve existing settings. Missing files use the defaults. Invalid entries are logged and ignored. Headless replays skip the file.
 
-Without this option, the game chooses the largest integer scale that fits the primary display's usable area, allowing for the window borders and title bar. The initial game image is at most 1080 pixels high. On a desktop smaller than the original resolution, the game scales down to fit. You can still resize the window or switch to fullscreen.
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `window_mode` | `windowed` | `borderless` fills the desktop at its current resolution. The image uses the largest scale that fits, with black bars as needed. F11 and Alt+Enter toggle fullscreen. |
+| `scale` | `0` | Initial window multiplier. Use a positive number such as `2.5` or leave it at zero for [automatic sizing](#desktop-window-size). Fullscreen ignores this setting. |
+| `crt_4_3` | `false` | Set to `true` to stretch the image to 4:3. A 320 × 200 game at `scale=2.5` opens at 800 × 600 instead of 800 × 500. DOS pixels and input coordinates retain their original resolution. |
+| `shader` | empty | A path to a [GLSL shader](#glsl-shaders). Leave empty for nearest-neighbor scaling. |
+| `volume` | `100` | Integer from 0 (mute) to 100 (full volume) applied to the mixed audio output. The game's own volume controls still work. |
+
+### Desktop window size
+
+Pass `--scale N` or `--scale=N` to the game executable to override the file's window scale for one launch. For example, `.\Angel2.exe --scale 2` opens a 1280 × 700 window with the default aspect ratio. The command-line multiplier must be a positive integer. An explicit scale overrides the automatic height limit and can produce a window larger than the desktop.
+
+With automatic sizing, the game chooses the largest integer scale that fits the primary display's usable area, allowing for the window borders and title bar. The initial game image is at most 1080 pixels high. On a desktop smaller than the original resolution, the game scales down to fit. You can still resize the window or switch to fullscreen.
+
+### GLSL shaders
+
+Copy the `Shaders` folder from a [cnc-ddraw release](https://github.com/FunkyFr3sh/cnc-ddraw/releases) beside the game executable. For example, add `shader=Shaders/interpolation/fsr.glsl` to `dosports.ini`. Absolute paths also work. Only the shader files are needed.
+
+The desktop OpenGL renderer compiles the same file with `VERTEX` and `FRAGMENT` defined in turn. For two passes, keep the companion file (e.g. `fsr.glsl.pass1`) beside the first file. The renderer loads it automatically. Keep the original filenames so it can recognize bilinear filtering and the scaling pass for xBRZ. If OpenGL is unavailable or a shader fails to load or compile, the game logs the problem and uses the standard SDL renderer.
+
+To check a driver after a `--verify` build, run the `dos_display_test` executable in `bin/` with the path to [verify-pass1scale.glsl](../common/tests/verify-pass1scale.glsl) or a cnc-ddraw shader as an argument. It draws a test pattern in a hidden window and reads back pixels at two DOS resolutions. The normal verification run needs no display or external shader files.
 
 ## Audio and MIDI
 
