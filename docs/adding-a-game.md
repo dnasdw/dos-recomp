@@ -44,6 +44,8 @@ When every indirect near JMP through CS must resolve to a BX table, pass `indire
 
 For an indirect 16:16 CALL to a known host service, return `step16.host_far_call(inst, "xms")` from the replacement hook, substituting the relevant handler name. The generated block advances IP before calling the handler. The handler performs the service without a guest call frame. Keep the list of eligible sites in the game.
 
+For a direct near or far call to a routine that never returns, pass the loaded entry in `noreturn_targets` to `blocks16.discover`. Use `noreturn_calls` for individual call sites. For a guest that modifies an INT instruction's vector byte, use `blocks16.writable_interrupt(inst)` in the replacement hook. Return `step16.pushf386(inst)` at a verified 16-bit processor probe that reads back reserved FLAGS bits. See the [SANGO2 generator](../games/sango2/generate.py).
+
 For a far CALL or JMP whose pointer changes at runtime, call `blocks16.writable_far(inst)` in the `replace` hook and supply any guest targets separately. For a stack-built interrupt stub, use `blocks16.stack_interrupt(inst, vector_offset)` with the vector byte's offset from BP. Both helpers keep the original instruction length. Return `None` to let pcrecomp discover and lift the revised instruction.
 
 Use `analyze.mz_pushed_far_pointers(raw, image, callees)` for callbacks passed by pushing the relocated segment and offset immediately before a far call. Supply the loaded CS:IP pairs of known callees.

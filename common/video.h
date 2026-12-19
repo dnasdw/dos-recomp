@@ -4,6 +4,13 @@ static unsigned gi, si, ci, dac_index, dac_read;
 static uint8_t attr[16], dac[256][3];
 static uint32_t pixels[SCREEN_HEIGHT][SCREEN_WIDTH];
 static bool indexed;
+#ifdef DOS_SVGA_61
+// Mode 61h exposes 640x480 indexed pixels through a 64 KiB window at A000.
+static bool mode61;
+static unsigned bank61;
+static uint8_t vram61[8][65536];
+static uint32_t pixels61[480][640];
+#endif
 #ifdef DOS_VBE_102
 static bool vbe_102;
 #endif
@@ -11,6 +18,12 @@ static bool vbe_102;
 int recomp_mem_read8(CPU *c, uint32_t addr, uint8_t *out) {
     if ((addr >> 16) != 10 || (indexed && (seq[4] & 8)))
         return 0;
+#ifdef DOS_SVGA_61
+    if (mode61) {
+        *out = vram61[bank61][addr & 65535];
+        return 1;
+    }
+#endif
     uint8_t matches = 255;
     for (int p = 0; p < 4; p++) {
         latch[p] = planes[p][addr & 65535];
@@ -23,6 +36,12 @@ int recomp_mem_read8(CPU *c, uint32_t addr, uint8_t *out) {
 int recomp_mem_write8(CPU *c, uint32_t addr, uint8_t val) {
     if ((addr >> 16) != 10 || (indexed && (seq[4] & 8)))
         return 0;
+#ifdef DOS_SVGA_61
+    if (mode61) {
+        vram61[bank61][addr & 65535] = val;
+        return 1;
+    }
+#endif
     int mode = gc[5] & 3, rot = gc[3] & 7;
     uint8_t data = (val >> rot) | (val << (8 - rot));
     uint8_t mask = mode == 3 ? gc[8] & data : gc[8];
@@ -90,6 +109,16 @@ static void video_bios(CPU *c) {
         vbe_102 = false;
 #endif
         mode = c->al;
+#ifdef DOS_SVGA_61
+        mode61 = mode == 0x61;
+        if (mode61) {
+            bank61 = 0;
+            indexed = true;
+            seq[4] = 6;
+            memset(vram61, 0, sizeof vram61);
+            return;
+        }
+#endif
         if (c->al != 0x0e && c->al != 0x10 && c->al != 0x12 && c->al != 0x13)
             return;
         indexed = c->al == 0x13;
@@ -153,6 +182,16 @@ void port_out8(CPU *c, uint16_t port, uint8_t v) {
 #ifdef DOS_PIC_MASK
     case 0x21:
         pic_mask = v;
+        break;
+#endif
+#ifdef DOS_SVGA_61
+    case 0x3c2:
+        if (mode61)
+            bank61 = (bank61 & 6) | ((v >> 5) & 1);
+        break;
+    case 0x3d0:
+        if (mode61)
+            bank61 = (bank61 & 1) | ((v & 3) << 1);
         break;
 #endif
     case 0x3c4:
@@ -257,6 +296,16 @@ static void render_screen(void) {
         for (int j = 0; j < 3; j++)
             rgb[i] = (rgb[i] << 8) | ((v[j] & 63) * 255 / 63);
     }
+#ifdef DOS_SVGA_61
+    if (mode61) {
+        for (int y = 0; y < 480; y++)
+            for (int x = 0; x < 640; x++) {
+                unsigned pos = y * 640 + x;
+                pixels61[y][x] = rgb[vram61[pos >> 16][pos & 65535]];
+            }
+        return;
+    }
+#endif
     uint16_t at = (crtc[12] << 8) | crtc[13];
 #ifdef VGA_TOP_MARGIN
     at += VGA_TOP_MARGIN * (SCREEN_WIDTH / 8);
@@ -295,8 +344,17 @@ static void render_screen(void) {
         }
 }
 
-static void render(void) {
+static const void *render(int *width, int *height) {
     render_screen();
+#ifdef DOS_SVGA_61
+    if (mode61) {
+        *width = 640;
+        *height = 480;
+        return pixels61;
+    }
+#endif
+    *width = SCREEN_WIDTH;
+    *height = SCREEN_HEIGHT;
 #ifdef DOS_MOUSE_CURSOR
     // The DOS mouse driver draws on top of the game without changing guest VRAM.
     if (mouse_visible) {
@@ -304,11 +362,12 @@ static void render(void) {
             "#", "#.", "#..", "#...", "#....", "#.....", "#......", "#.......",
             "#........", "#.....####", "#..#..#", "#.# #..#", "##  #..#", "     #..#", "     #..#",
             "      ##"};
-        int x = mx / MOUSE_SCALE, y = my / MOUSE_SCALE;
+        int x = mx / MOUSE_SCALE, y = my / MOUSE_SCALE_Y;
         for (int j = 0; j < SDL_arraysize(arrow) && y + j < SCREEN_HEIGHT; ++j)
             for (int i = 0; arrow[j][i] && x + i < SCREEN_WIDTH; ++i)
                 if (arrow[j][i] != ' ')
                     pixels[y + j][x + i] = arrow[j][i] == '#' ? 0 : 0xffffff;
     }
 #endif
+    return pixels;
 }

@@ -7,14 +7,14 @@ static void queue_key(int code) {
 static void mouse_input(int x, int y, int state) {
 #ifdef DOS_MOUSE_CURSOR
     x = SDL_clamp(x, mouse_left / MOUSE_SCALE, mouse_right / MOUSE_SCALE);
-    y = SDL_clamp(y, mouse_top / MOUSE_SCALE, mouse_bottom / MOUSE_SCALE);
+    y = SDL_clamp(y, mouse_top / MOUSE_SCALE_Y, mouse_bottom / MOUSE_SCALE_Y);
 #endif
-    if (mx != x * MOUSE_SCALE || my != y * MOUSE_SCALE)
+    if (mx != x * MOUSE_SCALE || my != y * MOUSE_SCALE_Y)
         events |= 1;
     mouse_dx += x * MOUSE_SCALE - mx;
-    mouse_dy += y * MOUSE_SCALE - my;
+    mouse_dy += y * MOUSE_SCALE_Y - my;
     mx = x * MOUSE_SCALE;
-    my = y * MOUSE_SCALE;
+    my = y * MOUSE_SCALE_Y;
     for (int i = 0; i < 2; ++i) {
         if ((buttons ^ state) & (1 << i)) {
             unsigned edge = !(state & (1 << i));
@@ -37,7 +37,7 @@ static Uint64 previous, next_frame, touch_start;
 #include "scancode.h"
 
 static void deliver(int state) {
-    mouse_input(mx / MOUSE_SCALE, my / MOUSE_SCALE, state);
+    mouse_input(mx / MOUSE_SCALE, my / MOUSE_SCALE_Y, state);
     // Don't merge make/break when both arrive within a single frame.
     if ((events & mouse_mask & 30) && (cpu.flags & FLAG_IF))
         callback(0);
@@ -184,8 +184,9 @@ SDL_AppResult SDL_AppIterate(void *state) {
     for (unsigned i = 0; i < ms && !quit; ++i)
         run_ms();
     if (now >= next_frame) {
-        render();
-        if (!dos_present(pixels, SCREEN_WIDTH, SCREEN_HEIGHT))
+        int width, height;
+        const void *frame = render(&width, &height);
+        if (!dos_present(frame, width, height))
             fail("Presentation failed: %s", SDL_GetError());
         next_frame = now + 16;
     }

@@ -328,7 +328,9 @@ class Runner:
         uc.ctl_remove_cache(start, start + len(block.raw))
         self.pushed = []
         last = block.ops[-1]
-        stub = last.mnemonic == "int" and last.op1.type == OpType.MEM
+        # Only SS:[BP+disp] represents a folded call to a stack-built stub.
+        # INT with a writable vector in CS remains an actual DOS instruction.
+        stub = last.mnemonic == "int" and last.op1.type == OpType.MEM and last.op1.seg == "ss"
         service = self.services.get((key[0], cs, last.address))
         ops = block.ops[:-1] if stub or service is not None else block.ops
         if block.single_step:

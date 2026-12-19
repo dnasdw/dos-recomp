@@ -36,6 +36,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [侠客英雄传3](games/shk3/README.md) | `shk3` | [Changelog](games/shk3/CHANGELOG.md) | [50.63%](games/shk3/docs/port.md#coverage) | 100% | Complete |
 | [Magic Dynasty (风雪江山)](games/dynasty/README.md) | `dynasty` | [Changelog](games/dynasty/CHANGELOG.md) | [60.94%](games/dynasty/docs/port.md#coverage) | 100% | Complete |
 | [Lunatic Dawn II (侠客游2)](games/luna2/README.md) | `luna2` | [Changelog](games/luna2/CHANGELOG.md) | [51.79%](games/luna2/docs/port.md#coverage) | 100% | Complete |
+| [吞食天地2](games/sango2/README.md) | `sango2` | [Changelog](games/sango2/CHANGELOG.md) | [47.67%](games/sango2/docs/port.md#coverage) | 100% | Complete |
 | [Stardom (明星志愿)](games/stardom/README.md) | `stardom` | [Changelog](games/stardom/CHANGELOG.md) | [55.29%](games/stardom/docs/port.md#coverage) | 100% | Complete |
 | [The Millionaire of 3 Kingdoms II (富甲天下2)](games/m3k2/README.md) | `m3k2` | [Changelog](games/m3k2/CHANGELOG.md) | [60.94%](games/m3k2/docs/port.md#coverage) | 100% | Complete |
 

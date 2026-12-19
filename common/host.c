@@ -20,7 +20,10 @@ static SDL_Window *window;
 static FILE *trace;
 static SDL_IOStream *handles[64];
 static bool writable[64];
-static int mx = SCREEN_WIDTH / 2 * MOUSE_SCALE, my = SCREEN_HEIGHT / 2 * MOUSE_SCALE;
+#ifndef MOUSE_SCALE_Y
+#define MOUSE_SCALE_Y MOUSE_SCALE
+#endif
+static int mx = SCREEN_WIDTH / 2 * MOUSE_SCALE, my = SCREEN_HEIGHT / 2 * MOUSE_SCALE_Y;
 static int buttons, mouse_mask, mouse_cs, mouse_ip, events;
 static int mouse_dx, mouse_dy;
 static struct {
@@ -487,7 +490,7 @@ void interrupt(CPU *c, unsigned n) {
             mouse_visible = false;
             mouse_left = mouse_top = 0;
             mouse_right = SCREEN_WIDTH * MOUSE_SCALE - 1;
-            mouse_bottom = SCREEN_HEIGHT * MOUSE_SCALE - 1;
+            mouse_bottom = SCREEN_HEIGHT * MOUSE_SCALE_Y - 1;
             break;
         case 1:
         case 2:
@@ -627,11 +630,12 @@ static void replay(void) {
         else if (op == 'f') {
             char name[48];
             sprintf(name, "frame%d.raw", arg);
-            render();
+            int width, height;
+            const void *frame = render(&width, &height);
             FILE *out = fopen(name, "wb");
             if (!out)
                 fail("Cannot write frame");
-            fwrite(pixels, 1, sizeof pixels, out);
+            fwrite(frame, sizeof(uint32_t), width * height, out);
             fclose(out);
             LOG("frame %d module %d %04x:%04x\n", arg, module, cpu.cs, cpu.ip);
         }

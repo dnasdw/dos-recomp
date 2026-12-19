@@ -13,6 +13,9 @@ static uint8_t dma_read(unsigned addr) {
 }
 
 #define DOS_DMA_24BIT
+#define DOS_DSP_E2
+#define MEM_SIZE 256
+static uint8_t memory[MEM_SIZE];
 #define LOG(...) ((void)0)
 #include "sound.h"
 
@@ -87,5 +90,20 @@ int test_dma(void) {
     block(0x80, 2);
     audio_advance(200);
     CHECK(reads == 9 && dsp.irq && pcm_count == 9);
+
+    // DSP identification writes two bytes in succession and stops at terminal count.
+    for (int i = 0; i < 2; ++i) {
+        sound_write(0x226, 1);
+        sound_write(0x226, 0);
+        channel(0x20, 2, false);
+        sound_write(0x0b, 0x45);
+        sound_write(0x0a, 1);
+        sound_write(0x22c, 0xe2);
+        sound_write(0x22c, 6);
+        CHECK(memory[0x20] == 0x3a && !dma.masked);
+        sound_write(0x22c, 0xe2);
+        sound_write(0x22c, 0x6b);
+        CHECK(memory[0x21] == 8 && dma.masked && dsp.addr == 0x22);
+    }
     return 0;
 }

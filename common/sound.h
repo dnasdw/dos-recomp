@@ -9,6 +9,9 @@ static struct {
 #ifdef DOS_DIRECT_DAC
     int direct, hold;
 #endif
+#ifdef DOS_DSP_E2
+    uint8_t id, phase;
+#endif
     unsigned reply, replies;
     unsigned addr, page, length, remaining, irq;
     sb_adpcm4 decoder;
@@ -144,6 +147,20 @@ static void dsp_command(unsigned v) {
     case 0xe0:
         dsp_reply((uint8_t)(v ^ 255));
         break;
+#ifdef DOS_DSP_E2
+    case 0xe2: {
+        // DSP identification transfers a byte to memory through DMA channel 1.
+        static const uint8_t mask[] = {0x96, 0xa5, 0x69, 0x5a};
+        dsp.id += v ^ mask[dsp.phase++ & 3];
+        if (!dma.masked && dsp.page + dsp.addr < MEM_SIZE) {
+            memory[dsp.page + dsp.addr] = dsp.id;
+            dsp.addr = (dsp.addr + 1) & 65535;
+            if (!dma.count--)
+                dma.masked = true;
+        }
+        break;
+    }
+#endif
     case 0xe4:
         dsp.test = v;
         break;
@@ -259,6 +276,10 @@ static void sound_write(unsigned p, uint8_t v) {
             dsp.hold = 0;
 #endif
             dsp.command = 0;
+#ifdef DOS_DSP_E2
+            dsp.id = 0xaa;
+            dsp.phase = 0;
+#endif
             dsp_reply(0xaa);
             dsp.remaining = dsp.irq = 0;
         }
