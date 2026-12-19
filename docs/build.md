@@ -11,9 +11,11 @@ Double-click `build.cmd` on Windows or `build.command` on macOS. From a terminal
 3. The default **仅编译** builds only the game and its dependencies. On the local target, **快速测试** runs a smoke replay with the same targets. Only **完整验证** builds the extra test programs and runs the full suite. Both test modes use isolated replay directories.
 4. Click **开始编译** to start. The log shows the same output as the command line. Use **停止编译** to cancel. After success, **打开输出目录** opens the folder containing the executable and [runtime libraries](#audio-and-midi).
 
-The window leaves the original game directory untouched. Use the command line for explicit installation, asset packaging, generation-only runs and coverage. Run one build at a time in a checkout.
+The window leaves the original game directory untouched. Use the command line for explicit installation, asset packaging, generation-only runs and coverage.
 
 ## One command
+
+Run one build at a time per checkout. Targets share generated sources. Use `.\build.cmd` on Windows and `./build.sh` on Linux or macOS.
 
 ```powershell
 $game = Read-Host "Original game directory"
@@ -25,10 +27,11 @@ $game = Read-Host "Original game directory"
 | `--game PATH` | Required path to a user-supplied game installation. Quote paths containing spaces. |
 | `--target TRIPLE` | Cross-compile for a [desktop target](#desktop-targets). Defaults to the host. |
 | `--generate-only` | Stop after generation. Omit `--target`, tests and installation. |
-| `--package-assets` | Stage the selected game’s read-only resources for web and mobile packaging. |
+| `--package-assets` | Stage resources for web and mobile if the port implements `package_assets`. Combine with `--generate-only` to skip desktop compilation. |
 | `--debug` | Use a separate Debug build tree. Release is the default. |
 | `--test` | Run the port's short replay test. |
 | `--verify` | Check display settings, audio ports and built-in MIDI instruments, then run the full game suite. Choose this or `--test`. |
+| `--coverage` | Collect [guest block coverage](#guest-block-coverage). Requires `--verify` and excludes `--install`. |
 | `--install` | Copy the executable and runtime libraries into the game directory after any requested tests pass, replacing same-named files. Add the default `dosports.ini` if missing. |
 
 ## Desktop targets
@@ -51,7 +54,7 @@ The launchers run on Windows x64, glibc Linux and macOS. Linux and macOS support
 
 The build prints the executable path. Each target has a separate `.work/<id>/<host>/<target>/<configuration>/bin/` directory. Move the executable and [runtime libraries](#audio-and-midi) together. When transferring from Windows to Unix, restore the executable bit with `chmod +x Angel2` if needed.
 
-Use `--test` and `--verify` on native builds only. Cross-builds never run a target binary on the host. Generation is shared across targets, so run one generator at a time. Super and Super 2 use the DOS/4GW runtime, which needs x86 debug registers on Windows and requires the x86-64 Windows target. For web, Android and iOS, [stage assets and use the platform SDK](../games/angel2/docs/platforms.md#prepare-packaged-resources).
+Use `--test` and `--verify` on native builds only. Cross-builds never run a target binary on the host. For any port using [add_dos32_port](../common/port.cmake), choose `x86_64-windows-gnu` when targeting Windows. The DOS/4GW runtime requires x86 debug registers and rejects `aarch64-windows-gnu`. For web, Android and iOS, [stage assets and use the platform SDK](../games/angel2/docs/platforms.md#prepare-packaged-resources).
 
 ## Desktop settings
 
@@ -101,7 +104,7 @@ The separate [dependency project](../cmake/CMakeLists.txt) runs on the build hos
 
 On first use, CMake calls pygit2 to clone [soarqin/pcrecomp](https://github.com/soarqin/pcrecomp/tree/dos-recomp) into a staging directory. The clone uses HTTPS. The local `dos-recomp` branch tracks `origin/dos-recomp` and starts at the commit in [`cmake/pcrecomp.rev`](../cmake/pcrecomp.rev), even if the remote branch has advanced. The helper moves the prepared checkout into `.work/deps/pcrecomp/`.
 
-The desktop window and command-line launcher reuse the checkout when HEAD matches the pin, including any local edits. If you unpack a newer release over an older one, the next build automatically switches a clean checkout to the pinned commit. It fetches `origin/dos-recomp` only if the local branch history does not yet contain the pin.
+The desktop window and command-line launcher reuse the checkout when HEAD matches the pin, including any local edits. If the pin changes, the next build switches a clean checkout to the pinned commit. The [checkout helper](../cmake/checkout.py) fetches only if it cannot find the pin in the locally recorded history of `origin/dos-recomp`.
 
 If a switch is needed, local edits, untracked files, a Git operation in progress or commits outside `origin/dos-recomp` stop the build. Save your changes or move the checkout aside before retrying. The launcher leaves other local branches intact and uses a detached HEAD if a different branch was checked out.
 
@@ -113,9 +116,12 @@ The generator stages its output before replacing changed files, so rerunning it 
 
 ### Maintaining the fork
 
-Make shared toolchain changes on `dos-recomp` in `.work/deps/pcrecomp/`. Check `git status -sb` and `git remote -v` there first. To switch an existing HTTPS checkout to SSH, run `git remote set-url origin git@github.com:soarqin/pcrecomp.git` inside that checkout.
+For a port, apply [When to change pcrecomp](../AGENTS.md#when-to-change-pcrecomp) before editing the checkout.
 
-You can test uncommitted changes while HEAD matches the pin. After committing in the fork, update `cmake/pcrecomp.rev` to the full commit ID and verify both ports. Publish the fork commit on `dos-recomp` before committing the pin in DOS Ports so a fresh clone can fetch it.
+1. In `.work/deps/pcrecomp/`, check `git status -sb`, `git remote -v` and `git rev-parse HEAD`. Use [soarqin/pcrecomp](https://github.com/soarqin/pcrecomp/tree/dos-recomp) on `dos-recomp` with HEAD at the pin. Preserve local work. Keep the bootstrap URL and tracking branch in [cmake/CMakeLists.txt](../cmake/CMakeLists.txt) aligned with this fork. Handle upstream PRs and merges separately.
+2. Add a synthetic regression test beside the changed component. Cover invalid inputs where applicable. Run the toolchain tests while HEAD still matches the pin. If the fix unblocks an unfinished port, resume its development with the local fix. For an extraction, run the [before-and-after comparison](adding-a-game.md#5-review-the-generator-for-reusable-logic).
+3. Run `--verify` on the affected port and another port that exercises the same component, each with its own installation. Commit the toolchain change separately. Set `cmake/pcrecomp.rev` in DOS Ports to the full new commit ID and verify both ports again with that pin.
+4. Publish the verified fork commit on `dos-recomp` before committing the pin in DOS Ports. A fresh checkout must be able to fetch that commit.
 
 ## Separate generation and CMake steps
 
@@ -140,43 +146,22 @@ Generated sources live in `.work/<id>/generated/`. Replay directories are unique
 
 ## Guest block coverage
 
-Add `--coverage` to `--verify` for an instrumented desktop build. For example,
-`.\build.cmd rich3 --game "$game" --verify --coverage`.
-The run prints a new `.work/<id>/coverage-*/` directory. Its `uncovered.md`
-lists gameplay gaps and two coverage tables. `summary.csv` gives the same
-counts by module. Gameplay includes normal launches and loading prepared
-saves with the game's own menus. Replays that select a special entry or
-replace event scripts are counted separately. Each successful replay
-contributes its own bitmap, even across restarts in one directory.
+A successful `--verify --coverage` run writes a new `.work/<id>/coverage-*/` directory. Use the path printed for that run. A regular build for the same target and configuration disables counters in the same build tree.
 
-Ports with `tests/path_cases.py` also check paths of 2–12 distinct blocks
-against the original DOS instructions. The test loads the compiled dispatchers,
-supplies initial register and memory states and follows the resulting control
-flow. At each step it checks the actual block hit, registers, defined flags,
-memory and requests to the interrupt and I/O stubs. It fails on a mismatch or
-any eligible block missing from these paths. See `paths.tsv` for the paths
-and `blocks.tsv` for visit counts and the first path through each block.
+| File | Contents |
+| --- | --- |
+| `blocks.txt` | Ordered inventory of generated cases. Each line identifies a module and hexadecimal CS:IP or linear EIP. |
+| `play-*.bin` | One byte per inventory entry for each normal launch or menu-loaded save, including separate runs in the same replay directory. |
+| `special-*.bin` | The same format for special replays. [replay.py](../common/replay.py) detects `e` entry events automatically. Pass `special=True` for any special setup. |
+| `uncovered.md` | Gameplay and All tests tables, exclusions and addresses missed by gameplay. |
+| `summary.csv` | Per-module and total counts for gameplay, special entries, DOS comparisons, union and eligible blocks. |
+| `paths.tsv`, `blocks.tsv` | Paths, visit counts and first visits from the [shared real-mode checker](../common/tests/paths.py). |
+| `probes.tsv` | Per-block fixtures, instruction counts and next EIP for ports using the [flat comparison format](../games/dynasty/tests/paths.py). |
 
-[Super](../games/super/docs/port.md#coverage), [Super 2](../games/super2/docs/port.md#coverage)
-and [Super 2 SP](../games/super2sp/docs/port.md#coverage)
-use linear 32-bit addresses and compare each eligible block independently.
-Each game's `probes.tsv` records the input
-fixture, instruction count and next EIP for each comparison.
+[build.py](../build.py) uses the shared checker when `tests/path_cases.py` exists. It compares paths of 2–12 distinct blocks and fails if any eligible block is missing. Otherwise the builder uses the block keys returned by `tests/verify.py`. See [Connect the tests](adding-a-game.md#connect-the-tests).
 
-For an external service replaced with a synchronous host callback, the
-reference executes the DOS CALL, checks its return frame and models the
-service as returning immediately. For a stack-generated interrupt, it
-executes the actual INT and RETF. Both discard the consumed frame below SP
-after checking it. Replays cover the host's service implementation.
+For a synchronous host callback, the shared checker executes the DOS CALL, checks its return frame and models an immediate return. For a stack-generated interrupt it executes INT and RETF. Both discard the consumed frame below SP after checking it. Replays exercise the actual host service.
 
-The all-tests figure is the union of gameplay, special entries and compared
-paths. Standalone rule probes and DOS-only reference runs contribute no hits.
-Full block coverage does not imply that every edge, input or story was played.
+[coverage.py](../common/coverage.py) counts each eligible block once in **All tests**, the union of gameplay, special entries and compared DOS paths. Standalone rule checks and DOS-only runs contribute no hits. Exclude only proven unreachable blocks via `DEAD_BLOCKS` in `generate.py`. Document each reason and keep uncertain blocks in the denominator. Unknown exclusions and hits on excluded blocks fail the report.
 
-Each entry in `blocks.txt` identifies one generated switch case by module and
-hexadecimal CS:IP or a linear EIP. The generator follows the port's roots and control flow,
-including registered callbacks and indirect targets. Unvisited entries stay in
-the denominator unless the port documents them in `DEAD_BLOCKS`. Unknown or
-executed exclusions fail the report. This conservative approach leaves any
-unproven dead paths among the gaps. A coverage build cannot be installed by
-`build.py`. Run a regular build to disable the counters.
+Claim 100% block coverage only when the union equals the eligible inventory. **Save-based verification** has [separate completion criteria](adding-a-game.md#check-the-results).
