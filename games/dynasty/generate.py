@@ -3,7 +3,7 @@
 import shutil
 
 from blocks32 import audit_switch_tables, discover, interrupt_stubs, watcom_frames, watcom_stack_checks
-from le_parse import LEImage, code_pointers
+from le_parse import LEImage, code_pointers, watcom_destructors
 from step32 import Step32
 
 from common.dos import checked_file, dos_file
@@ -39,16 +39,12 @@ def analyze(game):
     entry = le.entry(objects)
     end = base + objects[0]["vsize"]
     roots = set(code_pointers(objects, relocs, image, base))
-    # These pointers name counted lists of (destructor, object), not entry
-    # points. Register the destructors and the procedures following the lists.
-    for table in (0x4442E4, 0x444758):
+    # In this image each tag-3 list is immediately followed by code.
+    lists = ((0x4442E4, 3), (0x444758, 3))
+    roots.update(watcom_destructors(image, base, relocs, end, lists))
+    for table, count in lists:
         roots.remove(table)
-        offset = table - base
-        if int.from_bytes(image[offset:offset + 4], "little") != 3:
-            raise ValueError(f"Unexpected destructor table at {table:08x}")
-        for i in range(offset + 4, offset + 28, 8):
-            roots.add(int.from_bytes(image[i:i + 4], "little"))
-        roots.add(table + 28)
+        roots.add(table + 4 + 8 * count)
     roots.update((base, base + 3, entry, *HANDLERS, *EXTRA))
     roots.update(watcom_stack_checks(image, base, end, 0x4441F8))
     roots.update(watcom_frames(image, base, 0x4441F8))

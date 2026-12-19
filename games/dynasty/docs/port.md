@@ -45,4 +45,4 @@ Victory and defeat fixtures check the game's own transitions. The suite does not
 
 ## Generator
 
-pcrecomp handles LE relocation, Watcom procedure starts, interrupt stubs and switch table validation. Recognizing zero padding before pointer tables removed 23 explicit table offsets from this port. The generated block inventory, all 103 replay hit maps and x86 comparison results were identical before and after that change. This port retains the executable digest, interrupt entry points, counted destructor lists, compact switch layouts and other image-specific addresses.
+pcrecomp handles LE relocation, Watcom procedure starts, interrupt stubs and switch table validation. Recognizing zero padding before pointer tables removed 23 explicit table offsets from this port. The generated block inventory, all 103 replay hit maps and x86 comparison results were identical before and after that change. This port retains the executable digest, interrupt entry points, locations and lengths of the two tag-3 destructor lists, compact switch layouts and other image-specific addresses.
