@@ -5,6 +5,9 @@
 // and chains blocks on Sound Blaster IRQs.
 static struct {
     int command, byte, test, time_constant;
+#ifdef DOS_DIRECT_DAC
+    int direct, hold;
+#endif
     unsigned reply, replies;
     unsigned addr, page, length, remaining, irq, silent, flip;
     sb_adpcm4 decoder;
@@ -56,6 +59,14 @@ static void dma_advance(void) {
 static void dsp_command(unsigned v) {
     if (!dsp.command) {
         switch (v) {
+#ifdef DOS_DIRECT_DAC
+        case 0xd3:
+            dsp.hold = 0;
+            break;
+        case 0x10:
+            dsp.command = v;
+            break;
+#endif
         case 0xd0:
             dsp.remaining = 0;
             break;
@@ -82,6 +93,15 @@ static void dsp_command(unsigned v) {
         return;
     }
     switch (dsp.command) {
+#ifdef DOS_DIRECT_DAC
+    case 0x10:
+        // Hold the unsigned DAC sample until the next IRQ write. Bound the
+        // final hold to avoid a DC offset when the driver restores the PIT.
+        dsp.direct = ((int)v - 128) * 160;
+        dsp.hold = rate / 1000;
+        pcm_count++;
+        break;
+#endif
     case 0x38:
         dos_midi_write_data((uint8_t)v);
         break;
@@ -179,6 +199,9 @@ static void sound_write(unsigned p, uint8_t v) {
         if (p < 0x210 || p > 0x28f)
             break;
         if ((p & 15) == 6) {
+#ifdef DOS_DIRECT_DAC
+            dsp.hold = 0;
+#endif
             dsp.command = 0;
             dsp_reply(0xaa);
             dsp.remaining = dsp.irq = 0;
@@ -227,6 +250,13 @@ static void audio_advance(unsigned us) {
         int l, r;
         dos_opl_frame(OPL_GAME, &l, &r);
         dos_midi_mix(&l, &r);
+#ifdef DOS_DIRECT_DAC
+        if (dsp.hold) {
+            --dsp.hold;
+            l += dsp.direct;
+            r += dsp.direct;
+        }
+#endif
 #ifdef DOS_CD_AUDIO
         cd_mix(rate, &l, &r);
 #endif

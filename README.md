@@ -7,6 +7,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | Game | Build ID | Changes | Gameplay coverage | All tests | Save-based verification |
 | --- | --- | --- | ---: | ---: | --- |
 | [Empire of the Angel II (天使帝国 II)](games/angel2/README.md) | `angel2` | [Changelog](games/angel2/CHANGELOG.md) | [71.29%](games/angel2/docs/testing.md#extended-coverage) | 100% | Complete |
+| [Xuan-Yuan Sword II (轩辕剑 II)](games/swd2/README.md) | `swd2` | [Changelog](games/swd2/CHANGELOG.md) | [76.41%](games/swd2/docs/port.md#coverage) | 100% | Complete |
 | [Xuan-Yuan Sword Gaiden: Dance of the Maple Leaves (轩辕剑外传：枫之舞)](games/swda/README.md) | `swda` | [Changelog](games/swda/CHANGELOG.md) | [76.69%](games/swda/docs/testing.md#extended-coverage) | 100% | Complete |
 | [Uncharted Waters II: New Horizons (大航海时代 II)](games/koukai2/README.md) | `koukai2` | [Changelog](games/koukai2/CHANGELOG.md) | [57.20%](games/koukai2/docs/port.md#coverage) | 100% | Complete |
 | [First Queen IV (魔域传说 IV)](games/fq4/README.md) | `fq4` | [Changelog](games/fq4/CHANGELOG.md) | [78.51%](games/fq4/docs/port.md#coverage) | 100% | Complete |
