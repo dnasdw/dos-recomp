@@ -2,11 +2,13 @@
 
 import os
 import queue
+import re
 import signal
 import subprocess
 import sys
 import threading
 import tkinter as tk
+from functools import cache
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -19,16 +21,29 @@ PAPER, INK, MUTED = "#f4f6fa", "#16263c", "#52647c"
 NAVY, TEAL = "#122338", "#087869"
 
 
-def game_label(port):
-    readme = build.ROOT / "games" / port / "README.md"
+@cache
+def game_titles(readme):
+    # Match the Game link and Build ID columns of the project README.
     if not readme.is_file():
-        return port
-    with readme.open(encoding="utf-8") as stream:
-        title = stream.readline().lstrip("# ").strip()
-    # The game READMEs put the Chinese title in parentheses.
+        return {}
+    rows = re.findall(r"^\| *\[([^]]+)\]\([^)]+\) *\| *`([^`]+)`",
+                      readme.read_text(encoding="utf-8"), re.MULTILINE)
+    return {port: title for title, port in rows}
+
+
+def game_label(port):
+    title = game_titles(build.ROOT / "README.md").get(port)
+    if not title:
+        # Local ports may not be listed yet.
+        readme = build.ROOT / "games" / port / "README.md"
+        if not readme.is_file():
+            return port
+        with readme.open(encoding="utf-8") as stream:
+            title = stream.readline().lstrip("# ").strip()
     if title.endswith(")") and " (" in title:
-        title = title.rsplit(" (", 1)[1][:-1]
-    return f"{title or port}    ·    {port}"
+        name, suffix = title[:-1].rsplit(" (", 1)
+        title = name if suffix.casefold() == port.casefold() else suffix
+    return f"{title}    ·    {port}" if title else port
 
 
 def target_label(triple):

@@ -25,6 +25,19 @@ class WindowTests(unittest.TestCase):
         with patch.object(gui.filedialog, "askdirectory", return_value=str(self.folder)):
             self.app.browse.invoke()
 
+    def test_game_labels_follow_readme_table(self):
+        labels = dict(zip(self.app.ports, self.app.game["values"], strict=True))
+        for port, title in (
+            ("bgs", "灰石传说～魔界之泉～"),
+            ("gse", "魔界之泉 外传 ～动乱的魔都～"),
+            ("orfd", "天晴傳"),
+            ("luna2", "侠客游2"),
+            ("swd2", "轩辕剑 II"),
+            ("wdragon", "卧龙传"),
+        ):
+            with self.subTest(port=port):
+                self.assertEqual(labels[port], f"{title}    ·    {port}")
+
     def test_selection_and_arguments(self):
         app = self.app
         self.assertEqual(app.path.get(), str(self.folder))
