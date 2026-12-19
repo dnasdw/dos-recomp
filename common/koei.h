@@ -40,7 +40,11 @@ static void koei_start(int id, uint16_t ip) {
 
 static void execute(CPU *c, const char *path) {
     static const char *children[] = {
+#ifdef KOEI_SOUND_DRIVER
+        KOEI_SOUND_DRIVER,
+#else
         "FMDRV.COM",
+#endif
 #ifdef KOEI_GRAPHICS_DRIVER
         KOEI_GRAPHICS_DRIVER,
 #endif

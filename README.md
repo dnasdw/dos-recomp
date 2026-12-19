@@ -39,6 +39,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [吞食天地2](games/sango2/README.md) | `sango2` | [Changelog](games/sango2/CHANGELOG.md) | [47.67%](games/sango2/docs/port.md#coverage) | 100% | Complete |
 | [Stardom (明星志愿)](games/stardom/README.md) | `stardom` | [Changelog](games/stardom/CHANGELOG.md) | [55.29%](games/stardom/docs/port.md#coverage) | 100% | Complete |
 | [The Millionaire of 3 Kingdoms II (富甲天下2)](games/m3k2/README.md) | `m3k2` | [Changelog](games/m3k2/CHANGELOG.md) | [60.94%](games/m3k2/docs/port.md#coverage) | 100% | Complete |
+| [Nobunaga's Ambition VI (信长之野望6 天翔记)](games/nobu6/README.md) | `nobu6` | [Changelog](games/nobu6/CHANGELOG.md) | [62.01%](games/nobu6/docs/port.md#coverage) | 100% | Complete |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 

@@ -1,0 +1,14 @@
+#define GAME_TITLE "Nobunaga's Ambition VI - Tenshouki"
+#define GAME_ID "NOBU6"
+#define GAME_ARCHIVE "SNDATA.NB6"
+#define IMAGE_COUNT 6
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 480
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1600
+#define BIOS_KEYBOARD 1
+#define DOS_REUSE_MEMORY 1
+#define DOS_READONLY_ASSETS 1
+#define DOS_EMS_DEVICE 1
+#define KOEI_SOUND_DRIVER "SBOPL2.COM"
+#define KOEI_GRAPHICS_DRIVER "GRPDRV.EXE"
