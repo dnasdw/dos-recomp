@@ -1,0 +1,14 @@
+#define GAME_TITLE "魔界之泉 外傳 ～動亂的魔都～"
+#define GAME_ID "GSE"
+#define GAME_ARCHIVE "TBL/SCEENTRY.TBL"
+#define IMAGE_COUNT 26
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 400
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1000
+#define DOS_READONLY_ASSETS
+#define DOS_REUSE_MEMORY
+#define DOS_MOUSE_CHAIN
+#define DOS_INTERRUPT_HOOK
+#define DOS_EMS_DEVICE
+void xms(CPU *);

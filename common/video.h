@@ -150,6 +150,11 @@ void port_out8(CPU *c, uint16_t port, uint8_t v) {
             timer_active = false;
         break;
 #endif
+#ifdef DOS_PIC_MASK
+    case 0x21:
+        pic_mask = v;
+        break;
+#endif
     case 0x3c4:
         si = v;
         break;
@@ -212,6 +217,10 @@ uint8_t port_in8(CPU *c, uint16_t port) {
             return elapsed % 14286 < 1000 ? 9 : 0;
 #endif
         return (++vsync & 16) ? 9 : 0;
+#ifdef DOS_PIC_MASK
+    case 0x21:
+        return pic_mask;
+#endif
     case 0x3c4:
         return si;
     case 0x3ce:

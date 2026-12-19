@@ -72,6 +72,9 @@ static SDL_IOStream *game_file(const char *path, const char *mode);
 #include "cdrom.h"
 #endif
 #include "port.h"
+#ifdef DOS_PIC_MASK
+static uint8_t pic_mask;
+#endif
 #ifdef DOS_IRQ0_EOI
 static bool timer_active;
 #endif
@@ -302,6 +305,9 @@ static void dos(CPU *c) {
         if (drive != 2)
             return dos_error(c, 15);
 #endif
+#ifdef DOS_LOCAL_PATH
+        DOS_LOCAL_PATH(path);
+#endif
         if (strstr(path, "..") || !allow_path(path) || !*path)
             return dos_error(c, 5);
         const char *mode = c->ah == 0x3c ? "wb+" : (c->al & 3) ? "rb+" : "rb";
@@ -314,6 +320,10 @@ static void dos(CPU *c) {
         if (writable[h] && !save_file(path))
             return dos_error(c, 5);
         handles[h] = game_file(path, mode);
+#ifdef DOS_OPEN_TIME
+        if (handles[h] && save_file(path))
+            DOS_OPEN_TIME(h, path);
+#endif
         LOG("%s %s %s\n", mode, path, handles[h] ? "" : "failed");
         if (!handles[h])
             return dos_error(c, 2);
@@ -338,7 +348,14 @@ static void dos(CPU *c) {
             return dos_error(c, 6);
         if (c->ah == 0x40 && !writable[c->bx])
             return dos_error(c, 5);
-        c->ax = c->ah == 0x3f ? SDL_ReadIO(f, path, c->cx) : SDL_WriteIO(f, path, c->cx);
+        bool reading = c->ah == 0x3f;
+        c->ax = reading ? SDL_ReadIO(f, path, c->cx) : SDL_WriteIO(f, path, c->cx);
+#ifdef DOS_VGA_READ
+        // A DOS read directly into the VGA aperture goes through the selected planes.
+        if (reading && addr < 0xb0000 && addr + c->ax > 0xa0000)
+            for (unsigned i = 0; i < c->ax; ++i)
+                recomp_mem_write8(c, addr + i, memory[addr + i]);
+#endif
         if (SDL_GetIOStatus(f) == SDL_IO_STATUS_ERROR)
             dos_error(c, 5);
         break;
@@ -527,7 +544,12 @@ static void tick(unsigned us) {
         return;
     if (pit >= period) {
         pit -= period;
+#ifdef DOS_PIC_MASK
+        if (!(pic_mask & 1))
+            callback(8);
+#else
         callback(8);
+#endif
     }
     // The original DSP driver installs the configured IRQ directly in the IVT.
     if (dsp.irq && (cpu.flags & FLAG_IF)) {

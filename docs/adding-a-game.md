@@ -76,6 +76,8 @@ To enter a guest vector, call `cpu_interrupt16(c, n, c->ip)`. The helper saves F
 
 For EMS, include [dos_ems.h](../common/dos_ems.h) in the port and route INT 67h to `dos_ems(c)`. Define `EMS_FRAME` (segment), `EMS_PAGES` (16 KiB pages) and `EMS_HANDLES` (including handle zero) before inclusion if the program needs a specific layout. The adapter writes the physical page list through the guest memory helpers. The pcrecomp runtime manages allocation and mapping.
 
+For XMS programs that allocate buffers together and release them on exit, include [dos_xms.h](../common/dos_xms.h) in the port. Declare `void xms(CPU *);` in `game.h` and handle INT 2Fh functions 4300h and 4310h in `game_interrupt`. Map the verified far calls to `xms` in the generator. The host supports free space queries, allocation, release, move, lock and unlock in an 8 MiB pool. See the [GSE generator](../games/gse/generate.py) and [host](../games/gse/src/port.h).
+
 Resolve original resources relative to the executable. Restrict game writes to the expected save and configuration files. Include the generated notices and document how to view them.
 
 ### CD-ROM games
