@@ -37,6 +37,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Magic Dynasty (风雪江山)](games/dynasty/README.md) | `dynasty` | [Changelog](games/dynasty/CHANGELOG.md) | [60.94%](games/dynasty/docs/port.md#coverage) | 100% | Complete |
 | [Lunatic Dawn II (侠客游2)](games/luna2/README.md) | `luna2` | [Changelog](games/luna2/CHANGELOG.md) | [51.79%](games/luna2/docs/port.md#coverage) | 100% | Complete |
 | [吞食天地2](games/sango2/README.md) | `sango2` | [Changelog](games/sango2/CHANGELOG.md) | [47.67%](games/sango2/docs/port.md#coverage) | 100% | Complete |
+| [Dragon Sango (龙腾三国)](games/dtk/README.md) | `dtk` | [Changelog](games/dtk/CHANGELOG.md) | [27.59%](games/dtk/docs/port.md#coverage) | 100% | Complete |
 | [Stardom (明星志愿)](games/stardom/README.md) | `stardom` | [Changelog](games/stardom/CHANGELOG.md) | [55.29%](games/stardom/docs/port.md#coverage) | 100% | Complete |
 | [The Millionaire of 3 Kingdoms II (富甲天下2)](games/m3k2/README.md) | `m3k2` | [Changelog](games/m3k2/CHANGELOG.md) | [60.94%](games/m3k2/docs/port.md#coverage) | 100% | Complete |
 | [Nobunaga's Ambition VI (信长之野望6 天翔记)](games/nobu6/README.md) | `nobu6` | [Changelog](games/nobu6/CHANGELOG.md) | [62.01%](games/nobu6/docs/port.md#coverage) | 100% | Complete |
