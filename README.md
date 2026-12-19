@@ -29,6 +29,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Lords of Ancient Kingdom (古文明霸王传)](games/loak/README.md) | `loak` | [Changelog](games/loak/CHANGELOG.md) | [37.98%](games/loak/docs/port.md#coverage) | 100% | Complete |
 | [天晴傳](games/orfd/README.md) | `orfd` | [Changelog](games/orfd/CHANGELOG.md) | [73.07%](games/orfd/docs/port.md#coverage) | 100% | Complete |
 | [Hiōden II (绯王传2)](games/hio2/README.md) | `hio2` | [Changelog](games/hio2/CHANGELOG.md) | [75.67%](games/hio2/docs/port.md#coverage) | 100% | Complete |
+| [TunTown (阿猫阿狗)](games/tuntown/README.md) | `tuntown` | [Changelog](games/tuntown/CHANGELOG.md) | [45.19%](games/tuntown/docs/port.md#coverage) | 100% | Complete |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 
