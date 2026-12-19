@@ -3,7 +3,7 @@
 import shutil
 
 from analyze import load_mz, relocated_far_calls, relocated_far_pointers
-from blocks16 import discover, near_table
+from blocks16 import discover, near_table, quickbasic_calls
 from step16 import host_far_call
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
 from unicorn.x86_const import (
@@ -73,23 +73,13 @@ def unpack(raw):
 
 
 def analyze(module, base, data, sites):
-    roots = [ENTRY, (BASE, 0x30)]
-    stop = set()
-    # DGROUP holds relocated runtime callbacks. The six BASIC modules
-    # also make direct far calls from procedures entered indirectly.
+    # Include direct far calls from procedures entered indirectly.
+    calls = relocated_far_calls(data, sites, 0, (0x2A7E - base) * 16)
+    targets, stop = quickbasic_calls(data, base, BASIC, calls, on_goto=[(0x2A7E, 0x100B)])
+    roots = [ENTRY, (BASE, 0x30), *targets]
+    # DGROUP holds relocated runtime callbacks.
     callbacks = relocated_far_pointers(data, sites, 0x36A00, len(data))
     roots.extend(target for _, target in callbacks if target[0] < 0x3A00)
-    for at, target in relocated_far_calls(data, sites, 0, (0x2A7E - base) * 16):
-        roots.append(target)
-        # ON ... GOTO consumes the byte count and near offsets following
-        # the far CALL. The runtime returns to a case or past the table.
-        if target == (0x2A7E, 0x100B):
-            cs = max(s for s in BASIC if (s - base) * 16 <= at)
-            ip = at - (cs - base) * 16
-            stop.add((cs, ip))
-            count = data[at + 5]
-            roots.extend(near_table(data, cs, at + 6, count))
-            roots.append((cs, ip + 6 + 2 * count))
 
     # Tables in the code segments. MSEM87 has adjacent groups for
     # addressing modes, math operations and special argument types.
