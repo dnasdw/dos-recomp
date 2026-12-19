@@ -4,7 +4,7 @@ import re
 import shutil
 import struct
 
-from blocks32 import audit_switch_tables, discover, interrupt_stubs
+from blocks32 import discover, interrupt_stubs, watcom_stack_checks
 from le_parse import LEImage, code_pointers, relocated_immediates, relocated_stores
 from step32 import Step32
 
@@ -93,9 +93,7 @@ def analyze(game):
                 0x42B0B4, 0x434EE2, 0x434EE4, 0x43B99E, 0x43BC5A, 0x43D54D,
             ):
                 roots.add(target)
-    for pos in range(end - base - 9):
-        if image[pos] == 0x68 and image[pos+5] == 0xE8 and int.from_bytes(image[pos+6:pos+10], 'little', signed=True) == 0x24C52 - pos - 10:
-            roots.add(base + pos)
+    roots.update(watcom_stack_checks(image, base, end, 0x424C52))
     blocks = sound_blocks(image, end, roots)
     return image, entry, le.stack(objects), blocks
 
