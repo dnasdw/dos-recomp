@@ -33,6 +33,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [TunTown (阿猫阿狗)](games/tuntown/README.md) | `tuntown` | [Changelog](games/tuntown/CHANGELOG.md) | [45.19%](games/tuntown/docs/port.md#coverage) | 100% | Complete |
 | [七英雄物語 II](games/nana2/README.md) | `nana2` | [Changelog](games/nana2/CHANGELOG.md) | [68.08%](games/nana2/docs/port.md#coverage) | 100% | Complete |
 | [轩辕圣战录](games/xys/README.md) | `xys` | [Changelog](games/xys/CHANGELOG.md) | [31.74%](games/xys/docs/port.md#coverage) | 100% | Complete |
+| [侠客英雄传3](games/shk3/README.md) | `shk3` | [Changelog](games/shk3/CHANGELOG.md) | [46.74%](games/shk3/docs/port.md#coverage) | 100% | In progress |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 

@@ -1,0 +1,87 @@
+"""Compare normal launches and menu-loaded saves on isolated media."""
+
+import hashlib
+import os
+import re
+import shutil
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from common import replay
+from common.dos import checked_file
+from ..generate import package_assets
+from .campaign import cases, events, load
+from .saves import FIXTURES, place_at_herbs, prepare, validate
+
+FRAMES = {name: digest for digest, name in (
+    line.split() for line in Path(__file__).with_name("frames.sha256").read_text(encoding="ascii").splitlines()
+)}
+
+
+def copy_asset(src, dst):
+    # Only immutable files in the suite's private copy may share storage.
+    if Path(src).suffix.upper() != ".CFG":
+        try:
+            return os.link(src, dst)
+        except OSError:
+            pass
+    return shutil.copyfile(src, dst)
+
+
+def capture(exe, dest, name, script, frames, expect=""):
+    # Menu Exit returns the low byte left in EAX by the DOS cleanup path.
+    status, tick = (40, 2239) if name == "exit" else (0, frames[-1] + 3)
+    trace = replay.replay(exe, dest, script, timeout=240, expected_exit=status)
+    if f"exit {status} tick {tick}\n" not in trace or not re.search(
+        r"audio peak=[1-9]\d* pcm=[1-9]\d* midi=0 plays=[1-9]\d* track=\d+ first=2", trace
+    ):
+        raise AssertionError(f"{name}: {trace[-500:]}")
+    if expect and expect not in trace.split(f"{frames[-1]} f pc=")[-1]:
+        raise AssertionError(f"{name} expected {expect!r}, got {trace[-180:]}")
+    digest = hashlib.sha256()
+    for tick in frames:
+        digest.update((dest / f"frame{tick}.bmp").read_bytes())
+    if digest.hexdigest() != FRAMES[name]:
+        raise AssertionError(f"Frame mismatch for {name} in {dest}: {digest.hexdigest()}")
+
+
+def check(exe, game, work):
+    root = replay.directory(work, "suite-")
+    assets = root / "assets"
+    package_assets(game, assets)
+    originals = {name: checked_file(game, name, FIXTURES) for name in FIXTURES}
+
+    def run(case):
+        dest = root / case.name
+        shutil.copytree(assets, dest, copy_function=copy_asset)
+        if case.slot is not None or case.name == "master":
+            for name, data in originals.items():
+                (dest / name).write_bytes(data)
+        if case.slot is not None:
+            prepare(dest / f"SHK3-{case.slot}.SAV", case.slot, case.position, case.fields)
+        capture(exe, dest, case.name, case.script(), case.frames, case.expect)
+        if case.name in ("overwrite", "master"):
+            file = "SHK3-4.SAV"
+            if validate(dest / file) == originals[file]:
+                raise AssertionError("No save written")
+            # Slot four now belongs to disc one. Start another process, keeping
+            # the previous trace and hit map for diagnosis.
+            for filename in ("trace.txt", "replay.txt", "blocks.bin"):
+                if (dest / filename).exists():
+                    (dest / filename).rename(dest / ("write-" + filename))
+            seq = load(4)[:-1]
+            if case.name == "master":
+                place_at_herbs(dest / file)
+                frames = (2010, 2480, 3650, 5330, 8450, 11000)
+                seq += [(1820, "up+42"), (2150, "space+12*550")]
+                capture(exe, dest, "herbs", events(seq, frames), frames, "map=16 x=13 y=40 ")
+            else:
+                frames = (1400, 1750, 2160)
+                capture(exe, dest, "restart", events(seq, frames), frames, "map=11 x=9 y=108 ")
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        list(pool.map(run, cases()))
+    print(f"Verified {len(FRAMES)} gameplay replays")
+    if replay.coverage_dir is not None:
+        from . import paths
+        return paths.check(exe, game, replay.coverage_dir)
