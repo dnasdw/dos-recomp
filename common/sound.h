@@ -10,11 +10,17 @@ static struct {
     int direct, hold;
 #endif
     unsigned reply, replies;
-    unsigned addr, page, length, remaining, irq, silent, flip;
+    unsigned addr, page, length, remaining, irq;
     sb_adpcm4 decoder;
-    bool adpcm;
+    bool adpcm, reference, paused, started, use_dma, silent;
     double fraction;
 } dsp;
+// The 8237 count and the DSP block length are independent. The count
+// register holds bytes minus one, including FFFFh for a 64 KiB buffer.
+static struct {
+    uint16_t start, count, reload;
+    bool flip, masked, auto_init;
+} dma = {.masked = true};
 static unsigned opl_index, opl_count, opl_status;
 static unsigned rate, pcm_count, peak;
 static SDL_AudioStream *wave;
@@ -53,10 +59,35 @@ static uint8_t dma_byte(void) {
 #endif
 }
 
-static void dma_advance(void) {
-    dsp.addr = (dsp.addr + 1) & 65535;
+static bool dsp_ready(void) {
+    return dsp.remaining && !dsp.paused && (!dsp.use_dma || !dma.masked);
+}
+
+static void dsp_advance(void) {
+    if (!dsp.silent)
+        dsp.addr = (dsp.addr + 1) & 65535;
+    if (dsp.use_dma && !dma.count--) {
+        if (dma.auto_init) {
+            dsp.addr = dma.start;
+            dma.count = dma.reload;
+        } else
+            dma.masked = true;
+    }
     if (!--dsp.remaining)
         dsp.irq = 1;
+}
+
+static void dsp_start(void) {
+    dsp.started = true;
+    LOG("%s %05x %u\n", dsp.adpcm ? "ADPCM4" : "PCM", dsp.page + dsp.addr, dsp.remaining);
+    if (!dsp.adpcm)
+        return;
+    // 75h includes the predictor. A masked channel cannot supply it yet.
+    sb_adpcm4_start(&dsp.decoder, dsp.reference ? dma_byte() : -1);
+    if (dsp.reference)
+        dsp_advance();
+    if (dsp_ready())
+        sb_adpcm4_next(&dsp.decoder, dma_byte());
 }
 
 static void dsp_command(unsigned v) {
@@ -71,7 +102,8 @@ static void dsp_command(unsigned v) {
             break;
 #endif
         case 0xd0:
-            dsp.remaining = 0;
+        case 0xd4:
+            dsp.paused = v == 0xd0;
             break;
         case 0xe1:
             dsp.reply = 0x0504; // DSP version 4.05, major byte first.
@@ -82,6 +114,7 @@ static void dsp_command(unsigned v) {
             break;
         case 0x38:
         case 0x40:
+        case 0x48:
         case 0x14:
         case 0x74:
         case 0x75:
@@ -117,6 +150,7 @@ static void dsp_command(unsigned v) {
     case 0x40:
         dsp.time_constant = v;
         break;
+    case 0x48: // Set auto-init block size. Both bytes are data, even for single-cycle playback.
     case 0x14:
     case 0x74:
     case 0x75:
@@ -126,21 +160,15 @@ static void dsp_command(unsigned v) {
             dsp.byte = 1;
             return;
         }
+        if (dsp.command == 0x48)
+            break;
         dsp.remaining = dsp.length + (v << 8) + 1;
         dsp.silent = dsp.command == 0x80;
+        dsp.use_dma = !dsp.silent;
         dsp.adpcm = dsp.command == 0x74 || dsp.command == 0x75;
+        dsp.reference = dsp.command == 0x75;
+        dsp.started = dsp.paused = false;
         dsp.fraction = 0;
-        LOG("%s %05x %u\n", dsp.adpcm ? "ADPCM4" : "PCM", dsp.page + dsp.addr, dsp.remaining);
-        if (dsp.adpcm) {
-            // 75h includes the predictor in the byte count. 74h continues it.
-            if (dsp.command == 0x75) {
-                sb_adpcm4_start(&dsp.decoder, dma_byte());
-                dma_advance();
-            } else
-                sb_adpcm4_start(&dsp.decoder, -1);
-            if (dsp.remaining)
-                sb_adpcm4_next(&dsp.decoder, dma_byte());
-        }
         break;
     }
     dsp.command = 0;
@@ -161,11 +189,36 @@ static void sound_write(unsigned p, uint8_t v) {
     p = sound_port(p);
     switch (p) {
     case 2:
-        dsp.addr = dsp.flip ? (dsp.addr & 255) + (v << 8) : v;
-        dsp.flip ^= 1;
+    case 3:
+        // Retire a paused buffer, but keep a new DSP command sent before
+        // DMA setup. Some drivers program the two devices in that order.
+        if (dma.masked && dsp.use_dma && dsp.started)
+            dsp.remaining = 0;
+        if (p == 2)
+            dsp.addr = dma.start = dma.flip ? (dma.start & 255) | (v << 8) : v;
+        else
+            dma.count = dma.reload = dma.flip ? (dma.reload & 255) | (v << 8) : v;
+        dma.flip = !dma.flip;
+        break;
+    case 0x0a:
+        // The VOC driver masks DMA channel 1 before reusing the sample buffer.
+        if ((v & 3) == 1)
+            dma.masked = (v & 4) != 0;
+        break;
+    case 0x0b:
+        if ((v & 3) == 1)
+            dma.auto_init = (v & 0x10) != 0;
         break;
     case 0x0c:
-        dsp.flip = 0;
+        dma.flip = false;
+        break;
+    case 0x0d:
+        dma.flip = false;
+        dma.masked = true;
+        break;
+    case 0x0e:
+    case 0x0f:
+        dma.masked = p == 0x0f && (v & 2);
         break;
     case 0x83:
 #ifdef DOS_DMA_24BIT
@@ -227,9 +280,9 @@ static int sound_read(unsigned p) {
         return dos_midi_read_data();
     if (p == 0x331)
         return dos_midi_read_status();
-    if (p == 3) {
-        unsigned n = (dsp.remaining - 1) >> (dsp.flip * 8);
-        dsp.flip ^= 1;
+    if (p == 2 || p == 3) {
+        unsigned n = (p == 2 ? dsp.addr : dma.count) >> (dma.flip * 8);
+        dma.flip = !dma.flip;
         return n & 255;
     }
     if (p >= 0x210 && p <= 0x28f) {
@@ -263,7 +316,9 @@ static void audio_advance(unsigned us) {
 #ifdef DOS_CD_AUDIO
         cd_mix(rate, &l, &r);
 #endif
-        if (dsp.remaining) {
+        if (!dsp.started && dsp_ready())
+            dsp_start();
+        if (dsp_ready()) {
             if (!dsp.silent) {
                 int pcm = ((dsp.adpcm ? dsp.decoder.sample : dma_byte()) - 128) * 160;
                 l += pcm;
@@ -271,12 +326,12 @@ static void audio_advance(unsigned us) {
                 pcm_count++;
             }
             dsp.fraction += 1000000.0 / (rate * (256 - dsp.time_constant));
-            while (dsp.fraction >= 1 && dsp.remaining) {
+            while (dsp.fraction >= 1 && dsp_ready()) {
                 dsp.fraction -= 1;
                 // Each compressed byte lasts two sample periods, high nibble first.
                 if (!dsp.adpcm || !dsp.decoder.pending)
-                    dma_advance();
-                if (dsp.adpcm && dsp.remaining)
+                    dsp_advance();
+                if (dsp.adpcm && dsp_ready())
                     sb_adpcm4_next(&dsp.decoder, dsp.decoder.pending ? 0 : dma_byte());
             }
         }

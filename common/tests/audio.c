@@ -45,9 +45,12 @@ static void master_volume(uint8_t value) {
     send_bytes(data, sizeof data);
 }
 
+int test_dma(void);
+
 int main(void) {
     unsigned rate = dos_opl_init(OPL_GAME);
     dos_midi_init(false);
+    CHECK(test_dma() == 0);
     message(0x90, 60, 127);
     CHECK(dos_midi_count() == 0 && peak(64) == 0);
     CHECK(port_in8(NULL, 0x331) == 0xff);

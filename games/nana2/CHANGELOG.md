@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Play effects at the selected sample rate and stop reading at the end of the DMA buffer. The title sound previously continued into unrelated memory.
+
 ### Added
 
 - A [desktop port of 七英雄物語 II](README.md) with static translation of the DOS program, its packed resident code and the SB220 driver.

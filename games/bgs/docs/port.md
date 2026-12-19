@@ -42,6 +42,11 @@ additional blocks to the replays. The frame digests in `tests/frames.txt`
 are regression checks for the native display. The comparisons against the
 DOS program are separate from those frame checks.
 
+The departure replay starts the DSP before programming the DMA channel.
+It checks all 155 starts of the 523-byte effect at `480BEh` and 362,855
+mixed PCM frames. Cancelling a pending command on every address change
+left only 25 frames, which passed the previous nonzero audio check.
+
 ### Save-based verification
 
 **Complete** under the project's prepared-save criterion. The final campaign

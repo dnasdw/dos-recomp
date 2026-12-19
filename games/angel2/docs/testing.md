@@ -201,6 +201,21 @@ host uses pcrecomp's `sb_adpcm4` decoder and delivers the completion
 interrupt after the last low nibble so the driver can clear
 `DS:FB0E` and the player can save after healing.
 
+The `rest-160-solo` replay also checks the return to player control.
+In overlay 29 the DOS driver starts a 6,305-byte effect at `73BA0h`.
+After 77 ms, `27A7:0605` writes `05h` to port `0Ah` to mask DMA channel 1.
+The game reuses the buffer before the full sample would have finished.
+Ignoring the mask played those bytes as noise. At 49,716 Hz,
+the effect contributes 3,828 frames on top of the 29,826 frames from the
+startup probes and four menu clicks. The replay checks the combined count
+of 33,654 frames, down from 92,518.
+
+The `turn-two` replay checks that all ten starts of this effect use
+`73BA0h`. The driver programs a new address and unmasks the channel at
+`27A7:034C`. Once during this replay the next DSP play command arrives
+one tick later. Reprogramming the address must discard the paused transfer
+so it cannot advance the new address during that tick.
+
 ## Reading the evidence
 
 Open `index.html` under the printed `.work/angel2/verify-*/` directory. `passed.txt` contains the executable hash and results. Each scenario has an input `WAR0.TST`, a `replay.txt` event list, a `trace.txt` log and 640 × 350 top-down BGRX frames. Cases that save a result also have `WAR4.TST`. To inspect a starting position manually, run the executable inside that scenario directory and load the first slot.

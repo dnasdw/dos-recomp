@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Honor DMA channel masking while the sound driver sets up its looping sample buffer.
+
 - Switch discs without the insert-disc message or Space confirmation. Check the mounted disc during the story and verify menu loads in both directions.
 
 ### Added

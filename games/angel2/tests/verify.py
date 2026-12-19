@@ -567,6 +567,15 @@ class Replay:
         )
         if log.count("rb WAR0.TST ") < 2:
             raise RuntimeError(f"{name}: slot was not loaded")
+        if name == "rest-160-solo":
+            # 77 ms before the DMA mask adds 3,828 frames to the startup
+            # probes and four menu clicks shared with rest-160-pair.
+            expect(log.count("PCM 73ba0 6305"), 1, name)
+            expect(" PCM 33654 peak " in log, True, f"{name} turn audio")
+        if name == "turn-two":
+            # One unmask precedes the DSP command by a tick. The old transfer
+            # must not consume the first five bytes of the new effect.
+            expect(log.count("PCM 73ba0 6305"), 10, f"{name} DMA starts")
         for t in frames:
             data = (self.run / f"frame{t}.raw").read_bytes()
             digest = hashlib.sha256(data).hexdigest()

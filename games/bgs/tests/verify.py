@@ -289,7 +289,10 @@ def check(exe, game, work):
     inputs = depart() + advance(36000, 87000) + [frame(34000), frame(87000)]
     trace = replay(exe, run, events(inputs))
     assert "exit 7 status 02" in trace and "rb GSSRC200.SCC" in trace
-    assert re.search(r"PCM [1-9]\d* peak [1-9]\d*\nMIDI [1-9]", trace)
+    # Each play command precedes the DMA address. A stale address can
+    # produce a few frames of noise and still pass a nonzero PCM check.
+    assert trace.count("PCM 480be 523\n") == 155
+    assert re.search(r"PCM 362855 peak [1-9]\d*\nMIDI [1-9]", trace), trace[-300:]
     expect(run, 34000, "8f6529608067202ca309fcafd5841f9038829e34410d8621b8578c96cf81640c")
     expect(run, 87000, "d6dc6d93fc83e998fad3cb6fe53b3654044199fb505387dd0d915106d3375f27")
 

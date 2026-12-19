@@ -30,6 +30,13 @@ In a separate test copy, pointing the second CUE at the first ISO caused
 the title load to exit with status 1 and report a failed `SHK3.YIN` check
 on disc two.
 
+## Sound buffer
+
+The driver sets DMA channel 1 to mode `59h`. Its 896-byte buffer repeats
+while the DSP processes a 65,536-byte request. The shared mixer reloads
+the DMA address and count at the end of each lap. The game reads the
+current count from port 3. Only finishing the DSP request raises IRQ7.
+
 ## Coverage
 
 Run these commands from the project root on the Simplified Chinese two-disc

@@ -31,7 +31,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [天晴傳](games/orfd/README.md) | `orfd` | [Changelog](games/orfd/CHANGELOG.md) | [73.07%](games/orfd/docs/port.md#coverage) | 100% | Complete |
 | [Hiōden II (绯王传2)](games/hio2/README.md) | `hio2` | [Changelog](games/hio2/CHANGELOG.md) | [75.67%](games/hio2/docs/port.md#coverage) | 100% | Complete |
 | [TunTown (阿猫阿狗)](games/tuntown/README.md) | `tuntown` | [Changelog](games/tuntown/CHANGELOG.md) | [45.19%](games/tuntown/docs/port.md#coverage) | 100% | Complete |
-| [七英雄物語 II](games/nana2/README.md) | `nana2` | [Changelog](games/nana2/CHANGELOG.md) | [68.08%](games/nana2/docs/port.md#coverage) | 100% | Complete |
+| [七英雄物語 II](games/nana2/README.md) | `nana2` | [Changelog](games/nana2/CHANGELOG.md) | [68.07%](games/nana2/docs/port.md#coverage) | 100% | Complete |
 | [轩辕圣战录](games/xys/README.md) | `xys` | [Changelog](games/xys/CHANGELOG.md) | [31.74%](games/xys/docs/port.md#coverage) | 100% | Complete |
 | [侠客英雄传3](games/shk3/README.md) | `shk3` | [Changelog](games/shk3/CHANGELOG.md) | [50.63%](games/shk3/docs/port.md#coverage) | 100% | Complete |
 | [Magic Dynasty (风雪江山)](games/dynasty/README.md) | `dynasty` | [Changelog](games/dynasty/CHANGELOG.md) | [60.94%](games/dynasty/docs/port.md#coverage) | 100% | Complete |

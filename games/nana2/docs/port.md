@@ -36,13 +36,13 @@ uv run --locked build.py nana2 --game "$game" --verify --package-assets
 
 The first command writes [coverage reports](../../../docs/build.md#guest-block-coverage) under `.work/nana2/coverage-*/`. The second builds a regular executable and repeats the normal replays. Every case runs on an isolated copy. The campaign save and its cold reload share one copy. The credits and subsequent gallery and music menu checks share another.
 
-**Windows x64, 2026-12-19.** Save-based verification is **Complete** for the release above. The 204 gameplay replays used normal startup, with no special entries and no excluded blocks. Each address counts once in the union. The DOS comparisons covered the entire inventory, including all 2,075 blocks missed during gameplay.
+**Windows x64, 2026-12-19.** Save-based verification is **Complete** for the release above. The 204 gameplay replays used normal startup, with no special entries and no excluded blocks. Each address counts once in the union. The DOS comparisons covered the entire inventory, including all 2,076 blocks missed during gameplay.
 
 | Module | Gameplay | Special | DOS comparisons | Union | Eligible |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 0 · SB220 | 250 (82.51%) | 0 | 303 | 303 | 303 |
-| 1 · NANA2 and its resident code | 4,176 (67.38%) | 0 | 6,198 | 6,198 | 6,198 |
-| Total | 4,426 (68.08%) | 0 | 6,501 | 6,501 (100%) | 6,501 |
+| 1 · NANA2 and its resident code | 4,175 (67.36%) | 0 | 6,198 | 6,198 | 6,198 |
+| Total | 4,425 (68.07%) | 0 | 6,501 | 6,501 (100%) | 6,501 |
 
 ### Replay evidence
 
@@ -55,6 +55,16 @@ The [routes](../tests/routes.py) use timed mouse motion, button presses and rele
 | Skills, escorts, traps, decoys, bridge controls, defeat and retry | 180 | 4,350 | 66.91% |
 | Map scrolling, cancelled moves, reinforcements and stage transitions | 198 | 4,416 | 67.93% |
 | Healing, in-battle reload, lateral mouse input and objective boundaries | 204 | 4,426 | 68.08% |
+| Same saves with DMA terminal count enforced | 204 | 4,425 | 68.07% |
+
+The title replay plays `EFFECT/079.EFC` at 8 kHz. The routine at
+`6097:048C` reads the DMA count from `CS:021A` and the DSP length from
+`DS:021A`. The DSP asks for 38,014 bytes, but the DMA channel supplies
+only 1,601. Both bytes after DSP command 48h belong to the block size.
+Treating the low byte as command 40h changed the sample rate. The replay
+now checks 9,950 mixed PCM frames. Reaching the DMA limit before the DSP
+block ends no longer triggers a false completion interrupt. The IRQ7
+handler at `6097:03B1` remains covered by DOS comparison path 2,314.
 
 The following checkpoints exercise conditions visible to the player.
 
@@ -77,7 +87,7 @@ The inventory retains every discovered block. The following counts are from the 
 
 | Segment | Missed | Why further save-based testing is limited |
 | --- | ---: | --- |
-| `6097` | 1,713 | At `0639` the graphics driver tests bit 4000h in the word at header offset 14. All 132 DA1 and 278 DAA entries in the four archives have this bit set. The other decoder's seven unrolled loops account for 1,617 distinct unhit entry points. The remaining 96 include other graphics commands and device branches. Changing a battle save cannot change those asset headers. |
+| `6097` | 1,714 | At `0639` the graphics driver tests bit 4000h in the word at header offset 14. All 132 DA1 and 278 DAA entries in the four archives have this bit set. The other decoder's seven unrolled loops account for 1,617 distinct unhit entry points. The remaining 97 include other graphics commands and device branches. Changing a battle save cannot change those asset headers. |
 | `1306` | 162 | Includes the script failure tones at `0074–0338`, uncommon stream and display operations and optional startup controls. Horizontal minimap panning at `51DE` requires at least 39 columns. The 43 maps are 19 or 38 columns wide. Vertical panning and its boundaries were exercised. |
 | `1017` | 61 | Includes unused AI dispatch routines, fallback targets, damage extremes and failed selections. None of the active non-party records in the 43 deployments selects AI 4, 5, 7 or 10–12 at `19DA`. Forcing arbitrary behaviour codes would create artificial units. |
 | `0300` | 53 | Other driver service requests, MIDI stream types, timing and installation conditions, including a SysEx path at `0D8C`. Music selection is constrained by this release's tracks. |

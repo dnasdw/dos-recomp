@@ -12,18 +12,7 @@ static unsigned first_track, last_track, track_count;
 
 #define memory (dos32_mem(0))
 #include "cdrom.h"
-static void dma_wrap(int *left, int *right);
-#define DOS_PCM_MIX dma_wrap
 #include "sound.h"
-
-// The guest programs DMA channel 1 in auto-initialize mode. The DSP
-// requests 65536 bytes but the 8237 repeatedly plays the much smaller
-// mixing buffer. The guest mixer reads the remaining count at port 3.
-static unsigned start, count;
-static void dma_wrap(int *left, int *right) {
-    if (count && dsp.addr == ((start + count) & 65535))
-        dsp.addr = start;
-}
 
 SDL_IOStream *disc_file(const char *name) { return cd_open(name); }
 
@@ -97,28 +86,13 @@ void select_disc(unsigned n) {
 static int sb_read(uint32_t port, uint8_t *v) {
     if (port != 3 && (port < 0x220 || port > 0x22f))
         return 0;
-    if (port == 3 && count) {
-        *v = (count - 1 - ((dsp.addr - start) & 65535)) >> (8 * dsp.flip);
-        dsp.flip ^= 1;
-    } else
-        *v = sound_read(port);
+    *v = sound_read(port);
     return 1;
 }
 
 static int sb_write(uint32_t port, uint8_t v) {
-    if (port == 3) {
-        if (!dsp.flip)
-            count = v;
-        else {
-            count += (v << 8) + 1;
-            start = dsp.addr;
-        }
-        dsp.flip ^= 1;
-        return 1;
-    }
-    if (port == 0x0a || port == 0x0b)
-        return 1;
-    if (port != 2 && port != 0x0c && port != 0x83 && (port < 0x220 || port > 0x22f))
+    if (port != 2 && port != 3 && (port < 0x0a || port > 0x0f) && port != 0x83 &&
+        (port < 0x220 || port > 0x22f))
         return 0;
     sound_write(port, v);
     return 1;

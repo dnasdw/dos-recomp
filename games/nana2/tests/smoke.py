@@ -47,5 +47,8 @@ def check(exe, game, work):
     assert digest(run / "N2TMR.DAT") == "35f151424ef268b0e9d10db422b967d5db851fafdaeadda02a35e2061b6d0794"
     trace = replay(exe, run, events(title() + click(22500), [10000, 26000]))
     assert "vector 08=0300:0118" in trace and "vector 0f=6097:03b1" in trace
-    assert "rb D.DL1" in trace and "PCM 0 peak" not in trace
+    # The driver requests 38,014 bytes from the DSP, but DMA is limited to
+    # the 1,601 samples in 079.EFC. At 8 kHz these last 9,950 mixer frames.
+    assert "rb D.DL1" in trace and "rb effect/079.efc" in trace
+    assert " PCM 9950 peak " in trace, trace[-300:]
     assert digest(run / "frame10000.raw") == "4cf69b870507c2b7b5bc5f0b64aef828a10aa5ca32f7376f872a8df7121fae8b"
