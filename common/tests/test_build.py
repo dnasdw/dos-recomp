@@ -34,33 +34,84 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertIn(option, result.stderr)
 
-    def test_checkout_uses_pin_and_preserves_edits(self):
-        with tempfile.TemporaryDirectory(dir=build.WORK) as tmp:
-            upstream = Path(tmp) / "local origin"
-            dest = Path(tmp) / "checkout"
-            branch = "dos-recomp"
-            repo = pygit2.init_repository(upstream, initial_head=branch)
+
+class CheckoutTests(unittest.TestCase):
+    branch = "dos-recomp"
+
+    def setUp(self):
+        tmp = self.enterContext(tempfile.TemporaryDirectory(dir=build.WORK))
+        self.upstream = Path(tmp) / "local origin"
+        self.dest = Path(tmp) / "checkout"
+        pygit2.init_repository(self.upstream, initial_head=self.branch).free()
+        self.pin = self.commit(self.upstream, "pinned")
+        self.later = self.commit(self.upstream, "later")
+        self.checkout(self.pin)
+
+    def commit(self, path, content):
+        repo = pygit2.Repository(path)
+        try:
             signature = pygit2.Signature("Test", "test@example.org")
-            parents = []
-            for content in ("pinned", "later"):
-                (upstream / "file").write_text(content)
-                repo.index.add("file")
-                tree = repo.index.write_tree()
-                head = repo.create_commit("HEAD", signature, signature, content, tree, parents)
-                if not parents:
-                    pin = head
-                parents = [head]
+            (path / "file").write_text(content)
+            repo.index.add("file")
+            repo.index.write()
+            tree = repo.index.write_tree()
+            parents = [] if repo.head_is_unborn else [repo.head.target]
+            return repo.create_commit("HEAD", signature, signature, content, tree, parents)
+        finally:
             repo.free()
-            cmd = [sys.executable, build.ROOT / "cmake/checkout.py", upstream, branch, str(pin), dest]
-            env = dict(os.environ, PATH="")
-            subprocess.run(cmd, env=env, check=True)
-            local = pygit2.Repository(dest)
-            self.assertEqual(local.head.target, pin)
-            self.assertEqual(local.branches[branch].upstream.target, head)
-            local.free()
-            self.assertEqual((dest / "file").read_text(), "pinned")
-            (dest / "file").write_text("local edit")
-            result = subprocess.run(cmd, env=env, capture_output=True, text=True)
+
+    def checkout(self, revision, error=None):
+        cmd = [sys.executable, build.ROOT / "cmake/checkout.py", self.upstream, self.branch,
+               str(revision), self.dest]
+        result = subprocess.run(cmd, env=dict(os.environ, PATH=""), capture_output=True, text=True)
+        if error is None:
+            self.assertEqual(result.returncode, 0, result.stderr)
+        else:
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Refusing to replace", result.stderr)
-            self.assertEqual((dest / "file").read_text(), "local edit")
+            self.assertIn(error, result.stderr)
+
+    def assert_checkout(self, revision, content, upstream=None):
+        repo = pygit2.Repository(self.dest)
+        try:
+            self.assertEqual(repo.head.target, revision)
+            self.assertEqual((self.dest / "file").read_text(), content)
+            if upstream:
+                self.assertEqual(repo.head.shorthand, self.branch)
+                self.assertEqual(repo.branches[self.branch].upstream.target, upstream)
+                self.assertFalse(repo.status())
+        finally:
+            repo.free()
+
+    def test_upgrade_fetches_pin_and_reuses_cached_revisions_offline(self):
+        self.assert_checkout(self.pin, "pinned", self.later)
+        updated = self.commit(self.upstream, "updated")
+        tip = self.commit(self.upstream, "newest")
+        self.checkout(updated)
+        self.assert_checkout(updated, "updated", tip)
+        self.upstream.rename(self.upstream.with_name("offline"))
+        self.checkout(self.pin)
+        self.assert_checkout(self.pin, "pinned", tip)
+        self.checkout(updated)
+        self.assert_checkout(updated, "updated", tip)
+
+    def test_local_edits_only_block_a_revision_change(self):
+        (self.dest / "file").write_text("local edit")
+        self.checkout(self.pin)
+        self.checkout(self.later, error="local changes")
+        self.assert_checkout(self.pin, "local edit")
+
+    def test_untracked_files_block_update(self):
+        extra = self.dest / "notes"
+        extra.write_text("keep me")
+        self.checkout(self.later, error="local changes")
+        self.assert_checkout(self.pin, "pinned")
+        self.assertEqual(extra.read_text(), "keep me")
+
+    def test_local_commit_is_preserved(self):
+        local = self.commit(self.dest, "unpublished")
+        self.checkout(self.later, error="commits outside")
+        self.assert_checkout(local, "unpublished", self.later)
+
+    def test_missing_pin_leaves_checkout_intact(self):
+        self.checkout("1" * 40, error="is not on origin/")
+        self.assert_checkout(self.pin, "pinned", self.later)

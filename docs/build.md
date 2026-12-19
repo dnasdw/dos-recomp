@@ -101,7 +101,9 @@ The separate [dependency project](../cmake/CMakeLists.txt) runs on the build hos
 
 On first use, CMake calls pygit2 to clone [soarqin/pcrecomp](https://github.com/soarqin/pcrecomp/tree/dos-recomp) into a staging directory. The clone uses HTTPS. The local `dos-recomp` branch tracks `origin/dos-recomp` and starts at the commit in [`cmake/pcrecomp.rev`](../cmake/pcrecomp.rev), even if the remote branch has advanced. The helper moves the prepared checkout into `.work/deps/pcrecomp/`.
 
-Later builds reuse that checkout without pulling, switching branches or discarding edits. Before importing a generator, `build.py` checks that HEAD matches the pin. If the revision differs, preserve local work by moving the checkout aside before retrying. The script never searches a sibling checkout.
+The desktop window and command-line launcher reuse the checkout when HEAD matches the pin, including any local edits. If you unpack a newer release over an older one, the next build automatically switches a clean checkout to the pinned commit. It fetches `origin/dos-recomp` only if the local branch history does not yet contain the pin.
+
+If a switch is needed, local edits, untracked files, a Git operation in progress or commits outside `origin/dos-recomp` stop the build. Save your changes or move the checkout aside before retrying. The launcher leaves other local branches intact and uses a detached HEAD if a different branch was checked out.
 
 Desktop builds use the pinned SDL headers and [prebuilt SDL libraries](../cmake/desktop-sdl.cmake) for the selected architecture. CMake checks each archive against SHA-256 and caches it under `.work/deps/desktop/`. Windows uses the SDL project's import library and DLL. Linux and macOS use conda-forge packages, extracted directly by CMake without installing Conda. Linux SDL loads its display and audio drivers at runtime. Web and mobile builds still compile SDL from source.
 

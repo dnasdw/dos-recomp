@@ -126,6 +126,8 @@ def configure(source, dest, *options):
 def prepare(cd_audio=False):
     if not WORK.resolve().is_relative_to(ROOT):
         raise SystemExit(".work must be inside this project")
+    if not PC.parent.resolve().is_relative_to(ROOT):
+        raise SystemExit(f"External dependency directory is unsupported: {PC.parent.resolve()}")
     WORK.mkdir(exist_ok=True)
     for name in ("TEMP", "TMP", "TMPDIR"):
         os.environ[name] = str(WORK)

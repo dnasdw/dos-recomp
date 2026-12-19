@@ -24,11 +24,9 @@ set(pc_url https://github.com/soarqin/pcrecomp.git)
 if(NOT DOS_PYTHON)
     message(FATAL_ERROR "Run the dependency project via build.py")
 endif()
-if(NOT EXISTS "${deps}/pcrecomp" AND NOT IS_SYMLINK "${deps}/pcrecomp")
-    execute_process(COMMAND "${DOS_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/checkout.py"
-        "${pc_url}" "${pc_branch}" "${pc_revision}" "${deps}/pcrecomp"
-        COMMAND_ERROR_IS_FATAL ANY)
-endif()
+execute_process(COMMAND "${DOS_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/checkout.py"
+    "${pc_url}" "${pc_branch}" "${pc_revision}" "${deps}/pcrecomp"
+    COMMAND_ERROR_IS_FATAL ANY)
 
 local_package(pcrecomp pcrecomp)
 local_package(SDL3 SDL-3.2.30
