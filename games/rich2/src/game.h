@@ -1,0 +1,15 @@
+#define GAME_TITLE "大富翁 2"
+#define GAME_ID "RICH2"
+#define GAME_ARCHIVE "DATA.PAK"
+#define IMAGE_COUNT 2
+#define SCREEN_WIDTH 320
+#define SCREEN_HEIGHT 200
+#define MOUSE_SCALE 2
+#define BLOCKS_PER_MS 1800
+#define BIOS_KEYBOARD 1
+#define DOS_READONLY_ASSETS 1
+#define DOS_REUSE_MEMORY 1
+#define DOS_DSP_E2 1
+#define MOUSE_SCALE_Y 1
+#define DOS_MOUSE_CURSOR 1
+#define DOS_INTERRUPT_HOOK 1

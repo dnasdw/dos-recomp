@@ -14,6 +14,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Dark Seraphim (黑暗天使)](games/darkag/README.md) | `darkag` | [Changelog](games/darkag/CHANGELOG.md) | [81.65%](games/darkag/docs/port.md#extended-coverage) | 100% | Complete |
 | [Sangokushi Eiketsuden (三国志英杰传)](games/reko3/README.md) | `reko3` | [Changelog](games/reko3/CHANGELOG.md) | [73.31%](games/reko3/docs/port.md#extended-coverage) | 100% | Complete |
 | [Taikou Risshiden (太阁立志传)](games/taikou/README.md) | `taikou` | [Changelog](games/taikou/CHANGELOG.md) | [49.56%](games/taikou/docs/port.md#coverage) | 100% | Complete |
+| [Richman 2 (大富翁 2)](games/rich2/README.md) | `rich2` | [Changelog](games/rich2/CHANGELOG.md) | [67.28%](games/rich2/docs/port.md#coverage) | 100% | Complete |
 | [Richman 3 (大富翁 3)](games/rich3/README.md) | `rich3` | [Changelog](games/rich3/CHANGELOG.md) | [73.92%](games/rich3/docs/port.md#extended-replay-coverage) | 100% | Complete |
 | [Legend of the Galactic Heroes IV EX (银河英雄传说 IV EX)](games/gin4ex/README.md) | `gin4ex` | [Changelog](games/gin4ex/CHANGELOG.md) | [52.70%](games/gin4ex/docs/checkpoints.md#extended-coverage) | 100% | Complete |
 | [Romance of the Three Kingdoms IV with Power Up Kit (三国志 IV 威力加强版)](games/san4pk/README.md) | `san4pk` | [Changelog](games/san4pk/CHANGELOG.md) | [53.02%](games/san4pk/docs/port.md#extended-coverage) | 100% | Complete |
