@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [20261220]
 
 - Vary commands after prolonged battles from flags 221, 271 and 320.
 - Extend the flag 320 battle through the next order menu and combat rounds.

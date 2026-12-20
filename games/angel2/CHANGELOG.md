@@ -4,7 +4,7 @@ All notable changes to [Empire of the Angel II](README.md) are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [20261220]
 
 ### Added
 

@@ -1,6 +1,6 @@
 # Hiōden II changelog
 
-## Unreleased
+## [20261219]
 
 - Restore battle sounds with Y13 selected. The resident HIOSYS driver now receives the Sound Blaster detection and playback interrupts.
 
