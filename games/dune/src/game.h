@@ -1,0 +1,13 @@
+#define GAME_TITLE "沙丘魔堡"
+#define GAME_ID "Dune"
+#define GAME_ARCHIVE "DUNE386.HSQ"
+#define IMAGE_COUNT 3
+#define SCREEN_WIDTH 320
+#define SCREEN_HEIGHT 200
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 2000
+#define DOS_TICKS_PER_MS 2
+#define DOS_VGA_70HZ
+#define DOS_READONLY_ASSETS
+#define DOS_DSP_IRQ 15
+#define DOS_BIOS_SERVICE
