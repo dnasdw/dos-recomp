@@ -220,6 +220,41 @@ CASES.update({
 })
 
 
+# Repeated rests trigger an invasion in November 187. Keep the original
+# city save for both branches and choose an officer only in the second.
+def months(count):
+    return ([(500, 347)] + [ENTER] * 12) * count
+
+
+def mobilize(row):
+    return months(9) + [(209, 160), 16950, (165, row), 17200, (491, 161),
+                        17450, (438, 193)]
+
+
+CASES.update({
+    "border_winter": (months(18), 1, CASES["border"][2], 31130),
+    "winter_orders": (months(15), 1, {23: 199, 211: 199, 25: 11, 213: 11}, 26255),
+    "disloyalty": (months(12), 1, CASES["loyalty"][2], 21380),
+    "divided_realm": (months(15), 1, ownership(20), 26255),
+    "undefended": (mobilize(192) + [18100, (515, 118), 19000, (577, 294), 24500], 1, {}, 24500),
+    "city_defense": (
+        mobilize(214) + [step for i in range(50) for step in (17700 + 22 * i, (368, 160))]
+        + [19000, (515, 118), 19900, (577, 294), 28000, ENTER, 32500],
+        1, {}, 32500,
+    ),
+})
+
+
+# Vary the defending force, then return to the map and issue nine
+# further monthly orders. All three routes load the original city slot.
+for companies in (20, 70, 100):
+    assignment = [step for i in range(companies) for step in (17700 + i * 22, (368, 160))]
+    after = [20200, (515, 118), 21100, (577, 294), 29800] + [ENTER] * 32 + [42200]
+    CASES[f"defense_{companies}"] = (
+        mobilize(214) + assignment + after + months(9) + [58500], 1, {}, 58000,
+    )
+
+
 def check(exe, game, work, reload, city, world):
     def group(names):
         directory = runs.directory(work, "orders-")
@@ -241,6 +276,10 @@ def check(exe, game, work, reload, city, world):
             # Slot content is personal to the installation. The options
             # checkpoint covers the audio toggle before displaying the list.
             commands = (start + events + f"{tick} f\n{end} q\n").splitlines()
+            if name == "city_defense":
+                commands.extend(["19600 f", "22000 f"])
+            if name.startswith("defense_"):
+                commands.append("24500 f")
             commands.sort(key=lambda line: int(line.split()[0]))
             (directory / f"frame{tick}.bmp").unlink(missing_ok=True)
             trace = runs.replay(exe, directory, "\n".join(commands) + "\n", timeout=240)
@@ -259,7 +298,12 @@ def check(exe, game, work, reload, city, world):
                         or struct.unpack_from("<I", data, 229)[0] != gold - 5000 * built
                         or ("pcm=0 " in trace) == built):
                     raise AssertionError((name, "bridge cost, count or sound"))
-            if name == "melee" and "pcm=0 " in trace:
+            if name == "city_defense":
+                frame(directory, 19600, "f2db83fc79b03412e7b62084544126a188650ce56a73625ba87fa67f3b0d3d0d")
+                frame(directory, 22000, "6dc5e879fb54f136dc221b3a650d8a54394b063f53de0f2c3eec533985b46aac")
+            if name.startswith("defense_"):
+                frame(directory, 24500, HASHES[name + "_battle"])
+            if name in ("melee", "city_defense") and "pcm=0 " in trace:
                 raise AssertionError("Missing attack sound")
             try:
                 frame(directory, tick, HASHES[name])
@@ -281,6 +325,18 @@ def check(exe, game, work, reload, city, world):
 
 
 HASHES = {
+    "defense_20_battle": "775f7df2bb0cfbfbc1055e0f992108ccaeaebcca53b9c9c5581fab4c821d36c5",
+    "defense_20": "5f2d75b061bd5be450c9b5e1b4e60db308f656f5cae75711f0fedd5cdebcd9d0",
+    "defense_70_battle": "8e7ae9fa8bdcf05cf4216b0773b653aa65864c23eee6bbb343c64dbb5dcef314",
+    "defense_70": "bc7b55680a54ca8728022b35883616f288fb3edc8df698dd3b911cecb24f68d7",
+    "defense_100_battle": "39f410cc9bcffe4a71ce9235bcc75df05782ab9175e4319cda3744840802cac9",
+    "defense_100": "dc1cfbf5c43d914f99c8d06ce19f1ecf4c36d1b8156b2065142afb5e71b76f5d",
+    "border_winter": "8fa771e305c3a5ca645a0f6886c3b44a32bca87ef80580db568c5f5fdb00d491",
+    "winter_orders": "178f429999c0b90977b6801fe8091060816fee3e6a2d93e22cde224187eaa17e",
+    "disloyalty": "8db271e0cb971092e9d81e31aea40050de85112864bc0587a840681946575104",
+    "divided_realm": "903b35b63e9b2956c51222bab25bf96983274d978610003fd6a57e543112a06b",
+    "undefended": "e46f5aa917bc83e5c227f561b3878af1883837344e06039692bdb534b9c91cc6",
+    "city_defense": "a4ec6afb706259d19dbde8030c26281ae5dd29988baa7523a4abfbff929e0099",
     "inventory": "f6f29f42ef0be3f96a30d6500299e01f0afe550ef122d8d4890a997f722f159c",
     "six_months": "7a79a5b3bd368f44fd21b2565f394d590bf92070f299b2fbf0eb63d54ba623a3",
     "unification": "664d40fff2c87a2aa339568a946e9651aeb73e68bc6b1ada53478f56eb50b3fa",
@@ -290,29 +346,29 @@ HASHES = {
     "monthly_events": "0653fabb4da2b39e96d39ae3fa8e9eaeec57b454cbd3905ef30382c9d98eb027",
     "new_ruler": "9154429fe787935ca61d0b3db66ccb040f672eb41b36b12992073ce6d13149c6",
     "vacant_city": "754ca35099177ef01351ad2010deedf53e1b952a813a3321c952fcbc11924b79",
-    "residence": "6e023ebeed768f077def03478d591e0591b786427251648bc4b77b9fe4e1ec9c",
-    "audience": "7dc4b34ce11a2eac9a637975aacf4a028bc45783a09a8b6d81abf733fbccf5fa",
-    "budget": "1639bd4109f252e2eda1e3a66d27ad2ac7400307259db8753efc9df64fe269f4",
-    "levy": "2b060decc40d1ebbba4251ddbde8ad43639f9211525ea3198a9fa2472148e63c",
-    "training": "8a504cb2be22d3deca92c91a440d294ed7f763c858505cbf5b1bc5a977920aed",
-    "campaign": "a3dac31def9d187c37d20aa099610a6e00af3f725505908098d3608849a68a54",
-    "disband": "f5b34b5c5ffd5e92f6a21a07bb4f67505cb1b9cbe7fdfd69ca0181e5635ed07d",
-    "arms": "8a504cb2be22d3deca92c91a440d294ed7f763c858505cbf5b1bc5a977920aed",
-    "reward": "92731ca30cc2347438a692ac56173eb7c0cdbc307ba292603ffb3bbe8dff030c",
-    "relief": "aa3001a19c72f4e4cf8fa4474e102de8b91713606c1f7ef19bb186d9190a4af5",
-    "dismiss": "3c2eda3a3cc60028c8bec81f5c540a12d6f3a8db76a523c27ac1471e74da9926",
-    "recruit": "b284898a2579a4fd4782be9f923a1d1f3ccfcea75478ac03b916081ca86d7f13",
-    "tax": "5d90b7d12409cb0d4a3aa5ccb7296e2763b2fa62ddd088e741d1454e2af87e15",
-    "transfer": "80463e5ea3613e34275d1fdaa4f696858e4a99bbcd0dfda37f64be1bcbfb181b",
-    "trade": "e743f0b04f08762daf9ddec4071a45ad71023b6fdd0079bf67f907fc3a3f1f18",
-    "alliance": "f724ee304cb08ab054f63a2fa4253758e471ca5279eb3182bacc2fa344fd3464",
-    "offensive_pact": "c484610ff2ccc12516f1c3579fd53a02c3e8962a07a525fe2b812970cee701d6",
-    "aid": "c484610ff2ccc12516f1c3579fd53a02c3e8962a07a525fe2b812970cee701d6",
-    "ceasefire": "c484610ff2ccc12516f1c3579fd53a02c3e8962a07a525fe2b812970cee701d6",
-    "exchange": "1f0cea266258340486ff7b177166bebae6cdce457e7e313ac38c7849dfe9d4c7",
-    "tribute": "16e956ac56dbe397b825ef6bc2dd6c28e8154eb52224b3af5f05c6f4f2b5bfa9",
-    "surrender": "29abcdfa6f7e279a9cfd28ffa980b6a7b0e887e8784703ca1bc728b60e62606a",
-    "relations": "bab5befee332fec3aac8ffc88bdcc159241fb106eb4914fc89bd319a040a5d29",
+    "residence": "dd201946908606d4952e6f9035c6ac81c78a15cb6337b7a23c6637e807e82582",
+    "audience": "0e71de673b2aa26aaf6c6b1ac2809fab4ba835a03c226bfd7f4ef1bbcbadf870",
+    "budget": "2f142bf6f73b4a229bdc27f1b136ec8d2a1b1aceba4d6f6d4a9fc437be570f14",
+    "levy": "389d0227c5fc74ab4005d67b1f85da87c48612b1dd48dc1bcd2a99b2e085eec8",
+    "training": "24ee4752ecd1b349e55866dff343d52d7cc3a10c665e77abb8ff9e4adf0f4a89",
+    "campaign": "37dc8730608f9715c1467036c2e2a48c4c975b377bb8ff7692abc6d4a1910f21",
+    "disband": "d39eec7c46dd16fc359a5fd8c6ce43fb1ce10c5c26597b03591222b9e3980994",
+    "arms": "24ee4752ecd1b349e55866dff343d52d7cc3a10c665e77abb8ff9e4adf0f4a89",
+    "reward": "723b05d4a4395a5edfea8d5f5e639f67d4e755954b28321367c7947431ab0a41",
+    "relief": "1f822ad6629c746068d599f12464f948f891d206cc7e8ad9d365606e47050467",
+    "dismiss": "0197251db7ffb91223fa83e34d44ef35c3031bc7eb6e0f68dd9a16879212dff1",
+    "recruit": "758181600efa2a8a39c9753b60c03d669a9eef85936cfa3d61f33f45cd4dc1af",
+    "tax": "5ce1ca9f82c963a9692607700a06089b0481c0af69bb13408e8da1f8921e45c2",
+    "transfer": "a7a1d7de982de8b342924a1ea748d8ff905932873788c94b22a5a897eaf93811",
+    "trade": "b24698118fa3765842a7fcf0347d8edfc697c895bf8e15746c1d48b630d3545a",
+    "alliance": "5320fd9b538c6bb92987f0caa3f15a58c115ab2bde12fb4ee6d9a5d74be27ac3",
+    "offensive_pact": "27fce0469f5c516142acc41923af24b597d3e8d30df7dd5a52bd264c6e2471bb",
+    "aid": "27fce0469f5c516142acc41923af24b597d3e8d30df7dd5a52bd264c6e2471bb",
+    "ceasefire": "27fce0469f5c516142acc41923af24b597d3e8d30df7dd5a52bd264c6e2471bb",
+    "exchange": "13ec3e50233cdd8d19332fdc40bbab4207cbe0481c59342b98857124c63a6563",
+    "tribute": "ace284f373a69c724460d69d4347ebb5b2801d7e6def564414347d3ce9af9976",
+    "surrender": "f11720e4cb1d4c57258892e440f99ee4b477f257019adb53dc76705f5f2ba7bc",
+    "relations": "938c635c42c1be893b9a42b82d47173ac1bdca9c976b3630c28ef86d92551f21",
     "cavern": "8f9f4f199f3bbb69af25c7ba3b7a03e1272b6f9941b8c3ce03b1127f29a03885",
     "village": "949b5e1ade8bbef197b7afc9e961f17e23bf82086bed1198ce55c0fbe981fecb",
     "gold": "10d28db017a452da6522e89535c7e1522aa691ee05efa39dab6566a01567de5d",
@@ -331,11 +387,11 @@ HASHES = {
     "empty_stores": "731b2c70dca71837528b0f3ef69aeb1941e8cd697ad1885ddd8cd6696c108d22",
     "low_supplies": "a1104e77f999b0c712e8cd3562074115963f6b9929d23fba2d0181f91c200eb3",
     "options": "a34e9110a6cea8426bfa7a69107d742385495c68c67517edaf94adff7573a0b9",
-    "adviser": "539e3d25ac5a5147b43574d52bc7cfcbdcd1e9866f1db5f6135ed9759b334b21",
-    "talent": "6dfa361341dfb2be7276b66d161ab2ba1a6b80cfaa4e69b1d6623b65f10c029a",
-    "military_advice": "7ecd578e1dd18b7ab03a02acdd42c5e3009b5ec74fd13f7b8019c5fa2f698342",
-    "diplomatic_refusal": "6eff4fffe8277d9505edd72ae563d7f36879944dadf277a63da2b9e5275bae21",
-    "sortie": "f0df1ba3b74ef0e6f9f53a721966cebeddee029fcb88d1a9cacce3b2ed7d6a8a",
+    "adviser": "984a75c58ba2a89ff103eb44ec7761f691e7dc7a00cba36534c94aeeb0a9e8a5",
+    "talent": "b9d9d5ddb3ab381bcf4d4bc1f1a70722de14d1f44f88196a614376f52ae4c582",
+    "military_advice": "cef7e809ea942215145a77cab909c632f9f2a95bcb7bf7c5869c7474da0f1d9f",
+    "diplomatic_refusal": "434cfbc703999c044e736ef7c76d9a0ac498a3fce6d97c850c32793b614d99dc",
+    "sortie": "2c02de7a5c3aecb479659e06886476d05333b8d2f470cd1ea5e7b920e39fbc43",
     "mountain_pass": "c1d96094040bf687a30e012e5cd5a17ac9da7ac7643e66d52c511b5c80d2c1f6",
     "melee": "bcff10b84ec5a425361bd2041ec4d43df5111a1ea7ca5b40d94919764a1ccdbc",
     "bridge_4999": "4700051bcd0a873331ef4a9ee614464032fa428b96655f146780c481869c383d",
@@ -344,16 +400,16 @@ HASHES = {
     "single_guard": "b0ff7d9f1da91ff0e6a3a6d13e277de67d4db7c8a9aec68b750e3f3ca835e2e3",
     "empty_garrison": "bc5942ba3053fa064690eaaa4ea67849eabab2986363470dabd3cd034aa628bf",
     "reinforced": "9ccad1e5fbb6ad606beaa2092fb81552862f22128880dd1b6360a216ddae7e6c",
-    "turn_to_host": "ee09562f55f453aeef4f2f2343d94b49ac8c125d34a9aa23420c956ed713c671",
+    "turn_to_host": "29bbfe32b169e78962515732d98327eb82991f5cc6da6b46a7e4f4d5f1d5caae",
     "border": "925df80d78a558464631a46748fd6423bdfe85adc0f63a8012f46e3981f2f0a5",
     "loyalty": "bdcdaa7315b49b9e9371bef8ab49a86e2c087b65c2bf7ca7452810dd5bd714e6",
-    "goods": "172f5abd43660149bb0f5b60e9cf43427b41c28e50da118ae8e9bf60f82de9f5",
+    "goods": "a6daeb2a61d45a058e7d9ee1d200a2d6e8d6dd0a01f0de257eba6be1ed739056",
     "remaining_time": "21f5252933fa7ed265eb1e2869fbc4319218082015840836532ef68cad90e19d",
-    "officer_list": "68aa22c70f3f6df902510d42007a5d51eb01868b56dcaee6ee3a6dca0397a51f",
+    "officer_list": "ab2539a84a14166b1198e020899589fe60a338dd8d9ced2ac200cc627d80e129",
     "mountain": "498ffc6de11b01b0153445f88c6316736fc3326f98538116aa1156f69ad0fbe0",
     "through_gate": "dee54ff86fbf1499cd72e3d62687da928fae31f7181613b88a76c5abb913c75c",
-    "face_officer": "7f5e1e76a115f6efee6d05276a06ce7283b4c08513d024f06a8149697d4dd6f2",
-    "palace_rest": "008db0c39f8d7edac022852fa86a7842fccf5de887a7b6bc1e819dc39c68f7b3",
+    "face_officer": "d941e6e922473d3673d789a9b378401650e1cd1e55a30aba733af8caeac6ab7e",
+    "palace_rest": "1059e5047cec028c7817319f5d63f50ccc0a4ed945a2d35a8586c5810f97a7ee",
     "mountain_search": "4d0e8a3c85c4c1a9a58e1b70338d6215b34387b8d7d4599599e89a3f65b656ac",
     "one_vacancy": "1ef509b561e9393a3357ecffdd23a7f121afca9d32adeaf8a8642012bde59bee",
     "no_neighbor": "a5484f4c9d1f61bdad54a0a2f0f74cd2de3c9c0227403f3147b92a909cdd2d24",

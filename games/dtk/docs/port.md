@@ -27,6 +27,24 @@ Keep the packaged resources and libraries next to `DtkPort.exe`. Use a writable 
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The November deployment uses the game-written city save and assigns 2,000, 7,000 or 10,000 troops. Each route checks the battle at retrace 24,500 and the map after nine more sets of orders at 58,000. The tests leave the opening and ending inventories unchanged. Other events depend on the resulting ownership and army locations.
+
+The 92 normal replays reached **20,945 of 73,906 eligible blocks (28.34%)**, up 54 from 20,891. There were no special entries. The DOS comparisons covered all 73,906 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+After freeing the previous list at 0045C341h, SANGOW skips replacement when the new record count is zero. The host clears the stale pointer at 0045C346h in that case. Otherwise 0045C428h can free the live NWAR1.0MP buffer and the renderer reads music bytes as tiles. The new regression plays nine monthly rests from the game’s own city save, selects an officer, assigns 5,000 troops and checks deployment, combat and the return to the map. A second route leaves the city undefended. Replays also vary loyalty, ownership and winter dates. The palace checkpoints now show the correct floors. Later tactical orders, AI choices and events remain dependent on transient state. The campaign alone reached 18,206 of 38,571 blocks (47.20%). The opening and ending retained their previous totals.
+
+The 89 normal replays reached **20,891 of 73,906 eligible blocks (28.27%)**. There were no special entries. The suite compared all 73,906 eligible blocks using individual x86 reference fixtures. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 On Windows x64, run `uv run --locked build.py dtk --game "D:\DOS\DTK" --verify --coverage`. The initial new game, cold reload and special ending suite reached 7,304 of 73,906 blocks through gameplay (9.88%). A separate ending run reached 1,147 blocks. All 73,906 compiled blocks matched an x86 reference fixture.
 
 The second batch (seven replays) reached 11,777 blocks through gameplay (15.94%), including departure, travel, battle and treasure. A direct ending entry accounted for 1,147 special hits. The next batch replaced that special entry with a menu load followed by normal month-end processing. All 49 replays used ordinary input and reached 19,618 blocks (26.54%). The opening reached 1,343 of 17,686 blocks, the campaign 16,937 of 38,571, and the ending 1,338 of 17,649. All 73,906 blocks matched the DOS reference, with no exclusions.

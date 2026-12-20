@@ -25,6 +25,11 @@ void run_guest(uint32_t pc) {
             g_esp += 4;
             continue;
         }
+        // 45C341 frees the old 41-byte records, but 45C34F skips
+        // replacement when the new list is empty. Clear the stale owner
+        // before 45C428 can free a newly allocated battle map instead.
+        if (pc == 0x45c346 && !MEM16(g_ebx + 10))
+            MEM32(g_ebx + 6) = 0;
         // SANGOW's constructor leaves the effects switch uninitialized.
         // Only the options menu copies it into the wrapper (435922h).
         // Apply the saved flag on first play and after each load as well.
