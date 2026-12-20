@@ -180,12 +180,27 @@ ROUTES = {
     ],
 }
 
+# INTRO leaves the mouse polling loop at a different phase. Allow the
+# toolbar to settle before the first click. Repeating the same clicks
+# at different phases also selects different research options and machines.
+FIRST_CLICK = {
+    "ownedInfo": 838, "ownedRefresh": 838, "ownedRemove": 838,
+    "ownedSmaller": 838, "ownedEdit": 838, "invest": 838, "network": 842,
+    "researchTransport": 840, "researchBudget": 854, "factorySmall": 838, "supplyList": 842,
+}
+ROUTES.update({
+    "researchTransport": ROUTES["research3"], "researchBudget": ROUTES["research3"],
+    "factorySmall": ROUTES["factoryView"], "supplyList": ROUTES["supply"],
+    # Choose the active loan instead of the empty row, then pay it off.
+    "repayFirst": ROUTES["repay"][:6] + [(216, 171), (490, 266), (491, 325)],
+})
+
 # PLAYER.1 stores the calendar, capital magnitude and consecutive
 # deficit months separately. The site and empty factory cost 673,632.
 STATES = {
     "wealth": (7002, 3_000_000_001), "wealthlow": (7002, 3_000_000_000),
     "future": (6754, 2030), "news": (6754, 2034),
-    "roll": (6758, 12), "loanclock": (6758, 12),
+    "loanYear": (6758, 12), "roll": (6758, 12), "loanclock": (6758, 12),
     "zero": (7002, 0), "below": (7002, 673631), "threshold": (7002, 673632),
     "above": (7002, 673633), "debt": (7230, 12), "late": (7230, 13), "debtor": (7230, 13),
 }
@@ -242,6 +257,8 @@ def prepare(run, name):
 
 
 def actions(name):
+    if name in ("ownedYear", "labYear", "loanYear"):
+        name = {"ownedYear": "ownedtime", "labYear": "labtime", "loanYear": "loanclock"}[name]
     if name in ("below", "above"):
         name = "threshold"
     if name == "news":
@@ -252,7 +269,7 @@ def actions(name):
     ):
         raise ValueError(f"Unknown route {name}")
     for i, point in enumerate(ROUTES.get(name, ())):
-        t = 830 + i * 90
+        t = FIRST_CLICK.get(name, 830) + i * 90
         events[t] = click(t, *point)
     if not events or name in ("labtime", "loanclock"):
         t = {"labtime": 2410, "loanclock": 1420}.get(name, 830)
@@ -292,7 +309,7 @@ def check(exe, game, work, saved, load_events):
             events[tick] = f"{tick} f\n"
         end = max(events) + (100 if name in EXITS else 12)
         script = load_events + "".join(events[t] for t in sorted(events)) + f"{end} q\n"
-        trace = replay.replay(exe, run, script)
+        trace = replay.replay(exe, run, script, timeout=300 if end > 20000 else 90)
         expected = EXITS[name][1] if name in EXITS else end
         if f"exit 0 tick {expected}" not in trace:
             raise AssertionError(f"{name}: {trace}")

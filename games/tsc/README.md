@@ -2,7 +2,7 @@
 
 ## Description
 
-This [DOS Ports](../../README.md) desktop port statically recompiles the Traditional Chinese DOS/4GW version 2.16 of The Supreme Corporation. It starts directly in MAIN.EXE with 640 by 480 VESA graphics, mouse and keyboard input, music and digital effects. See the [changelog](CHANGELOG.md) and [controls and verification notes](docs/port.md).
+This [DOS Ports](../../README.md) desktop port statically recompiles the Traditional Chinese DOS/4GW version 2.16 of The Supreme Corporation. It plays the publisher logo and illustrated introduction before starting MAIN.EXE with 640 by 480 VESA graphics, mouse and keyboard input, music and digital effects. See the [changelog](CHANGELOG.md) and [controls and verification notes](docs/port.md).
 
 ## Build
 

@@ -68,7 +68,7 @@ void run_guest(uint32_t pc) {
         }
         caller = g_cur_func;
         g_cur_func = pc;
-        if (pc == 0x427800) {
+        if (pc == 0x427800 || pc == 0x501c60) {
             recomp_out8(0x3d4, 0x13);
             recomp_out8(0x3d5, 640 / 8);
             pc = step(pc);

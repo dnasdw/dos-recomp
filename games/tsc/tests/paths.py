@@ -15,7 +15,7 @@ from unicorn import (
 )
 from unicorn import x86_const as x
 
-from ..generate import BASE, IDTR, analyze
+from ..generate import BASE, IDTR, analyze, block_key
 
 NAMES = [
     "eax",
@@ -188,7 +188,9 @@ class Compare:
             words(sp + 0x20, BASE, 8)
         if a == 0x42760B:
             words(0x442C14, BASE, 8)
-        if a == 0x427612:
+        if a == 0x501A6B:
+            words(0x510594, BASE, 8)  # Previous INT 1Ch vector in INTRO.
+        if a in (0x427612, 0x501A72):
             words(sp, 0, 0, 16, 16, *([0] * 8), BASE, 8, 0x202)
         u.reg_write_batch(list(zip(REGS, s)))
         try:
@@ -243,9 +245,9 @@ class Compare:
 
 
 def check(exe, game, report):
-    image, _, _, blocks = analyze(game)
+    image, _, _, blocks, _, _ = analyze(game)
     keys = (report / "blocks.txt").read_text(encoding="ascii").splitlines()
-    if keys != [f"tsc {a:08x}" for a in blocks]:
+    if keys != [block_key(a) for a in blocks]:
         raise AssertionError("Generated block map changed")
     runner = Compare(
         exe.with_name("tsc_probe").with_suffix(".dll" if exe.suffix else ".so"),

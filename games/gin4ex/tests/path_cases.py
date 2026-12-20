@@ -22,7 +22,7 @@ from ..generate import EMU87_RETF
 from ..generate import MATH as LIBRARIES
 
 COUNTS = dict(enumerate((
-    1302, 1373, 3326, 1888, 7824, 36111, 25144, 2946, 2845, 3410, 701, 854,
+    1302, 1373, 3326, 1888, 7824, 36111, 25144, 2946, 2845, 3410, 701, 854, 1365,
 )))
 MATH = {m: (cs, d + 0xCBC, d + 0xC45) for m, (cs, d) in LIBRARIES.items()}
 PROBES = {(m, cs, d + 0xF0) for m, (cs, d) in LIBRARIES.items()}
@@ -133,6 +133,14 @@ def object_call(module, ops, state, ram):
 
 
 def setup(key, block, variant, state, ram):
+    if key[0] == 12:
+        # Publisher CRT far init/exit callback and BLASTER option table.
+        if key[1:] in ((0x200, 0x222), (0x200, 0x263)):
+            state[BX] = 0x100
+            put(ram, state[ES], 0x102, 0x16A, 0x200)
+        if key[1:] == (0x46F, 0xAF):
+            state[BX] = 0x133
+        return
     ss, bp = state[SS], state[BP]
     op = block.ops[-1]
     if (variant == "frame" and key[0] in CALLBACKS and op.mnemonic == "call far"

@@ -2,7 +2,7 @@
 
 from common.tests.paths import BP, BX, CX, DI, DS, DX, ES, SI, put
 
-COUNTS = {0: 8803, 1: 1561, 2: 445}
+COUNTS = {0: 8803, 1: 1561, 2: 445, 3: 290}
 # The introduction sets the resource number in MOV AX,imm16 before CALL CB0D.
 MUTABLE = {(0, 0x200, 0xA2): (3, 5), (0, 0x200, 0xCB0D): (1, 2)}
 EXTRA = {"exit": [(0, 0x200, 0xA2)], "reset": [(0, 0x200, 0xF2DC)]}
@@ -10,6 +10,9 @@ EXTRA = {"exit": [(0, 0x200, 0xA2)], "reset": [(0, 0x200, 0xF2DC)]}
 
 def setup(key, block, variant, state, ram):
     module, cs, ip = key
+    if module == 3 and ip == 0xBCB:
+        # Copy a three-pixel span on the last line before returning.
+        state[BP], state[BX] = 1, 1
     if module == 1:
         # Remaining palette entries after SCASB cannot exceed the run start.
         if ip in (0xAF6, 0xAF7):

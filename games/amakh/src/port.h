@@ -82,7 +82,8 @@ static void amakh_key(unsigned scan) {
 }
 #define bios_key amakh_key
 
-enum { SFM, INIT, AMYA, TERM };
+enum { SFM, INIT, AMYA, TERM, SAD };
+static bool closing;
 
 static int code_module(CPU *c) {
     static unsigned long long next_tick = 54925;
@@ -115,10 +116,10 @@ static void open_time(unsigned h, const char *path) {
 }
 
 static void start_image(int id) {
-    static const char *names[] = {"SFMDRV.COM", "KH_INIT.EXE", "AMYA.EXE", "KH_TERM.EXE"};
+    static const char *names[] = {"SFMDRV.COM", "KH_INIT.EXE", "AMYA.EXE", "KH_TERM.EXE", "SAD.EXE"};
     static const char env[] = "BLASTER=A220 I7 D1 T4\0COMSPEC=C:\\COMMAND.COM\0\0\1\0C:\\AMAKH\\";
-    static const uint16_t cs[] = {0x200, 0x859, 0x1df1, 0x826};
-    static const uint16_t ip[] = {0x100, 0x1b9c, 0x4197, 0x1205};
+    static const uint16_t cs[] = {0x200, 0x859, 0x1df1, 0x826, 0x701};
+    static const uint16_t ip[] = {0x100, 0x1b9c, 0x4197, 0x1205, 0};
     if (id == SFM) {
         mem_write16(&cpu, 0x40, 0x1a, 0x1e);
         mem_write16(&cpu, 0x40, 0x1c, 0x1e);
@@ -143,13 +144,25 @@ static void start_image(int id) {
     memcpy(memory + 0x1800, env, sizeof env);
     strcpy((char *)memory + 0x1800 + sizeof env - 1, names[id]);
     mem_write8(&cpu, psp, 0x81, 13);
+    if (id == SAD) {
+        const char *tail = closing ? " KHEND 4 C:SFM.BND\r" : " KHOPEN 4 C:SFM.BND\r";
+        mem_write8(&cpu, psp, 0x80, strlen(tail) - 1);
+        memcpy(memory + psp * 16 + 0x81, tail, strlen(tail));
+    }
 }
 
 static void terminate(CPU *c) {
     LOG("exit %d status %u\n", module, c->al);
     if (module == TERM)
         quit = 1;
-    else
+    else if (module == SAD)
+        load(closing ? TERM : AMYA);
+    // KH.EXE at 0128h tests the word at +2 in TCB record 10 before KHEND.
+    // The 16-byte header precedes the records at interrupt vector 52h.
+    else if (module == INIT || (module == AMYA && mem_read16(c, 0x170, 0xb2))) {
+        closing = module == AMYA;
+        load(SAD);
+    } else
         load(module + 1);
 }
 
@@ -159,6 +172,16 @@ static void execute(CPU *c, const char *path) {
 
 static bool game_dos(CPU *c) {
     switch (c->ah) {
+    case 0x06:
+        if (c->dl == 0xff) {
+            c->al = 0;
+            c->flags |= FLAG_ZF;
+        } else
+            c->al = c->dl;
+        return true;
+    case 0x33:
+        c->dl = 0;
+        return true;
     case 0x0c:
         mem_write16(c, 0x40, 0x1a, mem_read16(c, 0x40, 0x1c));
         return true;

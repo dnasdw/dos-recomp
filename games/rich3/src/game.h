@@ -1,7 +1,8 @@
 #define GAME_TITLE "大富翁 3"
 #define GAME_ID "RICH3"
 #define GAME_ARCHIVE "SCREEN.MKF"
-#define IMAGE_COUNT 1
+#define IMAGE_COUNT 2
+#define DOS_PRELUDE_IMAGE 1
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 400
 #define MOUSE_SCALE 1

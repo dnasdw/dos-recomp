@@ -1,5 +1,5 @@
 #define EMS_FRAME 0xd000
-#define EMS_PAGES 64
+#define EMS_PAGES 256
 #define EMS_HANDLES 12
 #include "dos_ems.h"
 
@@ -84,6 +84,8 @@ static void trace_game(const CPU *c) {
 }
 
 static int code_module(const CPU *c) {
+    if (module == DOS_PRELUDE_IMAGE)
+        return module;
     if (trace && c->cs == MAIN)
         trace_game(c);
     if (c->cs == FONT)
@@ -93,7 +95,7 @@ static int code_module(const CPU *c) {
         // before the overlay starts modifying its own data.
         static int active;
         if (c->ip == 0x100) {
-            for (int i = 2; i < IMAGE_COUNT; ++i) {
+            for (int i = 2; i < DOS_PRELUDE_IMAGE; ++i) {
                 const Image *im = &images[i];
                 if (!memcmp(memory + OVERLAY * 16 + 0x100, im->data + 0x100, im->size - 0x100)) {
                     LOG("%llu overlay %d\n", elapsed, i);
@@ -125,6 +127,17 @@ static bool save_file(const char *path) {
 }
 
 static void start_image(int id) {
+    if (id == DOS_PRELUDE_IMAGE) {
+        memcpy(memory + 0xf000a, "EMMXXXX0", 8);
+        mem_write16(&cpu, 0x40, 0x1a, 0x1e);
+        mem_write16(&cpu, 0x40, 0x1c, 0x1e);
+        cpu.ds = cpu.es = psp = images[id].base - 16;
+        mem_write16(&cpu, psp, 0x2c, 0x180);
+        mem_write16(&cpu, psp, 0x80, 0x0d00);
+        mem_write16(&cpu, 0x180, 2, 1);
+        strcpy((char *)memory + 0x1804, "LOGO.EXE");
+        return;
+    }
     if (!id) {
         static const char args[] = " -f:fontchi.chr -tt\r";
         psp = FONT;
@@ -151,6 +164,10 @@ static void terminate(CPU *c) {
 }
 
 static bool game_dos(CPU *c) {
+    if (module == DOS_PRELUDE_IMAGE && c->ax == 0x4400) {
+        c->dx = c->bx < 5 ? 0x80 : 0;
+        return true;
+    }
     if (!module && c->ax == 0x6300) {
         c->flags |= FLAG_CF; // No Japanese DOS lead-byte table.
         return true;
@@ -210,7 +227,14 @@ void xms(CPU *c) {
     c->ax = 1;
 }
 
+#define bios_key logo_key
+#include "bios_keyboard.h"
+#undef bios_key
 static void bios_key(unsigned scan) {
+    if (module == DOS_PRELUDE_IMAGE) {
+        logo_key(scan);
+        return;
+    }
     if (mem_read16(&cpu, 0, 0x56) == MAIN) {
         CPU saved = cpu;
         cpu.ax = 0x4f00 | scan;
@@ -226,6 +250,15 @@ static void bios_key(unsigned scan) {
 }
 
 static bool game_interrupt(CPU *c, unsigned n) {
+    if (module == DOS_PRELUDE_IMAGE) {
+        if (n == 0x1a) {
+            c->cx = c->al = 0;
+            c->dx = elapsed / 54925;
+            return true;
+        }
+        if (bios_keyboard(c, n))
+            return true;
+    }
     if (n == 0x67)
         return dos_ems(c);
     if (n == 0x15 && c->ax == 0x5000) {

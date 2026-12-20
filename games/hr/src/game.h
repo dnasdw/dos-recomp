@@ -2,6 +2,7 @@
 #define GAME_ID "HR"
 #define GAME_ARCHIVE "CFONT.15"
 #define IMAGE_COUNT 4
+#define DOS_PRELUDE "slides.h"
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
 #define MOUSE_SCALE 1

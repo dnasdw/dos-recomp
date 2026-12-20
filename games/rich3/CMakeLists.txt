@@ -1,1 +1,1 @@
-add_dos_port(Rich3Native 0)
+add_dos_port(Rich3Native 0 1)

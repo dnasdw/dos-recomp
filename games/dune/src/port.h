@@ -2,6 +2,8 @@
 #include "bios_keyboard.h"
 
 static int code_module(CPU *c) {
+    if (module == DOS_PRELUDE_IMAGE)
+        return module;
     // The original loader fills DS:345A and DS:350E with driver segments.
     if (c->cs == 0x200 || c->cs == psp)
         return 0;
@@ -24,10 +26,15 @@ static bool allow_path(const char *path) {
 
 static void start_image(int id) {
     static const char tail[] = " CHI VGA SDB2227 EMS 386\r";
-    cpu.ds = cpu.es = psp = images[id].base;
-    cpu.cs = psp + 16;
-    memory[psp * 16 + 0x80] = sizeof tail - 2;
-    memcpy(memory + psp * 16 + 0x81, tail, sizeof tail - 1);
+    if (id == DOS_PRELUDE_IMAGE) {
+        cpu.ds = cpu.es = psp = images[id].base - 16;
+        mem_write8(&cpu, psp, 0x81, 13);
+    } else {
+        cpu.ds = cpu.es = psp = images[id].base;
+        cpu.cs = psp + 16;
+        memory[psp * 16 + 0x80] = sizeof tail - 2;
+        memcpy(memory + psp * 16 + 0x81, tail, sizeof tail - 1);
+    }
     mem_write16(&cpu, 0x40, 0x1a, 0x1e);
     mem_write16(&cpu, 0x40, 0x1c, 0x1e);
     mem_write16(&cpu, 0x40, 0x63, 0x3d4);

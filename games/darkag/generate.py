@@ -14,7 +14,8 @@ from unicorn.x86_const import (
     UC_X86_REG_SS,
 )
 
-from common.dos import checked_file
+from common.dos import checked_file, dos_file
+from . import micro
 from common.translate import generate_images
 
 TARGET = "DarkagNative"
@@ -62,6 +63,7 @@ def overlay(data, raw):
 
 
 def images(game):
+    yield micro.image(4, dos_file(game, "LOGO.EXE").read_bytes())
     font = checked_file(game, "FONT.COM", HASHES)
     yield 0, FONT, *load_dos(font, FONT, entry=(FONT, 0x100), com=True)
     data, ss, sp = unpack(checked_file(game, "MAIN.EXE", HASHES))
@@ -71,6 +73,8 @@ def images(game):
 
 
 def analyze(module, base, data):
+    if module == 4:
+        return micro.analyze(module, base, data)
     if module == 0:
         # COM entry, INT 15h and 10h handlers, and the two returned font readers.
         roots = [(FONT, ip) for ip in (0x100, 0x136, 0x158, 0x19D, 0x1A5)]

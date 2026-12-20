@@ -311,7 +311,11 @@ static void render_screen(void) {
     at += VGA_TOP_MARGIN * (SCREEN_WIDTH / 8);
 #endif
     if (indexed) {
-        for (int y = 0; y < SCREEN_HEIGHT; y++)
+        int rows = SCREEN_HEIGHT;
+#ifdef DOS_DOUBLE_MODE13
+        rows = 400;
+#endif
+        for (int y = 0; y < rows; y++)
             for (int x = 0; x < SCREEN_WIDTH; x++) {
 #ifdef DOS_DOUBLE_MODE13
                 unsigned offset = (y / 2) * 320 + x / 2;
@@ -345,6 +349,13 @@ static void render_screen(void) {
 }
 
 static const void *render(int *width, int *height) {
+#ifdef DOS_PRELUDE
+    if (prelude) {
+        *width = SCREEN_WIDTH;
+        *height = SCREEN_HEIGHT;
+        return pixels;
+    }
+#endif
     render_screen();
 #ifdef DOS_SVGA_61
     if (mode61) {
@@ -355,6 +366,10 @@ static const void *render(int *width, int *height) {
 #endif
     *width = SCREEN_WIDTH;
     *height = SCREEN_HEIGHT;
+#ifdef DOS_DOUBLE_MODE13
+    if (indexed)
+        *height = 400;
+#endif
 #ifdef DOS_MOUSE_CURSOR
     // The DOS mouse driver draws on top of the game without changing guest VRAM.
     if (mouse_visible) {

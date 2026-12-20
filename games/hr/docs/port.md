@@ -2,7 +2,7 @@
 
 ## Playing
 
-Run `HrNative.exe` beside the original data files. Click during the opening characters to go to the title map. Select the top row for a new campaign or the bottom row to read a save. The top right icons show the world map, troop list and system menu. The system menu includes load, save, pause, settings and exit. Left-click to select or advance dialogue. Right-click backs out of many menus. F11 or Alt+Enter toggles fullscreen.
+Run `HrNative.exe` beside the original data files. Press a key or click once per publisher slide. Click during the opening characters to go to the title map. Select the top row for a new campaign or the bottom row to read a save. The top right icons show the world map, troop list and system menu. The system menu includes load, save, pause, settings and exit. Left-click to select or advance dialogue. Right-click backs out of many menus. F11 or Alt+Enter toggles fullscreen.
 
 Keep `FNAME.DAT` with `GAMEFILE.000` through `GAMEFILE.004`. The port allows writes only to those six files. Use a writable copy, especially when trying existing saves. At the end of the credits the game holds the copyright screen. Close the window there.
 
@@ -17,7 +17,7 @@ The [generator](../generate.py) checks SHA-256 hashes before interpreting addres
 | 2 | MAIN.EXE | `08ed144e8f8d6e97d19f0759bce2420665998143f2f0f056ab7adc718e550e3e` |
 | 3 | END.EXE | `7734e3fb0f39fb047dda0fbf39643a4874d519ba9da96ce6fb1e64b59d2b2c60` |
 
-`HR.BAT` also uses the DOS/4GW picture viewer PSH for `RAIN.PCX` and `H-TXT.PCX`. The native game skips these two preliminary slides and starts with SIG and OP. SIG installs its INT 81h handler at 0100:0105. Each child starts at 0200:0000 in a new conventional memory arena while SIG's transfer buffer survives. An exit code of zero chains to the next program. Closing the process releases SIG without running the batch file's separate removal command.
+`HR.BAT` also uses the DOS/4GW picture viewer PSH for `RAIN.PCX` and `H-TXT.PCX`. The host reads and displays the two original PCX files in order, then starts SIG and OP. It implements PSH’s single-plane RLE decoder, six-bit palette conversion and character wait directly. PSH itself contributes no guest blocks. SIG installs its INT 81h handler at 0100:0105. Each child starts at 0200:0000 in a new conventional memory arena while SIG's transfer buffer survives. An exit code of zero chains to the next program. Closing the process releases SIG without running the batch file's separate removal command.
 
 The FBOV header starts at file offset 0x58580 in MAIN. The pinned VROOMM loader relocates 138 nonempty overlays and resolves 608 INT 3Fh slots to permanent far jumps. The overlay area begins at B000, between the VGA aperture and the E000 EMS frame. The generator omits the two disk overlay manager callbacks, follows the Borland startup records, timer and error vectors, and resolves the near switch tables and formatted I/O continuations. The local CPU detection hooks preserve the reserved FLAGS bits and the alignment-check bit read by this specific processor probe.
 
@@ -44,6 +44,24 @@ The prepared saves change just the unsigned little-endian cash field at byte off
 - Slot 4 is immediately before the June collection. The cash variants cover both sides of 5,000 G and 10,000,000 G. Refusing payment leads to an apology or a fight with the collection party. The prepared ending begins here with 10,000,001 G in hand and the original 10,000,000 G debt. Selecting full repayment enters END through the normal exit code and SIG transfer. The replay continues through the score panels and credits. This does not establish an uninterrupted campaign win.
 
 ## Coverage
+
+### Longer Windows x64 replays
+
+After the original collection battle, the route changes destination every third click. Three checkpoints at 264, 384 and 531 seconds follow the party on its journey. Extending the other siege and pursuit routes did not add hits. Further orders depend on the assignment and map position.
+
+The 56 normal replays reached **11,799 of 27,227 eligible blocks (43.34%)**, up 64 from 11,735. There were no special entries. The DOS comparisons covered all 27,227 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The host decodes RAIN.PCX and H-TXT.PCX at their original sizes. Two Enter presses advance the slides. Replays check both full screens before SIG installs. The new campaign checks continue from the mainland siege or the collection party through 227 seconds. They distinguish another battle from continued travel and check the calendar after collection. This adds 207 MAIN blocks. Battle timing, other army compositions and late assignments still depend on earlier orders.
+
+The 55 normal replays reached **11,735 of 27,227 eligible blocks (43.10%)**. There were no special entries. The suite compared all 27,227 eligible blocks using 13,112 DOS paths. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
 
 Save-based verification is **Complete** on Windows x64 with pcrecomp `49c23867de677a25996ab5f921de4f1bc70ea10e`. The first 24 replays reached 8,586 blocks (31.53%). The second pass with 41 replays reached 10,945 (40.20%). Both compared 27,227 blocks, with no exclusions or special entries.
 

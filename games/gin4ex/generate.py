@@ -22,6 +22,7 @@ from step16 import msem87_probe, staged_emu87, static_bx_jump
 
 from common.dos import checked_file, dos_file, word
 from common.iso9660 import iso_file
+from games.darkag import micro
 from common.translate import generate_images
 
 # MSEM87 hardware-only entries end in the x87 trap below. The startup
@@ -161,6 +162,8 @@ EXTRA = {
 
 
 def analyze(module, base, data, roots):
+    if module == 12:
+        return micro.analyze(module, base, data)
     roots.extend(EXTRA.get(module, ()))
     if module >= 10:
 
@@ -236,6 +239,8 @@ def programs(game):
         programs.append(prepare(i, raw))
     for i, n in enumerate(("SYNUPS.COM", "SYNPLAY.EXE"), 10):
         programs.append(prepare(i, checked_file(game, n, HASHES)))
+    logo = micro.image(12, iso_file(iso, "LOGO.EXE"))
+    programs.append((logo, logo[2], []))
     return programs
 
 

@@ -11,6 +11,7 @@ from common.translate import generate_images
 TARGET = "DuneNative"
 VERIFY_TARGETS = ()
 HASHES = {
+    "LOGO.EXE": "275e1a3fa7694803979626b46d1c4b60a5b2ad1e988c5d017c994fd79c7f93d1",
     "DUNEPRG.EXE": "733f0b56c422efa4ef82a743a65dccf07e8fb919585e1a72a7660d6900a2f74c",
     "DUNE386.HSQ": "25d029e936edd3dc1097ab032b23dbf5f0dbe1f39fe3ed5d5cb3325cfbf7d1c8",
     "DUNESDB.HSQ": "0d64923a9e2b9c970b12f0097dbcb398f283dbbcf9956bd9313492da133e5c3a",
@@ -59,6 +60,8 @@ def unpack(data):
 
 
 def images(game):
+    logo = checked_file(game, "LOGO.EXE", HASHES)
+    yield 3, 0x200, *load_dos(logo, 0x200, entry=(0x200, 0))
     raw = checked_file(game, "DUNEPRG.EXE", HASHES)
     image, ss, sp = load_dos(raw, 0x200, entry=(0x200, 0))
     # BC65..BC87 fills the keyboard INT slots before any call into the prompt.
@@ -115,6 +118,9 @@ def program_roots(program):
 
 
 def analyze(module, base, data):
+    if module == 3:
+        # The timed HNM loop at 0FEA calls BP set by 0E15.
+        return discover(module, base, data, [(base, 0), (base, 0xE46)])
     program = data[256:] if module == 0 else data
     tables = {
         0: [

@@ -21,7 +21,7 @@ def prepare(game, work, *, name=None):
         if path.is_file() and (
             path.suffix.upper() in {".CHR", ".DAT", ".G", ".ASV"}
             or name.startswith(("BGMBANK", "MAPBANK"))
-            or name in {"MAPH", "DKIBANK", "CHRBANK", "HITOBUF.COM"}
+            or name in {"MICRO.MTV", "MICRO.LOG", "MAPH", "DKIBANK", "CHRBANK", "HITOBUF.COM"}
         ):
             shutil.copyfile(path, run / name)
     for i in range(4):
@@ -30,7 +30,7 @@ def prepare(game, work, *, name=None):
     return run
 
 
-def play(exe, run, actions, frames, until=None, *, keys=(), special=False):
+def play(exe, run, actions, frames, until=None, *, keys=(), special=False, logo=False):
     """Click with (ms, x, y), hold with a button mask, or tap a scan code."""
     events = [(t, "f", 0, 0, t) for t in frames]
     events.extend((t, "k", 0, 0, scan) for t, scan in keys)
@@ -48,7 +48,17 @@ def play(exe, run, actions, frames, until=None, *, keys=(), special=False):
     if until:
         events.append((until, "w", 0, 0, 0))
     script = "".join(f"{t} {op} {x} {y} {arg}\n" for t, op, x, y, arg in sorted(events))
+    if logo:
+        script = "3000 p 0 0 30000\n10000 p 0 0 30001\n" + script
     trace = replay(exe, run, script, special=special)
+    if logo:
+        assert re.search(r"prelude PCM [1-9]\d+ peak [1-9]", trace)
+        assert hashlib.sha256((run / "frame30000.raw").read_bytes()).hexdigest() == (
+            "f63c3de0e2715d204bbd7c6ef314bf141d431fd6378905d980b48a5145d84659"
+        )
+        assert hashlib.sha256((run / "frame30001.raw").read_bytes()).hexdigest() == (
+            "ae4e255c558f5e684350ff0f57482d558f2e0e7b44b7c4ac3f3bbd7586c83389"
+        )
     assert "failed" not in trace and "vector 15=0200:0136" in trace, trace
     assert "vector 15=0746:0adc" in trace and "mouse ffff 0746:f9b4" in trace, trace
     assert re.search(r"OPL [1-9]\d+ PCM 0 peak [1-9]", trace), trace
@@ -67,6 +77,6 @@ def check(exe, game, work):
         5300: "e32aee514d178a0622a29d85d2a7465eec1881f2e0feb3f7ddccd01672fe7415",
         6600: "38d4eb82413b601c35b991fb6b229130b1ac597d3980f82f03d47aab65446857",
     }
-    trace = play(exe, run, [NEW, (4300, 28), (5900, 300, 331)], frames)
+    trace = play(exe, run, [NEW, (4300, 28), (5900, 300, 331)], frames, logo=True)
     assert "rb MAPBANK3" in trace and trace.count("rb SERI.DAT") >= 3, trace
     print("Verified font installation, FM sound, new game, keyboard and mouse dialogue")

@@ -20,14 +20,19 @@ def play(exe, run, clicks, frames, until, *, keys=(), missing=(), right_clicks=(
                 [(t - 60, "m", x, y, 0), (t, "m", x, y, button), (t + 80, "m", x, y, 0)]
             )
     events.append((until, "w", 0, 0, 0))
+    intro = "9400 p 0 0 94001\n9500 K 0 0 28\n"
     trace = replay(
         exe,
         run,
-        "".join(f"{t} {op} {x} {y} {arg}\n" for t, op, x, y, arg in sorted(events)),
+        intro + "".join(f"{t} {op} {x} {y} {arg}\n" for t, op, x, y, arg in sorted(events)),
         timeout=max(90, until // 5000),
     )
     failures = tuple(line for line in trace.splitlines() if "failed" in line)
-    assert failures == missing, failures
+    assert failures == ("rb SS16.PVS failed", "rb MARK.PVS failed", *missing), failures
+    assert "RUN C:\\RICH3.EXE" in trace
+    assert hashlib.sha256((run / "frame94001.raw").read_bytes()).hexdigest() == (
+        "0bb486a90671dbb877c90569ccc89aac15dd6e0756213196e90e3a544bf49a49"
+    )
     assert "exit 4cff" not in trace, trace
     assert re.search(r"OPL [1-9]\d* PCM \d+ peak [1-9]", trace), trace
     for t, digest in frames.items():

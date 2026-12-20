@@ -2,7 +2,7 @@
 
 ## Description
 
-This [DOS Ports](../../README.md) desktop port statically recompiles the Traditional Chinese DOS edition of Dark Seraphim. The native executable starts at the original game menu. See the [changelog](CHANGELOG.md) and [controls, supported revision and tests](docs/port.md).
+This [DOS Ports](../../README.md) desktop port statically recompiles the Traditional Chinese DOS edition of Dark Seraphim. The native executable plays the publisher animation before the game menu. See the [changelog](CHANGELOG.md) and [controls, supported revision and tests](docs/port.md).
 
 ## Build
 

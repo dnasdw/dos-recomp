@@ -4,6 +4,8 @@
 
 ### Added
 
+- Follow scenario 10 through the fleet reports after the third encounter.
+- Run LOGO.EXE and the publisher's sound track from the CD before installing the audio drivers.
 - Desktop static recompilation of the Traditional Chinese CD edition, including the launcher, original FM drivers and the strategy and tactical overlays.
 - Direct read-only ISO 9660 access, a 640 × 400 game viewport, mouse and keyboard input and local DOS save slots.
 - DOS mouse comparisons, file and cursor tests, and replays covering startup, saving, loading and a tactical encounter.

@@ -1,6 +1,7 @@
 """Translate the Watcom DOS/4GW game selected by TSC.BAT."""
 
 import re
+from struct import unpack_from
 import shutil
 
 from blocks32 import audit_switch_tables, discover, interrupt_stubs
@@ -13,7 +14,12 @@ from common.translate32 import generate_flat
 TARGET = "TscPort"
 VERIFY_TARGETS = ()
 COVERAGE_TARGETS = ("tsc_probe",)
-HASHES = {"MAIN.EXE": "a91ebac08baff916605fd8c9e174134f0590aa6f919b3e4c66c5e0545ecf163c"}
+INTRO = 0x500000
+HASHES = {"T-TIME.EXE": "dd3d4865f62bbf237facd5768d3d20544e45ef592ec5cc817639a32a95a56dac",
+          "T-TIME.GSV": "11c3f91e5db4e2f0755f5165f455352ee045f30408957bb3a7bba49d9e66353c",
+          "T-TIME.ISV": "1cfeb74ac1590e52a6cc10780546996685efafb472a195b7a5cdb34325cd1c7f",
+          "INTRO.EXE": "bbf6d9bf877fa4553af4970d2a0f6c624c3e4c4cd04172380eb06e2b925c3d11",
+          "MAIN.EXE": "a91ebac08baff916605fd8c9e174134f0590aa6f919b3e4c66c5e0545ecf163c"}
 BASE = 0x400000
 IDTR = (0x9F000, 0x7FF)
 # INT 1Ch palette handler and INT 33h mouse callback.
@@ -57,7 +63,7 @@ def package_assets(game, out):
             shutil.copyfile(src, out / src.name)
 
 
-def analyze(game):
+def main_image(game):
     le = LEImage(checked_file(game, "MAIN.EXE", HASHES))
     image, base, objects, relocs = le.build(BASE)
     entry = le.entry(objects)
@@ -89,6 +95,56 @@ def analyze(game):
     return image, entry, le.stack(objects), blocks
 
 
+def analyze(game):
+    main, entry, stack, blocks = main_image(game)
+    le = LEImage(checked_file(game, "INTRO.EXE", HASHES))
+    image, base, objects, relocs = le.build(INTRO)
+    end = base + objects[0]["vsize"]
+    start = le.entry(objects)
+    roots = set(code_pointers(objects, relocs, image, base))
+    roots.update((base, start, 0x501930, 0x5068AE))
+    roots.update(interrupt_stubs(image, base, 0x507B82))
+    roots.update(t for _, t in relocated_stores(image, base, relocs, base, end) if base <= t < end)
+    roots.update(t for _, t in relocated_immediates(image, base, relocs, base, start) if base <= t < end)
+    code = discover(image, base, end, roots, loop_tails_until=0x505500)
+    blocks.update(code)
+    return main + bytes(INTRO - BASE - len(main)) + image, entry, stack, blocks, start, le.stack(objects)
+
+
+def block_key(a):
+    return f"{'intro' if a >= INTRO else 'tsc'} {a:08x}"
+
+
+def publisher(game, out):
+    # T-TIME uses a blank 640x480 PCX and a directory of 32 sprites.
+    # Each ISV record points past its scanline descriptors to 8-bit pixels.
+    checked_file(game, "T-TIME.EXE", HASHES)
+    background = checked_file(game, "T-TIME.GSV", HASHES)
+    sprites = checked_file(game, "T-TIME.ISV", HASHES)
+    with (out / "publisher.h").open("w", encoding="ascii") as f:
+        def emit(name, data):
+            print(f"static const uint8_t {name}[] = {{", file=f)
+            for i in range(0, len(data), 32):
+                print(",".join(map(str, data[i:i+32])) + ",", file=f)
+            print("};", file=f)
+
+        emit("publisher_palette", background[-768:])
+        for i in range(32):
+            start, skip, size, w, h = unpack_from("<I4H", sprites, i * 12)
+            if (w, h) != ((78, 73) if i < 30 else (197, 29 if i == 30 else 16)):
+                raise ValueError("Unexpected publisher sprite")
+            if w * h != size or start + skip + size > len(sprites):
+                raise ValueError("Invalid ISV sprite size")
+            emit(f"sprite_{i}", sprites[start + skip:start + skip + size])
+        print("static const uint8_t *const sprites[] = {", file=f)
+        print(", ".join(f"sprite_{i}" for i in range(32)) + "};", file=f)
+
+
 def generate(game, out):
-    generate_flat(out, "tsc", *analyze(game), HANDLERS, Step32(idtr=IDTR, flat_far=True),
-                  executable="MAIN.EXE")
+    publisher(game, out)
+    image, entry, stack, blocks, start, top = analyze(game)
+    generate_flat(out, "tsc", image, entry, stack, blocks, (*HANDLERS, start, 0x501930),
+                  Step32(idtr=IDTR, flat_far=True), executable="MAIN.EXE and INTRO.EXE")
+    (out / "blocks.txt").write_text("".join(block_key(a) + "\n" for a in blocks), encoding="ascii")
+    with (out / "machine.h").open("a") as h:
+        print(f"#define INTRO_ENTRY {start:#x}u\n#define INTRO_STACK {top:#x}u", file=h)

@@ -3,11 +3,9 @@
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 
-from common.replay import replay
-
 from . import battle, controls, smoke
 from .battle import advance
-from .smoke import GO, SYSTEM, check_frame, click, frame, key, load, stage
+from .smoke import replay, GO, SYSTEM, check_frame, click, frame, key, load, stage
 
 # Episode title cards for stages 2-22 followed by the turn 11 battle.
 EPISODES = """
@@ -22,10 +20,10 @@ e9d98dcbb84bfe3b 5ecaeb7f67ccae42 202150e3d7f065c7 50e8cae0788574b5
 
 # Turn transitions sampled after deployment. Episode 2 starts farther right.
 TURNS = {
-    2: "7d03e9e384175564", 4: "6453eb0192e1ba66", 6: "4c1acf6ef9ca92f7",
-    7: "65c0268501da536b", 8: "029e43278891c1ad", 11: "594f36986ae9ae1a",
+    2: "7d03e9e384175564", 4: "7c65b0e735123d80", 6: "4c1acf6ef9ca92f7",
+    7: "65c0268501da536b", 8: "029e43278891c1ad", 11: "4cfddf975f588da3",
     14: "a0689537dac66f89", 15: "03431ee65bf1551a", 18: "bba6cee9de1e0d0e",
-    19: "63da4cd139d37cab", 21: "d73b20bb6838f9ea",
+    19: "63da4cd139d37cab", 21: "2d927b24e8884e3c",
 }
 
 
@@ -43,12 +41,12 @@ def enemy_phase(number):
 
 # Post-deployment maps and scripted events.
 MAPS = """
-1d177a28821b11ca d502694c3386e088 b498d58aec78c377 9a24f0f05c0827ab
-aaf40fe5520683f0 9b9a08e7baeeeafd 123e869d81575b35 93d97a0b490a6b2e
-c8acd8acc57766e7 59f4b1d2760fc01b 2a3d9941fa868c25 60b2527c0d3fa4d3
-db6bdc93ea36a6cf 2b739706c629ddd9 13e7a6fe4e9eddd7 d0510b6d3ea852af
-7def717a88e22d8a 4c23dd5efc8fda21 f8551c62280dc3be bae332a0dc5a05da
-a569f62b0041e114
+1d177a28821b11ca d502694c3386e088 b498d58aec78c377 fac59282d8b60326
+aaf40fe5520683f0 9b9a08e7baeeeafd d698b66d5d925024 c86fb5fbe475ae9d
+c8acd8acc57766e7 59f4b1d2760fc01b 2a3d9941fa868c25 3a83a262e86d8616
+db6bdc93ea36a6cf 097338978587e97e 13e7a6fe4e9eddd7 d0510b6d3ea852af
+b73422d5da682c66 4c23dd5efc8fda21 3ac011efd4c0d401 3146a0781bd5f136
+f72eb68d97be9364
 """.split()
 
 

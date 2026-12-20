@@ -10,7 +10,7 @@ Click FM at the sound prompt. The opening starts with several seconds of black s
 
 ## Translation
 
-The two resident audio programs run first. The host then starts `G4X.EXE`, which uses DOS EXEC and child exit codes to switch between nine programs from the disc. The separate batch-file logo and version utilities are skipped. The [shared CD reader](../../../docs/adding-a-game.md#cd-rom-games) keeps disc reads separate from the local writable files.
+The translated `LOGO.EXE` reads `MICRO.LOG` and `MICRO.MTV` on D: before returning to C: for the two resident audio programs. The host then starts `G4X.EXE`, which uses DOS EXEC and child exit codes to switch between nine programs from the disc. The text-only `G4XVER.EXE` reports the DOS version after exit and remains external. The [shared CD reader](../../../docs/adding-a-game.md#cd-rom-games) keeps disc reads separate from the local writable files.
 
 The [generator](../generate.py) uses pcrecomp to load the page-aligned MZ overlays and find candidate callbacks in relocated pointer tables and instruction pairs. The port filters data pointers near DGROUP and resolves 569 Microsoft LINK stubs in `G4XSTR.EXE` and 458 in `G4XTAC.EXE`. Each overlay gets a distinct code segment starting at 4800h. The port redirects the six-byte INT 3Fh stubs using the two programs' overlay number and entry bias tables.
 

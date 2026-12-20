@@ -1,9 +1,7 @@
 """Controls, movable windows, save-slot handling and enemy turns."""
 
-from common.replay import replay
-
 from .battle import advance, prepare
-from .smoke import CONTINUE, SYSTEM, check_frame, click, frame, key, load, stage
+from .smoke import replay, CONTINUE, SYSTEM, check_frame, click, frame, key, load, stage
 
 
 def controls(exe, game, work):
@@ -13,11 +11,12 @@ def controls(exe, game, work):
              + "8600 k 0 0 184\n8700 k 0 0 157\n" + frame(9400)
              + click(10300, 360, 155) + frame(11700))
     trace = replay(exe, run, abort)
+    assert "KHEND.CMD" not in trace
     assert "Aborted by USER" in trace and "exit 2 status 1" in trace and "exit 3 status 0" in trace
     check_frame(run, 9400, "752265bc8060a9a1")
     for mod, scans, first, last in (
         (29, (45, 32, 31, 18), "d528fd90eb530d54", "a99de11a4858977b"),
-        (42, (77, 80, 75, 72), "9445dadec3b27527", "3e803a8a9deb568d"),
+        (42, (77, 80, 75, 72), "871c586e3f6109c8", "3e803a8a9deb568d"),
     ):
         events = load() + f"8200 k 0 0 {mod}\n"
         for i, scan in enumerate(scans):

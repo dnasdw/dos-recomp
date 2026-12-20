@@ -37,6 +37,7 @@ static unsigned char keys[256], keycode;
 static unsigned first, last;
 static int pit_low = -1, period = 65536;
 static unsigned long long elapsed;
+static double pit;
 static uint32_t history[32];
 static unsigned cursor;
 #define LOG(...)                                                                                   \
@@ -110,8 +111,11 @@ static void step(CPU *c) {
         c->ip = pop16(c);
         c->cs = pop16(c);
         c->flags = pop16(c);
-    } else
-        images[code_module(c)].step(c);
+    } else {
+        int id = code_module(c);
+        if (!quit)
+            images[id].step(c);
+    }
 
     // Complete the BIOS tail in the same step as the INT 1Ch return.
     // Charging an extra block here changes timing even for handlers that
@@ -454,6 +458,10 @@ static void dos(CPU *c) {
 }
 
 #include "sound.h"
+#if defined(DOS_PRELUDE_IMAGE) || defined(DOS_PRELUDE)
+static bool prelude = true;
+static unsigned prelude_time;
+#endif
 #include "video.h"
 void interrupt(CPU *c, unsigned n) {
 #ifdef DOS_INTERRUPT_HOOK
@@ -543,7 +551,6 @@ void interrupt(CPU *c, unsigned n) {
 }
 
 static void tick(unsigned us) {
-    static double pit;
     audio_advance(us);
     elapsed += us;
     pit += us * 1.193182;
@@ -591,7 +598,7 @@ static void tick(unsigned us) {
 #error "DOS_TICKS_PER_MS must divide 1000 and BLOCKS_PER_MS"
 #endif
 
-static void run_ms(void) {
+static void guest_ms(void) {
     // Bound guest work between IRQ polls, including the driver's busy waits.
     for (int poll = 0; poll < DOS_TICKS_PER_MS; ++poll) {
         for (int j = 0; j < BLOCKS_PER_MS / DOS_TICKS_PER_MS && !quit; j++)
@@ -601,9 +608,78 @@ static void run_ms(void) {
         for (int j = 0; j < 32 && !quit && !(cpu.flags & FLAG_IF); j++)
             step(&cpu);
 #endif
+#ifdef DOS_PRELUDE_IMAGE
+        // A keyboard scan can run with interrupts masked across an entire
+        // polling interval. Allow it to finish before delivering a key.
+        if (module == DOS_PRELUDE_IMAGE && first != last)
+            for (int j = 0; j < 1024 && !quit && !(cpu.flags & FLAG_IF); ++j)
+                step(&cpu);
+#endif
         tick(1000 / DOS_TICKS_PER_MS);
     }
 }
+#ifndef FIRST_IMAGE
+#define FIRST_IMAGE 0
+#endif
+
+static void init_machine(void) {
+    cpu_init(&cpu);
+    cpu.mem = memory;
+    for (int n = 0; n < 256; n++) {
+        mem_write16(&cpu, 0, 4 * n, n);
+        mem_write16(&cpu, 0, 4 * n + 2, 0xf000);
+    }
+    memcpy(memory + 0xffa6e, font8x8_cp437, 128 * 8);
+}
+
+static void start_game(void) {
+    init_machine();
+    load(FIRST_IMAGE);
+}
+
+#if defined(DOS_PRELUDE_IMAGE) || defined(DOS_PRELUDE)
+#ifdef DOS_PRELUDE
+#include DOS_PRELUDE
+#endif
+
+static void run_ms(void) {
+    if (!prelude) {
+        guest_ms();
+        return;
+    }
+    prelude_time++;
+#ifdef DOS_PRELUDE_IMAGE
+    mem_write32(&cpu, 0x40, 0x6c, elapsed / 54925);
+    guest_ms();
+    if (!quit)
+        return;
+    quit = 0;
+    memset(memory, 0, sizeof memory);
+    elapsed = 0;
+    pit = 0;
+    LOG("prelude PCM %u peak %u\n", pcm_count, peak);
+    pcm_count = peak = 0;
+    memset(&dsp, 0, sizeof dsp);
+    memset(&dma, 0, sizeof dma);
+    dma.masked = true;
+#ifdef DOS_REUSE_MEMORY
+    block_count = 0;
+#endif
+    pit_low = -1;
+    period = 65536;
+    heap = 0;
+#else
+    if (!prelude_ms())
+        return;
+#endif
+    LOG("prelude %u ms\n", prelude_time);
+    first = last = events = 0;
+    prelude = false;
+    start_game();
+}
+#else
+#define run_ms guest_ms
+#endif
 #include "window.h"
 
 static void replay(void) {
@@ -613,6 +689,28 @@ static void replay(void) {
     int when, x, y, arg, ms = 0;
     char op;
     while (!quit && fscanf(in, "%d %c %d %d %d", &when, &op, &x, &y, &arg) == 5) {
+#if defined(DOS_PRELUDE_IMAGE) || defined(DOS_PRELUDE)
+        // p captures a pre-game frame. Ordinary timestamps start at the
+        // subsequent game launch, including on uninterrupted cold boots.
+        if (op == 'p' || op == 'K') {
+            while (prelude && prelude_time < (unsigned)when)
+                run_ms();
+            if (!prelude)
+                fail("Prelude ended before frame %d", arg);
+            if (op == 'K') {
+                queue_key(arg);
+                continue;
+            }
+            when = 0;
+            op = 'f';
+        } else {
+            while (prelude) {
+                if (prelude_time > 180000)
+                    fail("Prelude did not return");
+                run_ms();
+            }
+        }
+#endif
         while (ms < when && !quit) {
             run_ms();
             ms++;
@@ -727,17 +825,11 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char **argv) {
 #endif
     SDL_CloseIO(archive);
     audio_open();
-    cpu_init(&cpu);
-    cpu.mem = memory;
-    for (int n = 0; n < 256; n++) {
-        mem_write16(&cpu, 0, 4 * n, n);
-        mem_write16(&cpu, 0, 4 * n + 2, 0xf000);
-    }
-    memcpy(memory + 0xffa6e, font8x8_cp437, 128 * 8);
-#ifdef FIRST_IMAGE
-    load(FIRST_IMAGE);
-#else
-    load(0);
+#ifdef DOS_PRELUDE_IMAGE
+    init_machine();
+    load(DOS_PRELUDE_IMAGE);
+#elif !defined(DOS_PRELUDE)
+    start_game();
 #endif
     if (headless) {
         replay();

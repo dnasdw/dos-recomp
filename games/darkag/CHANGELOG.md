@@ -4,6 +4,7 @@
 
 ### Added
 
+- Translate LOGO.EXE and play the publisher's animation and voice track before FONT.COM.
 - Native desktop build of the Traditional Chinese DOS game, including the resident font driver, opening and ending.
 - Keyboard and mouse controls, FM sound, 640 × 480 planar VGA and four DOS save slots.
 - Replays for the prologue, travel, saving, reloading and exit, plus comparisons with the DOS overlay decoder and save header routines.

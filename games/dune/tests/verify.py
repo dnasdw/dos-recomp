@@ -59,6 +59,7 @@ def check(exe, game, work):
         if slot == 4:
             campaign(exe, game, work, path.read_bytes())
             production(exe, game, work, path.read_bytes())
+            aftermath(exe, game, work, path.read_bytes())
             visions(exe, game, work, path.read_bytes())
             flight(exe, run)
             orders(exe, run)
@@ -270,3 +271,37 @@ def visions(exe, game, work, raw):
         assert "rb vis.hsq" in trace and f"rb {actor}.hsq" in trace
         frame(run, when, digest)
         assert (run / "frame14200.raw").read_bytes() == (run / f"frame{when + 7000}.raw").read_bytes()
+
+
+def aftermath(exe, game, work, raw):
+    # Stay in the campaign after the first report. The troop facing
+    # 45 defenders at site 3 loses the game before the second checkpoint.
+    for setup, frames in (
+        ((saves.battle, 1, 3), (
+            (105000, "1f28c2b992563355f5cc2005f23c83f0acdf965c9268320fb0dc061538dd5a38"),
+            (177000, "76ce2ac8808a83306dd0608da6289526cefd82dd3a7b2b03802a058d2553e8ca"),
+            (248000, "ab05793d05888e31c43a070bfde2d9c592f377c429c5bc815c955ece72d4a6bc"),
+        )),
+        ((saves.battle, 45, 3), (
+            (105000, "1c6eb469a86eb60d0c94545ab75d025d563af100ae0a6b9e908a07cb54254748"),
+        )),
+        ((saves.battle, 45, 2), (
+            (105000, "52af5ee545fb9f0442a8da4098038b5fdd1bf18198924aea96f40a840c196a77"),
+            (177000, "5739448d1a8072a76e10b951ed4031b8b8f1a3f15990cb831867640698d1fabf"),
+            (248000, "c98972dbce694a533158497d8f40ccd40350d48dbba3994b5fc4ebb32b5043ee"),
+        )),
+        ((saves.message, 14), (
+            (105000, "efa780d5a87e89b377d168ac001461a973402215d38cecaf094e31ba29373a02"),
+            (177000, "4b1be579cb54c633d9a79db836d747cb1ff9368545310d33f1d6851c4d6fcde9"),
+            (248000, "395d9da16adc76870619e20b72288ff7b9561268f3cc9fcd873bcd8db59fccf3"),
+        )),
+    ):
+        run = prepared_run(game, work, raw, *setup)
+        orders = [(t, 150, 162 if t % 14000 == 0 else 179) for t in range(84000, 247000, 7000)]
+        trace = replay(exe, run, events(*load(1), 15000, 70500, (75700, 150, 162),
+                                        *orders, *(t for t, _ in frames)))
+        if len(frames) == 1:
+            assert "rb death3.hsq" in trace and "rb baro.hsq" in trace
+            assert "video 0e0a" in trace
+        for tick, digest in frames:
+            frame(run, tick, digest)

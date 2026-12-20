@@ -2,7 +2,7 @@
 
 ## Playing
 
-Click **GO** on the initial display panel. The title screen starts with New Game selected. Use Left and Right to choose New Game, Continue or Exit and Enter to confirm. For Continue, click the number of a populated slot. Keyboard movement and relative mouse movement also change the selection. Moving the mouse over a label does not necessarily select that label.
+Click **GO** on the initial display panel to start the opening film. The title screen starts with New Game selected. Use Left and Right to choose New Game, Continue or Exit and Enter to confirm. For Continue, click the number of a populated slot. Keyboard movement and relative mouse movement also change the selection. Moving the mouse over a label does not necessarily select that label.
 
 Use the arrow keys and Enter on the map. Shift changes the step size. Right-click or press Esc to open the system menu. Left-click entries to view the map and objectives, change settings, save, end the current turn or return to the title. To move a panel, click the title strip and click again to place it. Select Exit at the title and acknowledge the final screen to close the game.
 
@@ -10,7 +10,7 @@ Desktop saves are the six original `GAME1.DAT` through `GAME6.DAT` files beside 
 
 ## Original installation
 
-`PLAY.COM` launches `KH.EXE`. The latter sets up the resident table and audio driver, runs the display setup, delegates interludes to `SAD.EXE`, runs `AMYA.EXE` and calls `KH_TERM.EXE`. The desktop host handles this sequence directly. It skips the separate SAD opening and ending presentations and the DOS hardware and driver setup utilities. AMYA still runs its prologue, campaign, final dialogue and the transition into the termination program.
+`PLAY.COM` launches `KH.EXE`. The latter sets up the resident table and audio driver, runs the display setup, delegates interludes to `SAD.EXE`, runs `AMYA.EXE` and calls `KH_TERM.EXE`. The desktop host handles this sequence directly. It starts the translated SAD player after KH_INIT and again after a victorious return from AMYA. Normal quits and aborts go straight to KH_TERM. Standalone DOS setup tools remain external.
 
 The generator checks SHA-256 before applying offsets. It uses these files from the supplied edition.
 
@@ -20,9 +20,10 @@ The generator checks SHA-256 before applying offsets. It uses these files from t
 | SETTCB.EXE | `965d14bf449e69b6c78fe1ee376f77b2b38eef9873f026758e4c31c6d9b48b88` |
 | KH_INIT.EXE | `3aadd9107eeb60f1295c7f62f0113c7b8b106b86d04d4f38b1b09394ad44b870` |
 | AMYA.EXE | `140b1039005b671a794cfb4978f7226c0c01c4d52f537b2ebb10d14fe7947fde` |
+| SAD.EXE | `ad48b503cafa3983f11e32b166aa676725ec7d27231cb4643d9cdaebdf432850` |
 | KH_TERM.EXE | `504bf44ca9e507244e37c5fe361c0d556633211dced95f28be61de5304b80836` |
 
-The .JSN files are different revisions and are unused. Runtime data come from the CGA images, BND archives, CFONT.FNT and DAT files. Keep the original installation intact for rebuilding. The tests use the supplied first-turn GAME1, the populated slots and CHEC02OK through CHEC22OK plus CHECEND. If these saves change, restore the test copies before reproducing frame hashes.
+The .JSN files are different revisions and are unused. Keep KHOPEN.CMD and KHEND.CMD with the game. The remaining runtime data come from the CGA images, BND archives, CFONT.FNT and DAT files. Keep the original installation intact for rebuilding. The tests use the supplied first-turn GAME1, the populated slots and CHEC02OK through CHEC22OK plus CHECEND. If these saves change, restore the test copies before reproducing frame hashes.
 
 ## Translation and host
 
@@ -47,6 +48,24 @@ The smoke replay loads the first turn, saves into slot 6, leaves through the tit
 The episode survey opens stages 2 through 22, checks the title cards and deployment or early events, and varies the episode 17 choice. A first-stage win uses turn 7 and three defeated troops from the following checkpoint. It checks the result panel, the new stage 2 save and the next title card. Reversing the HP advantage checks defeat. The prepared ending begins on **turn 11 of episode 22** in CHECEND, with the rider moved to (24, 3) and the boss reduced to one HP. The replay attacks east, advances the dialogue and checks AMYA exit code 128, TERM.CGA and normal termination. This survey does not play the whole campaign continuously.
 
 ## Coverage
+
+### Longer Windows x64 replays
+
+Five episode saves (2, 6, 14, 18 and 21) continued from the 176-second checkpoints to 390 seconds of campaign time, excluding KHOPEN. Two other runs started near an enemy in episode 1, varied the counterattack reply and repeated end-turn orders to 246 seconds. The continued orders eventually left the battle waiting for a selection. None of the seven runs added blocks. The retained suite and its previous Windows checks are unchanged.
+
+The 72 normal replays reached **11,900 of 16,930 eligible blocks (70.29%)**. The count was unchanged. There were no special entries. The DOS comparisons covered all 16,930 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The generator expands SAD.EXE at build time and checks its entry at 0701:0000. Module 4 executes the original 93-command dispatch table, graphics, music and credits. The setup click starts KHOPEN, which plays for about 65 seconds. Campaign replays wait for the title before sending the next command. KH.EXE at 0128h tests the word at offset 2 in resident record 10 to decide whether to play KHEND. The host reads the same word at 0170:00B2. The ending test loads CHECEND with the rider moved next to the weakened boss, plays the fight, checks AMYA status 128 and follows KHEND into KH_TERM. It checks the court, credits, staff portraits and exit. Ordinary quits and the abort test bypass KHEND. The port uses the supplied sound setup. SAD reaches 1,472 of 2,738 blocks. The additional driver call at 0701:0036 and character handling at 0701:2112 remain untested with the supplied hardware settings and the two CMD files. Campaign saves cannot supply other script commands. Compared with the earlier sequence, SFMDRV reaches eight more blocks and KH_TERM reaches 21 fewer. Setup and AMYA retain their previous counts.
+
+The 72 normal replays reached **11,900 of 16,930 eligible blocks (70.29%)**. There were no special entries. The suite compared all 16,930 eligible blocks using 6,658 DOS paths. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
 
 Save-based verification is **Complete** on Windows x64 for the installation above. The baseline uses DOS Ports aab2e23dacad1e955a00335ba02755ae9b2e5252 with this port and unmodified pcrecomp 49c23867de677a25996ab5f921de4f1bc70ea10e. The final Release suites ran with and without counters in fresh directories. All 100 retained raw frames in 32 run directories per suite matched by SHA-256, including the first load, battle, results and ending. The local baseline is under `.work/amakh/coverage-6ts_fqyz/` with both logs, ordered inventory, replay bitmaps and DOS comparison reports.
 

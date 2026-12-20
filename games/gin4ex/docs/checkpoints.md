@@ -67,6 +67,24 @@ data outside the timestamp, slot number and menu label.
 
 ## Extended coverage
 
+### Longer Windows x64 replays
+
+The two orders at 429 seconds lead to three and five completed tactical encounters respectively. The extended cases continue through 2,285 seconds, check the return to the strategic map and verify the original slot is unchanged. The tests preserve the shorter save-panel cases. Further orders depend on the report dialog and available fleet.
+
+The 208 normal replays reached **47,078 of 89,029 eligible blocks (52.88%)**, up 128 from 46,950. There were no special entries. The DOS comparisons covered all 89,029 eligible blocks. The union was 100%. Exclusions remained at 60.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The disc contains the same LOGO.EXE as Dark Seraphim, so both ports use the [same discovery rules](../../darkag/micro.py). Module 12 starts on D:, reads MICRO.LOG and MICRO.MTV and returns to C: for SYNUPS. Normal drive changes during later EXEC calls remain in effect. The suite checks the wordmark and nonzero PCM before the original sound and campaign checks. This adds 754 hits from 1,365 blocks. Like [Dark Seraphim](../../darkag/docs/port.md#extended-coverage), this run misses 0200:006D and 0200:16B3 in the player. The remaining logo paths include unused DOS device options and error handling.
+
+The 206 normal replays reached **46,950 of 89,029 eligible blocks (52.74%)**. There were no special entries. The suite compared all 89,029 eligible blocks using 37,540 DOS paths. The union was 100%. The inventory excludes 60 hardware-only blocks.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 The 206 Windows x64 gameplay replays on the Traditional Chinese CD release
 checked by the [generator](../generate.py) reach 46,196 of 87,664 eligible
 blocks (52.70%). The 119 new cases add 5,656 blocks, including 2,642 in

@@ -62,8 +62,11 @@ def frames(run, trace, expected):
 
 def check(exe, game, work):
     run = prepare(game, work)
-    trace = replay(exe, run, BOOT)
+    trace = replay(exe, run, "10000 p 0 0 3\n" + BOOT)
+    assert re.search(r"prelude PCM [1-9]\d+ peak [1-9]", trace)
+    frames(run, trace, {3: (12, "ae4e255c558f5e684350ff0f57482d558f2e0e7b44b7c4ac3f3bbd7586c83389")})
     assert re.findall(r"^\d+ load (\d+)", trace, re.MULTILINE) == [
+        "12",
         "10",
         "11",
         "0",

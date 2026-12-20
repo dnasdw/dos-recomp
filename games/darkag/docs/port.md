@@ -2,7 +2,7 @@
 
 ## Playing
 
-Use a writable copy of the DOS installation. Keep `DARKS.SYS`, the four preallocated slots `DKGD.0` through `DKGD.3`, and the original resources. These include `HITOBUF.COM` (data), `FONTCHI.CHR` and both ASV files. The game retries some failed opens indefinitely. Back up existing saves before playing.
+Use a writable copy of the DOS installation. Keep `DARKS.SYS`, the four preallocated slots `DKGD.0` through `DKGD.3`, and the original resources. These include `MICRO.LOG`, `MICRO.MTV`, `HITOBUF.COM` (data), `FONTCHI.CHR` and both ASV files. The game retries some failed opens indefinitely. Back up existing saves before playing.
 
 - Click a populated row to resume. The two bottom rows start a new game and play the opening, respectively. The opening returns to the menu after the last scene.
 - Click or press Enter to advance dialogue. Hold a direction key or the left mouse button to move on the field.
@@ -11,9 +11,9 @@ Use a writable copy of the DOS installation. Keep `DARKS.SYS`, the four prealloc
 
 ## Supported revision
 
-The [generator](../generate.py) verifies SHA-256 for `MAIN.EXE`, `FONT.COM`, `OPEN.ASV` and `END.ASV`. It uses pcrecomp's EXEPACK decoder and MZ loader for MAIN, then runs the game's ASV decoder at `172c:2012` during generation. The resulting four modules are compiled into the executable. Desktop play requires no DOS emulator.
+The [generator](../generate.py) verifies SHA-256 for `MAIN.EXE`, `FONT.COM`, `OPEN.ASV` and `END.ASV`. It uses pcrecomp's EXEPACK decoder and MZ loader for MAIN, then runs the game's ASV decoder at `172c:2012` during generation. These four modules and LOGO.EXE are compiled into the executable. Desktop play requires no DOS emulator.
 
-The host starts the translated font driver with the command tail from `GO.BAT`. It supplies the drive byte normally left by `DARKS.EXE` and resolves the DOS drive prefixes in the game directory. This skips the CD launcher, its batch-file changes, installer and separate publisher logo. Only the four save slots can be written.
+The host plays the original publisher logo with sampled audio before starting the translated font driver with the command tail from `GO.BAT`. It supplies the drive byte normally left by `DARKS.EXE` and resolves the DOS drive prefixes in the game directory. The port leaves CD setup, batch-file changes and installation to DOS. Only the four save slots can be written.
 
 MAIN loads at segment `0300` and enters at `0746:0000`. It chains its INT 15h keyboard hook to the resident font handler. The driver reads the entire font in 4 KiB chunks, so the host reserves 512 KiB for its nominal 400 KiB XMS request. The original menu code clears the glyph buffer before asking for the out-of-range padding character `8140h`. A failed XMS read leaves that buffer blank.
 
@@ -65,6 +65,16 @@ to reserve and saves to slot two. The tests compare the remaining points,
 all bytes from offset 0100h onward and the unchanged first slot.
 
 ## Extended coverage
+
+### Windows x64 follow-up
+
+Module 4 reads MICRO.LOG and MICRO.MTV. The port provides 256 EMS pages so the player can allocate 208, runs the IRQ7 handler at 046A:0002 and presents 320 × 200 graphics doubled to 640 × 400. The smoke replay checks the moving logo, the final wordmark and nonzero PCM before checking the game’s own FM output. The original four programs still reach 9,681 of 11,857 blocks. The additional program reaches 754 of 1,365, including the audio completion path. The player runs before any save can be loaded. Unvisited blocks include the memory check at 0200:006D and the loop at 0200:16B3. Other DOS device and BLASTER settings are outside the supported configuration.
+
+The 233 normal replays reached **10,435 of 13,222 eligible blocks (78.92%)**. The separate special replay reached 2,232 blocks. The suite compared all 13,222 eligible blocks using 5,257 DOS paths. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
 
 Save-based verification is complete for the tested Windows x64 release.
 The 233 gameplay replays reach **9,681 of 11,857 blocks (81.65%)**.

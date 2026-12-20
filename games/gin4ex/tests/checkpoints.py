@@ -203,7 +203,7 @@ def check(exe, game, work, saved):
         (evidence / f"{name}.log").write_text(trace, encoding="utf-8")
         assert path.read_bytes() == data and trace.count("rb g4xusr00.dat \n") >= 2
         loaded = [int(x) for x in re.findall(r"^\d+ load (\d+)", trace, re.MULTILINE)]
-        assert loaded == [10, 11, 0, 1, 2, 3, 4, *modules], (name, loaded)
+        assert loaded == [12, 10, 11, 0, 1, 2, 3, 4, *modules], (name, loaded)
         for t in frames:
             assert f"frame {t} module " in trace, (name, t)
             file = run / f"frame{t}.raw"

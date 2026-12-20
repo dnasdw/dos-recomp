@@ -144,6 +144,26 @@ def cases():
         25600: "27cc8b4fc11dbc56", 42800: "00574ce375536d56", 51600: "050686231b27a954",
     }
 
+    # Stay on the map past the first battle. The same starting position
+    # can reach a second clash or remain in the field for another day.
+    for name, start, order, y, first, last in (
+        ("pursuit", battle + click(70000, 312, 260), 75000, 260, "45215e224238cfb1", "4f81562d7fa1d1f0"),
+        ("field", battle + click(70000, 312, 260), 75000, 210, "af14f324f3f5d4b3", "a53aad7c3f4d379d"),
+        ("after collection", collect + advance(41500, 18), 53000, 260, "d90a15b077b90aa0", "03d5ad2872cf989a"),
+    ):
+        more = "".join(click(t, 312 if y == 260 else 310, y) for t in range(order, 225000, 1400))
+        yield name, start + more, {81000: first, 227000: last}
+
+        if name == "after collection":
+            # Vary the destination as the collection party travels on.
+            travel = "".join(click(t, 312, 260 if (t // 1400) % 3 else 210)
+                             for t in range(228000, 528000, 1400))
+            yield "collection journey", start + more + travel, {
+                264000: "90f51fec023bc775",
+                384000: "260d9b9b57c9f6d3",
+                531000: "86fcce532b342136",
+            }
+
     # Vary only the cash field at the weekly minimum and payoff thresholds.
     for amount, digest in (
         (4999, "4171b166eafb6289"), (5000, "c4c1e03299a0a59c"), (5001, "4f101564aa0a3762"),

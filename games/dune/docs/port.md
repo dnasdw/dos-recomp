@@ -2,12 +2,13 @@
 
 ## Original installation
 
-The Chinese floppy release uses DUNE.BAT to run the separate LOGO.EXE, then DUNEPRG.EXE with `CHI VGA SDB2227 EMS 386`. The port launches DUNEPRG directly with this command tail. The introductory sequence inside the game plays normally. LOGO.EXE and INSTALL.EXE are outside the port.
+The Chinese floppy release uses DUNE.BAT to run the separate LOGO.EXE, then DUNEPRG.EXE with `CHI VGA SDB2227 EMS 386`. The desktop port follows both steps. Keep LOGO.HNM beside the game. INSTALL.EXE is the standalone installer.
 
-The [generator](../generate.py) checks the SHA-256 hashes of the three inputs before using their offsets. These are the supported files.
+The [generator](../generate.py) checks the SHA-256 hashes of the four inputs before using their offsets. These are the supported files.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
+| LOGO.EXE | 8924 | `275e1a3fa7694803979626b46d1c4b60a5b2ad1e988c5d017c994fd79c7f93d1` |
 | DUNEPRG.EXE | 79088 | `733f0b56c422efa4ef82a743a65dccf07e8fb919585e1a72a7660d6900a2f74c` |
 | DUNE386.HSQ | 9543 | `25d029e936edd3dc1097ab032b23dbf5f0dbe1f39fe3ed5d5cb3325cfbf7d1c8` |
 | DUNESDB.HSQ | 3242 | `0d64923a9e2b9c970b12f0097dbcb398f283dbbcf9956bd9313492da133e5c3a` |
@@ -39,6 +40,24 @@ The [save helpers](../tests/saves.py) read the original records, check a byte-fo
 - The prepared victory starts **outside the Harkonnen palace**, at room 3001h. Entering 3002h triggers the game's script through 0200:43D9. The replay advances the conversation through THE END, the cast, credits and final screen. This is a prepared ending and does not demonstrate a continuous campaign from the starting room.
 
 ## Coverage
+
+### Longer Windows x64 replays
+
+Three battle saves vary the site and the opposing force. A fourth starts with the overdue demand. The replay follows reports through 248 seconds where play continues. At site 3 the force facing 45 defenders reaches the death sequence and baron portrait, then exits early. The checks use the original slot-four data as the starting point.
+
+The 36 normal replays reached **7,847 of 11,099 eligible blocks (70.70%)**, up 109 from 7,738. There were no special entries. The DOS comparisons covered all 11,099 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+Module 3 uses the BIOS clock at 0040:006C to pace LOGO.HNM. The callback at 0200:0E46 runs through the indirect call at 0200:0FF5. The replay checks the moving pen and the completed logo before the original intro, sound and campaign checks. The logo contributes 190 of 290 blocks. The supplied stream leaves decoder branches such as 0200:0B24 untouched. File errors and the keyboard wait at 0200:108B remain untested. The player runs before any campaign save loads. The original three modules still reach 7,548 blocks.
+
+The 32 normal replays reached **7,738 of 11,099 eligible blocks (69.72%)**. There were no special entries. The suite compared all 11,099 eligible blocks using 4,817 DOS paths. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
 
 Save-based verification is **Complete** for this save-based survey. The host is Windows x64. The DOS Ports base is `aab2e23dacad1e955a00335ba02755ae9b2e5252`. The pcrecomp revision remains `49c23867de677a25996ab5f921de4f1bc70ea10e`. All runs use the Chinese release identified above.
 

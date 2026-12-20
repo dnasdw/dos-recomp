@@ -1,6 +1,8 @@
 """Amaranth KH resident sound driver and Borland real-mode programs."""
 
-from analyze import load_dos
+from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, x86_const as x
+
+from analyze import load_dos, load_mz
 from blocks16 import bx_switch_targets, discover, near_table, stack_interrupt
 
 from common.dos import checked_file
@@ -14,10 +16,31 @@ HASHES = {
     "AMYA.EXE": "140b1039005b671a794cfb4978f7226c0c01c4d52f537b2ebb10d14fe7947fde",
     "KH_TERM.EXE": "504bf44ca9e507244e37c5fe361c0d556633211dced95f28be61de5304b80836",
 }
-ENTRY = ((0x200, 0x100), (0x859, 0x1B9C), (0x1DF1, 0x4197), (0x826, 0x1205))
+ENTRY = ((0x200, 0x100), (0x859, 0x1B9C), (0x1DF1, 0x4197), (0x826, 0x1205), (0x701, 0))
+
+
+def presentation(game):
+    raw = checked_file(game, "SAD.EXE", {
+        "SAD.EXE": "ad48b503cafa3983f11e32b166aa676725ec7d27231cb4643d9cdaebdf432850",
+    })
+    packed, ss, sp, cs, ip = load_mz(raw, 0x700)
+    # The stub expands backwards from the stack segment. Stop at the
+    # relocated entry, before the resize request and script interpreter.
+    u = Uc(UC_ARCH_X86, UC_MODE_16)
+    u.mem_map(0, 0x100000)
+    u.mem_write(0x7000, packed)
+    u.mem_write(0x6F02, b"\x00\xa0")
+    regs = (x.UC_X86_REG_CS, x.UC_X86_REG_IP, x.UC_X86_REG_SS, x.UC_X86_REG_SP)
+    u.reg_write_batch(zip((*regs, x.UC_X86_REG_DS, x.UC_X86_REG_ES),
+                          (cs, ip, ss, sp, 0x6F0, 0x6F0)))
+    u.emu_start(cs * 16 + ip, 0x7010, count=1000000)
+    if u.reg_read_batch(regs) != (*ENTRY[4], 0xDBD, 0x95E0):
+        raise ValueError("SAD.EXE did not reach its script player")
+    return bytes(u.mem_read(0x7000, 0x6BD0 + 0x95E0)), 0xDBD, 0x95E0
 
 
 def images(game):
+    yield 4, 0x700, *presentation(game)
     for module, name in enumerate(HASHES):
         base = 0x700 if module else 0x200
         data, ss, sp = load_dos(checked_file(game, name, HASHES), base,
@@ -41,6 +64,18 @@ def analyze(module, base, data):
 
     def table(cs, seg, offset, count):
         roots.extend(near_table(data, cs, (seg - base) * 16 + offset, count))
+
+    if module == 4:
+        # KHOPEN and KHEND bytecode handlers, text commands and memory drivers.
+        roots.append((runtime, 0x330))
+        for seg, offset, count in (
+            (0xDBD, 6, 93), (0xDBD, 0x125, 6), (0xDBD, 0xC0, 4),
+            (runtime, 0x146A, 16), (runtime, 0x2410, 32),
+            (0xDBD, 0xC1A, 88), (runtime, 0x3796, 16),
+            (runtime, 0x48F0, 4), (runtime, 0x4C17, 8), (runtime, 0x4E4D, 16),
+        ):
+            table(runtime, seg, offset, count)
+        return discover(module, base, data, roots)
 
     # Borland startup, cleanup and stream callbacks.
     callbacks = (

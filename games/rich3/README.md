@@ -2,7 +2,7 @@
 
 ## Description
 
-This [DOS Ports](../../README.md) desktop port statically recompiles the Traditional Chinese DOS game in `RICH3.DAT`. It runs with the original graphics, music, speech and save files. See the [changelog](CHANGELOG.md) and [controls, revision and test coverage](docs/port.md).
+This [DOS Ports](../../README.md) desktop port statically recompiles the Traditional Chinese DOS game in `RICH3.DAT`. It plays the original SS.EXE splash before the board game and uses the original graphics, music, speech and save files. See the [changelog](CHANGELOG.md) and [controls, revision and test coverage](docs/port.md).
 
 ## Build
 

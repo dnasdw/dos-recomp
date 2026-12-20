@@ -2,8 +2,9 @@
 
 import shutil
 
-from analyze import load_mz, relocated_far_calls, relocated_far_pointers
-from blocks16 import discover, near_table, quickbasic_calls
+import unexepack
+from analyze import Analyzer, load_mz, relocated_far_calls, relocated_far_pointers
+from blocks16 import discover, near_table, near_tables, quickbasic_calls
 from step16 import host_far_call
 from unicorn import UC_ARCH_X86, UC_MODE_16, Uc
 from unicorn.x86_const import (
@@ -22,12 +23,14 @@ from common.translate import generate_images
 TARGET = "Rich3Native"
 VERIFY_TARGETS = ("rich3_rules",)
 HASHES = {
+    "SS.EXE": "9e0b341ec820974f8da6fef2f57e57e05e4c5adf8c683f4b72ca133f97f138f6",
     "RICH3.DAT": "be14be5baba6123922952e5f1b649491cd544fc1a3a03b38a25bb881e41d189e"
 }
 # INT 11h reports no x87. These MSEM87 hardware-only blocks end in
 # the fail-fast replacement below. Keep the trap in the executable.
 DEAD_BLOCKS = {
-    f"0 3013:{ip}"
+    f"{module} {fp:04X}:{ip}"
+    for module, fp in ((0, 0x3013), (1, 0xC27))
     for ip in "00EE 00FB 010B 0184 018D 05FF 0617 0637 063C 064E 0651 067C 0681 0693 0698".split()
 }
 BASE = 0x500
@@ -72,7 +75,49 @@ def unpack(raw):
     return image, uc.reg_read(UC_X86_REG_SS), uc.reg_read(UC_X86_REG_SP), sites
 
 
+def splash(game):
+    exe = unexepack.unpack(checked_file(game, "SS.EXE", HASHES))
+    data, ss, sp, cs, ip = load_mz(exe, BASE)
+    if (cs, ip) != (0x5CA, 0x32C):
+        raise ValueError("Unexpected SS entry")
+    return data, ss, sp, tuple(Analyzer(exe).relocation_sites())
+
+
+def analyze_splash(module, base, data, sites):
+    calls = relocated_far_calls(data, sites, 0, 0xCA0)
+    targets, stop = quickbasic_calls(data, base, (base,), calls)
+    roots = {(0x5CA, 0x32C), (base, 0x30), *targets}
+    for _, target in relocated_far_pointers(data, sites, 0xCBA0, len(data)):
+        if base < target[0] <= 0xC27:
+            roots.add(target)
+    # Linked BASIC runtime, MSEM87, keyboard and music callbacks.
+    for cs, offsets in (
+        (0x744, (0x2C82, 0x40D1)),
+        (0xC27, (0xBA0, 0xB5F, 0xD56)),
+        (0xFB6, (0x6A,)),
+        (0xFE1, (0x1494, 0xCE4, 0xDF2)),
+    ):
+        roots.update((cs, ip) for ip in offsets)
+    roots.update(near_tables(data, base, (
+        (0x744, 0x744, 0x72D + 25, 8), (0x744, 0x744, 0x72D + 57, 23),
+        (0x5CA, 0x5CA, 0xE8C, 20), (0x744, 0x744, 0x1BAA, 14),
+        (0xC27, 0xC27, 0x10, 13), (0xC27, 0xC27, 0x7A2, 164),
+        (0xC27, 0xC27, 0xB57, 4), (0xFE1, 0xFE1, 0x13CD, 24),
+        *((0x744, 0x744, table + 25, 8) for table in (0x4056, 0x407F, 0x40A8)),
+    )))
+
+    def replace(cs, inst):
+        if cs == 0x5CA and inst.raw == b"\x2e\xff\x1e\x34\x13":
+            return host_far_call(inst, "xms")
+        if cs == 0xC27 and inst.fpu and not inst.emu87_int:
+            return inst.length, "missing(cpu);"
+
+    return discover(module, base, data, roots, replace=replace, noreturn_calls=stop, emu87_ints=True)
+
+
 def analyze(module, base, data, sites):
+    if module:
+        return analyze_splash(module, base, data, sites)
     # Include direct far calls from procedures entered indirectly.
     calls = relocated_far_calls(data, sites, 0, (0x2A7E - base) * 16)
     targets, stop = quickbasic_calls(data, base, BASIC, calls, on_goto=[(0x2A7E, 0x100B)])
@@ -137,15 +182,16 @@ def analyze(module, base, data, sites):
 
 
 def generate(game, out):
-    data, ss, sp, sites = unpack(checked_file(game, "RICH3.DAT", HASHES))
-    generate_images(out, [(0, BASE, data, ss, sp)], lambda *args: analyze(*args, sites))
+    parts = (unpack(checked_file(game, "RICH3.DAT", HASHES)), splash(game))
+    images = [(i, BASE, *part[:3]) for i, part in enumerate(parts)]
+    generate_images(out, images, lambda i, base, data: analyze(i, base, data, parts[i][3]))
 
 
 def package_assets(game, out):
     """Stage only the original runtime resources, leaving existing saves out."""
     out.mkdir(parents=True, exist_ok=True)
     resources = """
-        16.PAT BASE.GOP BB.MKF CALD.A CALD.B CARD.BLK CARDDATA.DAT CCGAME.MKF
+        RICH3.EXE SS.PCX 16.PAT BASE.GOP BB.MKF CALD.A CALD.B CARD.BLK CARDDATA.DAT CCGAME.MKF
         CHANCE.BLK DATE.BLK EVENTVOC.MKF FACE.PCV MAP.MKF MOUSE.MKF MUSIC.MKF
         NEWS.BLK NEWSVOC.MKF NUM16.FON NUM16E.FON NUM16G.FON NUM32.FON NUM8.FON
         NUM8X.FON PLAYER.DAT PPCC.MKF PPG.MKF PPM.MKF PPS.MKF PPW.MKF SAYWIN.MKF

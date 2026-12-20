@@ -4,15 +4,28 @@ import hashlib
 import re
 import shutil
 
-from common.replay import directory, replay
+from common.replay import directory, replay as run_game
 
 
 def stage(game, work):
     run = directory(work)
     for path in game.iterdir():
-        if path.suffix.upper() in (".DAT", ".CGA", ".BND", ".FNT"):
+        if path.suffix.upper() in (".DAT", ".CGA", ".CMD", ".BND", ".FNT"):
             shutil.copyfile(path, run / path.name.upper())
     return run
+
+
+def replay(exe, run, events):
+    # KH_INIT returns on release of the Go button. Let KHOPEN play all
+    # the way through before sending any title or campaign inputs.
+    delay = 0
+    lines = []
+    for line in events.splitlines():
+        ms, action = line.split(" ", 1)
+        lines.append(f"{int(ms) + delay} {action}\n")
+        if action == "m 390 263 0":
+            delay = 65133
+    return run_game(exe, run, "".join(lines), timeout=240)
 
 
 def key(ms, scan):
@@ -46,6 +59,11 @@ SYSTEM = load() + click(7500, 360, 164) + key(8050, 1)
 
 def check(exe, game, work):
     run = stage(game, work)
+    trace = run_game(exe, run, GO + frame(2000) + frame(24000) + frame(45000) + frame(90000))
+    assert "rb KHOPEN.CMD " in trace and "rb OPEN.CGA " in trace and "rb SFM.BND " in trace
+    for ms, digest in ((2000, "ec319b61588dd954"), (24000, "2d5ce8f43e190cd6"),
+                       (45000, "e038e26d77cca9ec"), (90000, "e8269db5ca9c9592")):
+        check_frame(run, ms, digest)
     source = (run / "GAME1.DAT").read_bytes()
     # Use the supplied first-turn battle and a different destination slot.
     events = (frame(900) + GO + frame(1900) + key(2000, 77) + key(2200, 28)
@@ -60,6 +78,7 @@ def check(exe, game, work):
                        (7950, "77a32389c528197e"), (8400, "cd6d3a5a93e523e5"),
                        (15000, "752265bc8060a9a1")):
         check_frame(run, ms, digest)
+    assert "KHEND.CMD" not in trace
     assert "exit 3 status 0" in trace and "rb+ GAME6.DAT" in trace
     assert (run / "GAME6.DAT").read_bytes() == source and len(source) == 3692
     audio = re.search(r"OPL (\d+) PCM \d+ peak (\d+)", trace)

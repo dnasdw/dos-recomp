@@ -2,7 +2,7 @@
 
 from common.tests.paths import AX, BP, BX, CX, DS, ES, SP, SS, put
 
-COUNTS = {0: 1196, 1: 1108, 2: 10774, 3: 1114}
+COUNTS = {0: 1196, 1: 1108, 2: 10774, 3: 1114, 4: 2738}
 # Also exercise the other successor once its predecessor has already been covered.
 EXTRA = {"dispatch": [(2, 0xAAF, 0x956), (2, 0x1DF1, 0x39CD),
                       (2, 0x1DF1, 0x592E), (3, 0x826, 0x1FF8)]}
@@ -29,6 +29,13 @@ def setup(key, block, variant, state, ram):
         put(ram, ss, bp - 4, bp - 14, ss)
         put(ram, ss, bp - 14, 0xCD55, 0x5D21, 0xCB)
     if variant not in ("frame", "dispatch"):
+        return
+    if module == 4:
+        if ip == 0x3C44:
+            # Provide a far-return stub for the XMS entry.
+            put(ram, cs, 0x36BA, 0x350, cs)
+        if ip in (0x2663, 0x3628, 0x5391, 0x53C0):
+            put(ram, ss, state[SP] + (6 if ip == 0x53C0 else 4), bp)
         return
     if module == 0:
         if ip in (0x1765, 0x17CB):

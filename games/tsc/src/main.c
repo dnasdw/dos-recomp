@@ -27,6 +27,10 @@ static void key_event(int scan, int down) {
 #define dos32_key key_event
 #include "window32.h"
 #undef dos32_key
+#include "publisher.h"
+#include "logo.h"
+
+static bool introduction;
 
 static void retrace(void) {
     if (!tick)
@@ -35,6 +39,18 @@ static void retrace(void) {
 }
 
 static void replay(void) {
+    if (introduction) {
+        if (tick == 500 || tick == 1300) {
+            static uint32_t pixels[480][640];
+            int w, h;
+            if (!dos32_frame(&pixels[0][0], 640, 480, &w, &h) || w != 640 || h != 480)
+                fail("Missing INTRO picture");
+            save_picture(tick == 500 ? "intro1.bmp" : "intro2.bmp", pixels);
+        }
+        if (tick == 12000)
+            fail("INTRO did not return");
+        return;
+    }
     static int at;
     static char op;
     for (;;) {
@@ -106,6 +122,11 @@ int main(int argc, char **argv) {
         if (!window)
             fail("Window creation failed: %s", SDL_GetError());
     }
+    if (!publisher_logo()) {
+        dos_close_window();
+        SDL_Quit();
+        return 0;
+    }
     start_audio(replay_mode);
     dos32_on_retrace = retrace;
     dos32_config cfg = {.root = SDL_GetBasePath(),
@@ -119,7 +140,22 @@ int main(int argc, char **argv) {
                         .stack = STACK,
                         .log = getenv("TSC_TRACE") != NULL,
                         .interrupt = service};
-    int rc = dos32_run(&cfg);
+    dos32_config intro = cfg;
+    intro.progname = "C:\\INTRO.EXE";
+    intro.args = "0";
+    intro.entry = INTRO_ENTRY;
+    intro.stack = INTRO_STACK;
+    introduction = true;
+    int rc = dos32_run(&intro);
+    if (trace)
+        fprintf(trace, "INTRO returned %d at %d\n", rc, tick);
+    if (!dos32_quit) {
+        introduction = false;
+        g_backedges = 0;
+        direction = fpu_cmp = 1;
+        tick = 0;
+        rc = dos32_run(&cfg);
+    }
 
     end_audio(trace);
     if (script) {

@@ -30,6 +30,20 @@ static bool save_file(const char *path) {
 }
 
 static void start_image(int id) {
+    if (id == DOS_PRELUDE_IMAGE) {
+        memcpy(memory + 0xf000a, "EMMXXXX0", 8);
+        mem_write16(&cpu, 0x40, 0x1a, 0x1e);
+        mem_write16(&cpu, 0x40, 0x1c, 0x1e);
+        current_drive = 3;
+        cpu.ds = cpu.es = psp = images[id].base - 16;
+        mem_write16(&cpu, psp, 0x2c, 0x180);
+        mem_write16(&cpu, psp, 0x80, 0x0d00);
+        mem_write16(&cpu, 0x180, 2, 1);
+        strcpy((char *)memory + 0x1804, "LOGO.EXE");
+        return;
+    }
+    if (id == 10)
+        current_drive = 2;
     extern const uint16_t gin4ex_entry[][2];
     if (id < 10) {
         cpu.cs = gin4ex_entry[id][0];
@@ -91,6 +105,10 @@ static void execute(CPU *c, const char *path) {
 
 static void terminate(CPU *c) {
     LOG("exit %d %04x\n", module, c->ax);
+    if (module == DOS_PRELUDE_IMAGE) {
+        quit = 1;
+        return;
+    }
     if (module >= 10) {
         load(module == 10 ? 11 : 0);
         return;

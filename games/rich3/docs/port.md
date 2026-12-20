@@ -2,7 +2,7 @@
 
 ## Controls and files
 
-Use the mouse to choose a mode, select a character and confirm with **OK**. In local multiplayer, choose a map first and select the human players in turn order. On the board, click **GO** to roll. The **PC** menu at the upper right includes computer control, save, load, audio settings, speed and exit. F11 or Alt+Enter toggles full screen.
+Press Enter at the city skyline to leave the Softstar splash. Use the mouse to choose a mode, select a character and confirm with **OK**. In local multiplayer, choose a map first and select the human players in turn order. On the board, click **GO** to roll. The **PC** menu at the upper right includes computer control, save, load, audio settings, speed and exit. F11 or Alt+Enter toggles full screen.
 
 Keep the resources beside the executable. The game can write `SETUP.DAT` and `1.SAV` through `6.SAV` there. Each save in this revision is 21,786 bytes. Asset staging omits saved games. Back up any existing saves before using a slot.
 
@@ -10,7 +10,7 @@ Keep the resources beside the executable. The game can write `SETUP.DAT` and `1.
 
 The generator checks the SHA-256 digest of `RICH3.DAT` against `be14be5baba6123922952e5f1b649491cd544fc1a3a03b38a25bb881e41d189e`. Other releases can have different code addresses and file layouts.
 
-The supplied `PLAY.BAT` sets up drive A:, starts the mouse driver, runs `SS.EXE` and invokes `RICH3.EXE`. The launcher starts `CDROM.SIM` and `RICH3.DAT`. The desktop executable starts at the unpacked game's entry point. The host maps A: to the asset folder and supplies the launcher's MSCDEX responses. The separate splash program and DOS utilities are omitted.
+The supplied `PLAY.BAT` sets up drive A:, starts the mouse driver, runs `SS.EXE` and invokes `RICH3.EXE`. The launcher starts `CDROM.SIM` and `RICH3.DAT`. The desktop executable runs the unpacked SS first. Its BASIC RUN statement reads the original RICH3.EXE header, so asset staging includes that file and SS.PCX. The host maps A: to the asset folder and supplies the launcher's MSCDEX responses. The original mouse and virtual CD utilities are unnecessary.
 
 During generation, Unicorn runs the PKLITE stub at load segment `0500h`. The generator reads its relocation groups and stops before the QuickBASIC entry at `2E15:042C`. pcrecomp translates the six BASIC modules, runtime, MSEM87 software floating-point routines and drivers into C. At runtime the original interrupt handlers execute as compiled blocks. The host supplies an 8 MiB XMS arena and supports DMA from the locked speech buffer. The game programs VGA mode 0Eh for 400 lines and alternates between two 32,000-byte pages in each plane.
 
@@ -72,6 +72,24 @@ in native saves. The cases include New Year's Eve, January 31 in both
 1995 and 1996, February 28 and leap day in 1996.
 
 ### Extended replay coverage
+
+#### Longer Windows x64 replays
+
+All four players start with 100,000 each in cash and deposits. The tests retain the 1,080-second checkpoint, compare the final board and verify 106, 114 and 115 date-file reads respectively. Expected optional movie probes remain in order. The installation still has no PVS streams to exercise the movie paths.
+
+The 187 normal replays reached **12,615 of 18,490 eligible blocks (68.23%)**, up 108 from 12,507. There were no special entries. The DOS comparisons covered all 18,490 eligible blocks. The union was 100%. Exclusions remained at 30.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+#### Windows x64 follow-up
+
+SS.EXE expands with pcrecomp’s EXEPACK loader and enters at 05CA:032C. The VGA probe selects SCREEN 8. The supplied copy has no SS16.PVS or MARK.PVS, so the game takes its own SS.PCX and MUSIC.MKF path. The replay checks the skyline, presses Enter and verifies RUN of RICH3.EXE before the title, board and save checks. The host clears XMS allocations between programs. SS contributes 1,782 of 3,982 eligible blocks, while RICH3.DAT retains 10,725 of 14,508. Unvisited SS blocks include 0500:0137 and 0744:2C5B. Missing video streams, unused screen modes and hardware arithmetic have no normal route in this installation.
+
+The 187 normal replays reached **12,507 of 18,490 eligible blocks (67.64%)**. There were no special entries. The suite compared all 18,490 eligible blocks using 8,381 DOS paths. The union was 100%. The inventory excludes 15 hardware-only x87 blocks in each program.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+#### Previous results
 
 With `--verify --coverage`, the suite also loads eight road positions and
 runs three 12-minute computer-controlled matches. The reference assets have

@@ -11,7 +11,7 @@ def prepare(game, work):
     run = directory(work)
     for path in game.iterdir():
         if path.is_file() and path.suffix.upper() in {
-            ".15", ".BIN", ".GS", ".GRP", ".INF", ".MES", ".MID", ".MRG", ".PAT", ".PCM",
+            ".PCX", ".15", ".BIN", ".GS", ".GRP", ".INF", ".MES", ".MID", ".MRG", ".PAT", ".PCM",
             ".PXS", ".PXZ", ".RGB", ".TBL", ".TXT", ".DAT", ".000", ".001", ".002", ".003", ".004",
         }:
             shutil.copyfile(path, run / path.name)
@@ -38,7 +38,12 @@ def slot(n):
 def play(exe, run, events, frames):
     events += "".join(f"{t} f 0 0 {t}\n" for t in frames)
     lines = sorted(events.splitlines(), key=lambda s: int(s.split()[0]))
-    trace = replay(exe, run, "\n".join(lines) + "\n")
+    # Each PSH invocation waits for a DOS character after drawing.
+    slides = ("100 p 0 0 1\n150 K 0 0 28\n200 K 0 0 156\n"
+              "300 p 0 0 2\n350 K 0 0 28\n")
+    trace = replay(exe, run, slides + "\n".join(lines) + "\n")
+    assert hashlib.sha256((run / "frame1.raw").read_bytes()).hexdigest().startswith("cb2b4157d0995059")
+    assert hashlib.sha256((run / "frame2.raw").read_bytes()).hexdigest().startswith("fedbe96a876f47ef")
     assert "failed" not in trace, trace[-500:]
     assert re.search(r"peak [1-9]\d*\nMIDI [1-9]", trace), trace[-200:]
     for t in frames:

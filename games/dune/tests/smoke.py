@@ -10,7 +10,7 @@ from common.replay import directory, replay
 def stage(game, work):
     run = directory(work)
     for path in game.iterdir():
-        if path.suffix.upper() in {".HSQ", ".SAL", ".16P", ".BIN"}:
+        if path.suffix.upper() in {".HNM", ".HSQ", ".SAL", ".16P", ".BIN"}:
             copyfile(path, run / path.name.upper())
     return run
 
@@ -39,8 +39,12 @@ def frame(run, when, expected):
 def check(exe, game, work):
     run = stage(game, work)
     # Skip the introduction, open the book, turn a page, return to the palace.
-    trace = replay(exe, run, events(1000, (2000, 1), 4300, (4900, 50, 162), 6300,
+    logo = "120 p 0 0 120\n1500 p 0 0 1500\n"
+    trace = replay(exe, run, logo + events(1000, (2000, 1), 4300, (4900, 50, 162), 6300,
                                     (7000, 45, 174), 8900, (9200, 274, 175), 10500))
+    assert "rb LOGO.HNM" in trace and "frame 1500 module 3" in trace
+    frame(run, 120, "aa624de9a23f7fc588dc3b1fa315763993db9693e8283127b7a7bab04c8ff381")
+    frame(run, 1500, "7768fbe00184e9b1255b02be352679231d0c0d19fe5893d463c39626c236b59f")
     assert "rb dune386.hsq" in trace and "rb dunesdb.hsq" in trace
     assert "rb sd2.hsq" in trace and "failed" not in trace
     sound = re.search(r"OPL (\d+) PCM (\d+) peak (\d+)", trace)

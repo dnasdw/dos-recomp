@@ -58,12 +58,12 @@ def check(exe, game, work, pack):
             events = [(t, smoke.click(t, x, y)) for t, x, y in clicks]
             events.extend((t, f"{t} f 0 0 {t}\n") for t in expected)
             script = boot + "".join(e for _, e in sorted(events))
-            trace = replay(exe, run, script, timeout=360)
+            trace = replay(exe, run, script, timeout=600 if name.startswith("fleets-") else 360)
             for file in ("trace.txt", "replay.txt", "blocks.bin"):
                 if (run / file).exists():
                     (run / file).rename(dest / file)
             loaded = re.findall(r"^\d+ load (\d+)", trace, re.MULTILINE)
-            assert loaded == ["10", "11", "0", "1", "2", "3", "4", *modules], (
+            assert loaded == ["12", "10", "11", "0", "1", "2", "3", "4", *modules], (
                 name,
                 loaded,
             )
@@ -382,6 +382,11 @@ def encounter(i, play, slot):
                     actions + order + follow + save(1510000),
                     "565656",
                 )
+                # Stay in the encounter rather than opening the save panel.
+                # The second order brings two more fleets into battle.
+                modules = "5656565" if button == 345 else "56565656565"
+                later = combat_turns(1515000, 2275000) + save(2280000)
+                play(f"fleets-{button}", data, actions + order + follow + later, modules)
         return
     if i == 11:
         # In scenario 9 the same inputs leave the battle in progress.

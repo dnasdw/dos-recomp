@@ -172,12 +172,15 @@ MATCHES = (
      670000, "24c43342a706c12421fab6c2950b7e5cfb7f4fc3d41395b2a402acafee3ae2f1"),
     ("monday", None, None, 20, "ACA ACA ACA ACA",
      320000, "1c70515d77742ee98cd0819cb3e81c0e6774e6e1b2675fa765aa26d29abdb2f9"),
-    (1, 100000, 100000, 66, "ACA ACA ACA ACA ACA ACA Msa Msb ACA ACA ACA ACA ACA ACA Msa Msb",
-     1080000, "a938aa4c80ca1612e4bbb2ae1a854009b9b791066182647aff56ac075426fcce"),
-    (2, 100000, 100000, 71, "ACA ACA Moa Mob Moa Mob",
-     1080000, "9a37bea99889e2e2dc33bd3c1715e564394fce3e0728e0172c60aa9f457a07b5"),
-    (0, 100000, 100000, 60, "ACA ACA Msa Msb ACA ACA ACA ACA ACA ACA ACA ACA ACA ACA",
-     1080000, "9a9054040b84c5221d97bad4699fcea7fbd4ba922562409c4c493d5af0bb27e2"),
+    (1, 100000, 100000, 114,
+     "ACA ACA ACA ACA ACA ACA Msa Msb ACA ACA ACA ACA ACA ACA Msa Msb ACA ACA Msa Msb",
+     2000000, "dfc2375bc0444e9944f860c81cb4b653ae5f69161539d94c7410b3c395ed8ac9"),
+    (2, 100000, 100000, 115,
+     "ACA ACA Moa Mob Moa Mob ACA ACA Moa Mob ACA ACA ACA ACA",
+     2000000, "1946ad12a9d86352365a6a5c9a9e47b5b1f9bd2a6612ac4fb4524b8885ee7d71"),
+    (0, 100000, 100000, 106,
+     "ACA ACA Msa Msb ACA ACA ACA ACA ACA ACA ACA ACA ACA ACA Msa Msb ACA ACA ACA ACA ACA ACA Msa Msb ACA ACA",
+     2000000, "88231a5e2a158afb77cb8eb9763a76fbe2d1747ced56fd5b482d2e49a60f402c"),
     (2, 3000, 3000, 51, "ACA ACA ACA ACA Moa Mob PASS3-1",
      1080000, "ce2647d5b610c47d5c247c975cdb7257b45368dabb748979e26136ee9cfde390"),
     (1, 0, 0, 91, "ACA ACA ACA ACA ACA ACA Msa Msb ACA ACA Msa Msb",
@@ -201,6 +204,14 @@ MATCHES = (
 )
 
 
+# Retain the 18-minute board positions when extending the even matches.
+EVEN_BOARDS = {
+    0: "9a9054040b84c5221d97bad4699fcea7fbd4ba922562409c4c493d5af0bb27e2",
+    1: "a938aa4c80ca1612e4bbb2ae1a854009b9b791066182647aff56ac075426fcce",
+    2: "9a37bea99889e2e2dc33bd3c1715e564394fce3e0728e0172c60aa9f457a07b5",
+}
+
+
 def match(group, slots, case):
     # Set maximum speed through the options menu and let the game's
     # computer players handle decisions, bankruptcies and victory screens.
@@ -215,7 +226,10 @@ def match(group, slots, case):
             struct.pack_into("<II", slot, 0x4C + 102 * player, amount, amount)
     missing = tuple(f"rb {name}.PVS failed" for name in movies.split())
     name = f"match-{board}" if first is None else f"match-{board}-{first}-{others}"
-    _, trace = group.play(name, slot, clicks, {duration: digest}, duration, missing=missing)
+    frames = {duration: digest}
+    if first == others == 100000:
+        frames[1080000] = EVEN_BOARDS[board]
+    _, trace = group.play(name, slot, clicks, frames, duration, missing=missing)
     assert trace.count("rb DATE.BLK") == dates, name
 
 

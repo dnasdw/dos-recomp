@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Continue three even matches for 2,000 seconds per board.
+- Translate SS.EXE, restore the Softstar splash and follow BASIC RUN into the game.
 - Static translation of the Traditional Chinese DOS game, QuickBASIC runtime and linked graphics and sound drivers.
 - Desktop mouse controls, 640 × 400 planar graphics, FM music, Sound Blaster playback and six save slots.
 - Replay tests for land purchases, saving, loading, computer control and local multiplayer setup, plus comparisons with the DOS long integer routine.

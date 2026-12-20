@@ -1,4 +1,14 @@
-static int code_module(const CPU *c) { return 0; }
+#include "quickbasic.h"
+#define DOS_INTERRUPT_HOOK
+static bool interrupt_hook(CPU *c, unsigned n) {
+    return module == DOS_PRELUDE_IMAGE && quickbasic_video(c, n);
+}
+
+static int code_module(CPU *c) {
+    if (module && quickbasic_run(c))
+        interrupt(c, 0x21);
+    return module;
+}
 
 static bool allow_path(char *path) {
     // PLAY.BAT and the launcher map A: to the game directory.
@@ -14,17 +24,29 @@ static bool save_file(const char *path) {
            (path[0] >= '1' && path[0] <= '6' && !SDL_strcasecmp(path + 1, ".SAV"));
 }
 
+static void release_xms(void);
 static void start_image(int id) {
-    cpu.cs = 0x2e15;
-    cpu.ip = 0x42c;
+    if (id) {
+        mem_write8(&cpu, 0x40, 0x88, 9);  // Colour VGA switches at 0744:2122.
+        mem_write8(&cpu, images[id].base - 17, 0, 'Z');
+    } else
+        release_xms();
+    cpu.cs = id ? 0x5ca : 0x2e15;
+    cpu.ip = id ? 0x32c : 0x42c;
     cpu.ds = cpu.es = psp = images[id].base - 16;
     mem_write16(&cpu, psp, 0x2c, 0x180);
     mem_write16(&cpu, psp, 0x80, 0x0d00);
     mem_write16(&cpu, 0x180, 2, 1);
-    strcpy((char *)memory + 0x1804, "C:\\RICH3.DAT");
+    strcpy((char *)memory + 0x1804, id ? "C:\\SS.EXE" : "C:\\RICH3.DAT");
 }
 
-static void execute(CPU *c, const char *path) { fail("Unexpected EXEC %s", path); }
+static void execute(CPU *c, const char *path) {
+    const char *name = strrchr(path, '\\');
+    if (!module || c->ax != 0x4b03 || SDL_strcasecmp(name ? name + 1 : path, "RICH3.EXE"))
+        fail("Unexpected EXEC %s", path);
+    LOG("RUN %s\n", path);
+    quit = 1;
+}
 
 static void terminate(CPU *c) {
     LOG("exit %04x\n", c->ax);
@@ -32,6 +54,8 @@ static void terminate(CPU *c) {
 }
 
 static bool game_dos(CPU *c) {
+    if (module && quickbasic_dos(c))
+        return true;
     switch (c->ah) {
     case 0x2a: {
         SDL_Time now;
@@ -99,6 +123,11 @@ static uint8_t extended[XMS_SIZE];
 static struct {
     unsigned start, size;
 } blocks_xms[32];
+
+static void release_xms(void) {
+    memset(blocks_xms, 0, sizeof blocks_xms);
+    memset(extended, 0, sizeof extended);
+}
 
 static uint8_t dma_read(unsigned addr) {
     if (addr < XMS_BASE)
