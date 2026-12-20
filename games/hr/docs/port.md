@@ -21,6 +21,12 @@ The [generator](../generate.py) checks SHA-256 hashes before interpreting addres
 
 The FBOV header starts at file offset 0x58580 in MAIN. The pinned VROOMM loader relocates 138 nonempty overlays and resolves 608 INT 3Fh slots to permanent far jumps. The overlay area begins at B000, between the VGA aperture and the E000 EMS frame. The generator omits the two disk overlay manager callbacks, follows the Borland startup records, timer and error vectors, and resolves the near switch tables and formatted I/O continuations. The local CPU detection hooks preserve the reserved FLAGS bits and the alignment-check bit read by this specific processor probe.
 
+The generator uses pcrecomp's `bx_switch_targets` for the 161 Borland switches
+that double BX with `ADD BX,BX`. OP contains 5, MAIN contains 144 and END
+contains 12. Two defaults in MAIN branch back to code before the comparison.
+The generator still handles the sparse table at offset `5203h` separately
+and skips the corresponding indirect jump at `4D77h`.
+
 ## Audio
 
 This installation lacks `CTMIDI.DRV`. The generated images register a host far entry at F000:0200. The original programs still load tracks, select and stop music and program DMA channel 1 for the samples in `SOUND_E.PCM`. The port interleaves MIDI tracks from the EMS buffer, applies tempo changes and sends channel messages to the project's synthesizer. It selects the Sound Blaster Pro environment for the game's direct stop path. SB16 mixer fades are untested. The supplied `ALCOHOL.MID` has zero bytes, so there is no independent tavern track. Use `--no-midi` to mute music.
@@ -52,6 +58,9 @@ After the original collection battle, the route changes destination every third 
 The 56 normal replays reached **11,799 of 27,227 eligible blocks (43.34%)**, up 64 from 11,735. There were no special entries. The DOS comparisons covered all 27,227 eligible blocks. The union was 100%. No blocks were excluded.
 
 Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+The [pcrecomp switch update](../../../docs/build.md#reusable-code-review)
+preserved the ordered block inventory, all 56 replay bitmaps, 198 retained
+frames and the DOS comparison results.
 
 ### Windows x64 follow-up
 

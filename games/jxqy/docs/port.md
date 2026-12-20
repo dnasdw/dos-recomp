@@ -40,6 +40,9 @@ A new path alternates ten more walks with battle commands after the two initial 
 The 42 normal replays reached **7,437 of 19,064 eligible blocks (39.01%)**, up 6 from 7,431. There were no special entries. The DOS comparisons covered all 19,064 eligible blocks. The union was 100%. Exclusions remained at 32.
 
 Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+JXQY also uses `bx_switch_targets`. The [pcrecomp switch update](../../../docs/build.md#reusable-code-review)
+preserved the ordered block inventory, all 42 replay bitmaps, 57 retained
+frames and the DOS comparison results.
 
 ### Windows x64 follow-up
 

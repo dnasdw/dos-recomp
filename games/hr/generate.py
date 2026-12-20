@@ -126,12 +126,7 @@ def analyze(module, base, data):
     def indirect(cs, inst, add):
         if inst.mnemonic != "jmp" or inst.op1.seg != "cs" or (cs, inst.address) == (base, 0x4D77):
             return
-        # Borland bounds BX directly, then doubles it for a word table.
-        pos = (cs - base) * 16 + inst.address
-        guard = re.search(rb"\x83\xfb(.)(?:\x77.|\x76\x03\xe9..)\x03\xdb\Z",
-                          data[pos-10:pos], re.S)
-        count = guard[1][0] + 1 if guard else None
-        targets = blocks16.bx_switch_targets(data, base, cs, inst, default_count=count)
+        targets = blocks16.bx_switch_targets(data, base, cs, inst)
         if not targets:
             raise ValueError(f"{module}: unknown switch at {cs:04x}:{inst.address:04x}")
         for target in targets:
