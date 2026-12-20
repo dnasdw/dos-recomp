@@ -17,6 +17,7 @@ FILES = [
     ".python-version", "pyproject.toml", "uv.lock",
     "cmake/CMakeLists.txt", "cmake/checkout.py", "cmake/pcrecomp.rev", ":(glob)cmake/*.cmake",
     "common/port.cmake", ":(glob)common/*.[ch]", ":(glob)common/*.py", ":!common/coverage.py",
+    "games/__init__.py",
     ":(glob)games/*/README.md", ":(glob)games/*/CHANGELOG.md", ":(glob)games/*/CMakeLists.txt",
     ":(glob)games/*/*.py", ":(glob)games/*/*.asm", ":(glob)games/*/src/*.[ch]",
 ]
@@ -51,7 +52,7 @@ def package(source, tag):
         raise SystemExit(f"Missing CHANGELOG.md entry for {version}")
 
     ports = {name.split("/")[1] for name in source.namelist()
-             if name.startswith("games/") and not name.endswith("/")}
+             if name.startswith("games/") and name.count("/") >= 2}
     if not ports:
         raise SystemExit("No games to package")
     for port in sorted(ports):
