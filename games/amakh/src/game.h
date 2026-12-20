@@ -1,0 +1,12 @@
+#define GAME_TITLE "阿曼尼斯开国启示录：革命"
+#define GAME_ID "Amakh"
+#define GAME_ARCHIVE "INIT.CGA"
+#define IMAGE_COUNT 4
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 400
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1200
+#define DOS_MOUSE_CURSOR
+#define DOS_READONLY_ASSETS
+#define DOS_REUSE_MEMORY
+#define BIOS_KEYBOARD

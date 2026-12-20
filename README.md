@@ -46,6 +46,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [高报酬战将](games/hr/README.md) | `hr` | [Changelog](games/hr/CHANGELOG.md) | [42.34%](games/hr/docs/port.md#coverage) | 100% | Complete |
 | [世纪末商业革命](games/tsc/README.md) | `tsc` | [Changelog](games/tsc/CHANGELOG.md) | [50.74%](games/tsc/docs/port.md#coverage) | 100% | Complete |
 | [剑侠情缘](games/jxqy/README.md) | `jxqy` | [Changelog](games/jxqy/CHANGELOG.md) | [38.76%](games/jxqy/docs/port.md#coverage) | 100% | Complete |
+| [阿曼尼斯开国启示录：革命](games/amakh/README.md) | `amakh` | [Changelog](games/amakh/CHANGELOG.md) | [73.57%](games/amakh/docs/port.md#coverage) | 100% | Complete |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 
