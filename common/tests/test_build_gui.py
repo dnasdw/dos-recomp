@@ -47,6 +47,16 @@ class WindowTests(unittest.TestCase):
                 args = gui.command("uv", app.port, self.folder, gui.NATIVE, False, app.check.get())
                 self.assertEqual(args[args.index("--target") + 2:], flags)
 
+    def test_builder_without_test_files(self):
+        window = gui.tk.Toplevel(self.root)
+        window.withdraw()
+        with patch.object(gui.build, "HAS_TESTS", False):
+            app = gui.Builder(window, "uv")
+            self.assertFalse(app.check.winfo_manager())
+            self.assertFalse(app.note.winfo_manager())
+            self.assertEqual(app.check.get(), "仅编译")
+            self.assertTrue(app.debug_box.winfo_manager())
+
     def test_selection_and_arguments(self):
         app = self.app
         self.assertEqual(app.path.get(), str(self.folder))

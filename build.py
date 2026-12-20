@@ -16,6 +16,7 @@ import pygit2
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent
+HAS_TESTS = (ROOT / "common/tests").is_dir()
 WORK = ROOT / ".work"
 PC = WORK / "deps" / "pcrecomp"
 HOST = f"{sys.platform}-{platform.machine().lower()}".replace("win32-", "win-")
@@ -59,16 +60,19 @@ def arguments():
         help="Stage the port's read-only assets for Web or mobile",
     )
     parser.add_argument("--debug", action="store_true", help="Build Debug instead of Release")
-    tests = parser.add_mutually_exclusive_group()
-    tests.add_argument(
-        "--test", action="store_true", help="Run a smoke test in an isolated directory"
-    )
-    tests.add_argument("--verify", action="store_true", help="Run the full regression suite")
+    if HAS_TESTS:
+        tests = parser.add_mutually_exclusive_group()
+        tests.add_argument(
+            "--test", action="store_true", help="Run a smoke test in an isolated directory"
+        )
+        tests.add_argument("--verify", action="store_true", help="Run the full regression suite")
+        parser.add_argument(
+            "--coverage", action="store_true", help="Measure DOS block coverage during verification"
+        )
+    else:
+        parser.set_defaults(test=False, verify=False, coverage=False)
     parser.add_argument(
         "--install", action="store_true", help="Copy the executable and libraries to --game"
-    )
-    parser.add_argument(
-        "--coverage", action="store_true", help="Measure DOS block coverage during verification"
     )
     args = parser.parse_args()
     if args.coverage and (not args.verify or args.install):

@@ -176,12 +176,13 @@ class Builder:
         self.browse.grid(row=0, column=1)
         options = ttk.Frame(body)
         options.grid(row=3, sticky="ew", pady=(14, 18))
-        ttk.Label(options, text="编译后").pack(side="left", padx=(0, 8))
         self.check = ttk.Combobox(options, values=list(CHECKS), width=11, state="readonly")
         self.check.current(0)
-        self.check.pack(side="left")
         self.note = ttk.Label(options)
-        self.note.pack(side="left", padx=12)
+        if build.HAS_TESTS:
+            ttk.Label(options, text="编译后").pack(side="left", padx=(0, 8))
+            self.check.pack(side="left")
+            self.note.pack(side="left", padx=12)
         self.debug_box = ttk.Checkbutton(options, text="调试版本", variable=self.debug,
                                          command=self.changed)
         self.debug_box.pack(side="right")

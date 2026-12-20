@@ -15,6 +15,16 @@ import build
 
 
 class BuildTests(unittest.TestCase):
+    def test_builder_without_test_files(self):
+        argv = ["build.py", "angel2", "--game", str(build.ROOT)]
+        with patch.object(build, "HAS_TESTS", False), patch.object(sys, "argv", argv):
+            args = build.arguments()
+            self.assertFalse(args.test or args.verify or args.coverage)
+            for flag in ("--test", "--verify", "--coverage"):
+                with self.subTest(flag=flag), patch.object(sys, "argv", [*argv, flag]):
+                    with patch.object(sys, "stderr"), self.assertRaises(SystemExit):
+                        build.arguments()
+
     def test_verification_targets_are_opt_in(self):
         port = SimpleNamespace(TARGET="Angel2", VERIFY_TARGETS=("angel2_rules",))
         checks = ["angel2_rules", "dos_audio_test", "dos_display_test"]
