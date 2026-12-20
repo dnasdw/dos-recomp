@@ -1,0 +1,16 @@
+#define GAME_TITLE "高報酬戰將"
+#define GAME_ID "HR"
+#define GAME_ARCHIVE "CFONT.15"
+#define IMAGE_COUNT 4
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 480
+#define MOUSE_SCALE 1
+#define BLOCKS_PER_MS 1400
+#define DOS_BIOS_TIMER
+#define BIOS_KEYBOARD
+#define DOS_REUSE_MEMORY
+#define DOS_READONLY_ASSETS
+#define DOS_EMS_DEVICE
+#define DOS_MOUSE_CURSOR
+#define VGA_EGA_PALETTE 1
+#define DOS_REQUIRE_MPU
