@@ -4,6 +4,8 @@
 
 DOS Ports builds games for desktop, web and mobile from original DOS installations using static recompilation. Each game has its own generator, runtime integration, tests and documentation. The repository contains no game data or generated code.
 
+See the [project changelog](CHANGELOG.md) for changes to the builder and shared runtime. Each game below has its own changelog.
+
 | Game | Build ID | Changes | Gameplay coverage | All tests | Save-based verification |
 | --- | --- | --- | ---: | ---: | --- |
 | [Empire of the Angel II (天使帝国 II)](games/angel2/README.md) | `angel2` | [Changelog](games/angel2/CHANGELOG.md) | [71.31%](games/angel2/docs/testing.md#extended-coverage) | 100% | Complete |
@@ -54,23 +56,27 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 
 ## Build
 
+Download the **dos-ports-…-builder.zip** asset from the [latest release](https://github.com/soarqin/dos-recomp/releases/latest) and extract it to a writable folder. It includes the desktop build files for every game. Bring your own DOS installation. For `jxqy`, put NASM and DOSBox Staging on your PATH for extraction.
+
 For the [desktop build window](docs/build.md#desktop-build-window), double-click `build.cmd` on Windows or `build.command` on macOS. Select the game and the folder containing its original DOS files, then click **开始编译**. Linux uses the command line.
 
-Run the launcher from the repository root with an original DOS game directory. The first run needs internet access. The launcher keeps uv, Python 3.12, CMake, Ninja, Zig and the dependencies under `.work/`. Desktop builds need no preinstalled compiler, SDK, Python or Git.
+Run the launcher from the extracted folder or repository root. The first run needs internet access. The launcher keeps uv, Python 3.12, CMake, Ninja, Zig and the dependencies under `.work/`. Desktop builds need no preinstalled compiler, SDK, Python or Git.
 
 Windows PowerShell or Command Prompt
 
 ```powershell
-.\build.cmd angel2 --game "D:\DOS\ANGEL2" --test
+.\build.cmd angel2 --game "D:\DOS\ANGEL2"
 ```
 
 Linux and macOS
 
 ```sh
-./build.sh angel2 --game "/path/to/ANGEL2" --test
+./build.sh angel2 --game "/path/to/ANGEL2"
 ```
 
-By default the build targets the current machine. To cross-compile, replace `--test` with a [desktop target](docs/build.md#desktop-targets) such as `--target aarch64-macos`. Use `--install` to copy the executable and its runtime libraries into the supplied directory after any requested tests pass. See the [platform guide](games/angel2/docs/platforms.md) for the Android, iOS and WebAssembly SDKs.
+By default the build targets the current machine. To cross-compile, add a [desktop target](docs/build.md#desktop-targets) such as `--target aarch64-macos`. Use `--install` to copy the executable and its runtime libraries into the supplied directory after any requested tests pass.
+
+Use the full source tree for `--test`, `--verify`, `--coverage` and the [Android, iOS and WebAssembly builds](games/angel2/docs/platforms.md). Omit test flags from game README examples when using the builder ZIP.
 
 Edit [`dosports.ini`](docs/build.md#desktop-settings) beside any desktop game executable to set the window mode, initial scale, 4:3 display, GLSL shader and output volume. [General MIDI](docs/build.md#audio-and-midi) uses built-in FM instruments. See [Build options and manual CMake steps](docs/build.md) and [Adding a game](docs/adding-a-game.md).
 
