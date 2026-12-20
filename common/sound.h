@@ -6,6 +6,9 @@
 // and chains blocks on Sound Blaster IRQs.
 static struct {
     int command, byte, test, time_constant;
+#ifdef DOS_SB16_MONO
+    unsigned sample_rate;
+#endif
 #ifdef DOS_DIRECT_DAC
     int direct, hold;
 #endif
@@ -116,6 +119,10 @@ static void dsp_command(unsigned v) {
             dsp_reply((uint8_t)dsp.test);
             break;
         case 0x38:
+#ifdef DOS_SB16_MONO
+        case 0x41:
+        case 0xc0:
+#endif
         case 0x40:
         case 0x48:
         case 0x14:
@@ -164,7 +171,24 @@ static void dsp_command(unsigned v) {
     case 0xe4:
         dsp.test = v;
         break;
+#ifdef DOS_SB16_MONO
+    case 0x41: // Explicit output frequency, high byte first.
+        if (!dsp.byte++) {
+            dsp.length = v << 8;
+            return;
+        }
+        dsp.sample_rate = dsp.length | v;
+        break;
+    case 0xc0: // Single-cycle 8-bit output. Consume the format before the count.
+        if (v != 0)
+            fail("Unsupported SB16 PCM format %02x", v);
+        dsp.command = 0x14;
+        return;
+#endif
     case 0x40:
+#ifdef DOS_SB16_MONO
+        dsp.sample_rate = 0;
+#endif
         dsp.time_constant = v;
         break;
     case 0x48: // Set auto-init block size. Both bytes are data, even for single-cycle playback.
@@ -276,6 +300,9 @@ static void sound_write(unsigned p, uint8_t v) {
             dsp.hold = 0;
 #endif
             dsp.command = 0;
+#ifdef DOS_SB16_MONO
+            dsp.sample_rate = 0;
+#endif
 #ifdef DOS_DSP_E2
             dsp.id = 0xaa;
             dsp.phase = 0;
@@ -346,7 +373,12 @@ static void audio_advance(unsigned us) {
                 r += pcm;
                 pcm_count++;
             }
-            dsp.fraction += 1000000.0 / (rate * (256 - dsp.time_constant));
+#ifdef DOS_SB16_MONO
+            if (dsp.sample_rate)
+                dsp.fraction += (double)dsp.sample_rate / rate;
+            else
+#endif
+                dsp.fraction += 1000000.0 / (rate * (256 - dsp.time_constant));
             while (dsp.fraction >= 1 && dsp_ready()) {
                 dsp.fraction -= 1;
                 // Each compressed byte lasts two sample periods, high nibble first.

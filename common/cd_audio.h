@@ -1,5 +1,8 @@
-// Mixed-mode CUE sheets with a separate file per track. All positions
+// CUE sheets with a separate file per track. All positions
 // below are HSG sectors (75/s), except for the decoder's stereo frames.
+#ifndef DOS_FIRST_AUDIO_TRACK
+#define DOS_FIRST_AUDIO_TRACK 2
+#endif
 #define STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis.c"
 
@@ -79,7 +82,7 @@ static void cd_mount_cue(SDL_IOStream *in, const char *path) {
             cd_tracks[cd_last].end += (m * 60 + s) * 75 + f;
         } else if (expected == TRACK_LINE &&
                    sscanf(line, "TRACK %2u %31s %c", &n, type, &extra) == 2 && n == cd_last + 1 &&
-                   !SDL_strcasecmp(type, n == 1 ? "MODE1/2048" : "AUDIO")) {
+                   !SDL_strcasecmp(type, n < DOS_FIRST_AUDIO_TRACK ? "MODE1/2048" : "AUDIO")) {
             expected = INDEX_LINE;
         } else if (expected == INDEX_LINE && cd_last && !gap &&
                    sscanf(line, "PREGAP %2u:%2u:%2u %c", &m, &s, &f, &extra) == 3 && s < 60 &&
@@ -90,7 +93,7 @@ static void cd_mount_cue(SDL_IOStream *in, const char *path) {
                    n == 1 && !m && !s && !f) {
             n = ++cd_last;
             unsigned sectors;
-            if (n == 1) {
+            if (n < DOS_FIRST_AUDIO_TRACK) {
                 SDL_IOStream *iso = game_file(cd_tracks[n].path, "rb");
                 if (!iso || !cd_mount(iso) || cd_size % CD_SECTOR)
                     fail("Cannot mount ISO 9660 data track %s", cd_tracks[n].path);
@@ -135,7 +138,7 @@ static bool cd_play(unsigned start, unsigned length) {
     unsigned end = cd_tracks[cd_last].end;
     if (!length || start >= end || length > end - start)
         return false;
-    unsigned n = 2;
+    unsigned n = DOS_FIRST_AUDIO_TRACK;
     while (n <= cd_last && cd_tracks[n].end <= start)
         ++n;
     if (n > cd_last || start < cd_tracks[n].start)
@@ -217,7 +220,7 @@ static bool cd_ioctl(CPU *c, uint16_t seg, uint16_t off, unsigned size) {
         if (size < 7 || !track || track > cd_last)
             return false;
         mem_write32(c, seg, off + 2, cd_msf(cd_tracks[track].start));
-        mem_write8(c, seg, off + 6, track == 1 ? 0x40 : 0);
+        mem_write8(c, seg, off + 6, track < DOS_FIRST_AUDIO_TRACK ? 0x40 : 0);
         return true;
     }
     }
