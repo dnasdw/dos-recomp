@@ -6,6 +6,8 @@ Use the launchers from the [project root](../README.md). Run `.\build.cmd --help
 
 Double-click `build.cmd` on Windows or `build.command` on macOS. From a terminal, run `.\build.cmd --gui` or `./build.sh --gui`. The launcher prepares Python and Tk before the window opens. Keep the launcher terminal open. The first build downloads Zig and the dependencies for the selected target.
 
+The [desktop builder ZIP](https://github.com/soarqin/dos-recomp/releases/latest) only offers compilation. The test controls and the `--test`, `--verify` and `--coverage` flags below require the full source tree.
+
 1. Choose a game under **游戏** and click **选择目录…** to select the directory containing the original DOS files. You can also paste a path. The window remembers each game's folder until you close it.
 2. Leave **目标平台** on the local target, marked **本机**, or choose another [desktop target](#desktop-targets). **调试版本** selects Debug. Release is the default.
 3. The default **仅编译** builds only the game and its dependencies. On the local target, **快速测试** runs a smoke replay with the same targets. Only **完整验证** builds the extra test programs and runs the full suite. Both test modes use isolated replay directories.
@@ -143,6 +145,16 @@ CMake selects one game per build tree. The root project sets up common pcrecomp 
 ## Local files
 
 Generated sources live in `.work/<id>/generated/`. Replay directories are unique per run. Keep the reports you need before clearing `.work/`. Removing that directory also removes the local dependencies. The next clean build needs network access to restore dependencies.
+
+## Desktop builder releases
+
+The distribution version comes from `pyproject.toml`. Keep `uv.lock` in sync and add a `## [X.Y.Z] - YYYY-MM-DD` section to the [project changelog](../CHANGELOG.md) for changes to the architecture and shared code.
+
+For each game with unreleased changes, run `git log -1 --format=%ct -- games/<id>/` before the release edits. Convert that commit timestamp to UTC and use `## [YYYYMMDD]` in the game's changelog. Games without changes retain their existing versions.
+
+Run `python .github/package.py` with Python 3.11 or later at the repository root to preview the committed files from `HEAD`. The ZIP and release notes go to `.work/release/`. If a port needs another kind of desktop build input, update the file list in the [packaging script](../.github/package.py).
+
+The [Desktop builder workflow](../.github/workflows/release.yml) produces a preview artifact on manual runs. Pushing a matching `vX.Y.Z` tag publishes the ZIP and the corresponding changelog section as a GitHub release.
 
 ## Guest block coverage
 

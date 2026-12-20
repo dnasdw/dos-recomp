@@ -1,0 +1,42 @@
+name: Desktop builder
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Package the desktop builder
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: |
+          python3 .github/package.py
+          unzip -tq .work/release/*-builder.zip
+          sha256sum .work/release/*-builder.zip
+      - name: Save a preview without publishing
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          archive: false
+          path: .work/release/*-builder.zip
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Publish the tagged release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" .work/release/*-builder.zip \
+            --verify-tag --title "DOS Ports ${GITHUB_REF_NAME#v}" \
+            --notes-file .work/release/notes.md
