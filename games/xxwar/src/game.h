@@ -1,0 +1,15 @@
+#define GAME_TITLE "嬉笑春秋"
+#define GAME_ID "XXWAR"
+#define GAME_ARCHIVE "WDATA.DAT"
+#define IMAGE_COUNT 7
+#define SCREEN_WIDTH 320
+#define SCREEN_HEIGHT 200
+#define MOUSE_SCALE 1
+#define DOS_DSP_IRQ 15
+#define BLOCKS_PER_MS 1800
+#define DOS_VGA_70HZ
+#define DOS_MOUSE_CURSOR
+#define DOS_DSP_E2
+#define DOS_READONLY_ASSETS
+#define DOS_REUSE_MEMORY
+#define DOS_BIOS_TIMER

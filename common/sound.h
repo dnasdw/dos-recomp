@@ -118,6 +118,11 @@ static void dsp_command(unsigned v) {
         case 0xe8:
             dsp_reply((uint8_t)dsp.test);
             break;
+#ifdef DOS_DSP_F2
+        case 0xf2: // Trigger an 8-bit IRQ without starting a DMA transfer.
+            dsp.irq = 1;
+            break;
+#endif
         case 0x38:
 #ifdef DOS_SB16_MONO
         case 0x41:

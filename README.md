@@ -48,6 +48,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [剑侠情缘](games/jxqy/README.md) | `jxqy` | [Changelog](games/jxqy/CHANGELOG.md) | [38.76%](games/jxqy/docs/port.md#coverage) | 100% | Complete |
 | [阿曼尼斯开国启示录：革命](games/amakh/README.md) | `amakh` | [Changelog](games/amakh/CHANGELOG.md) | [73.57%](games/amakh/docs/port.md#coverage) | 100% | Complete |
 | [Dune (沙丘魔堡)](games/dune/README.md) | `dune` | [Changelog](games/dune/CHANGELOG.md) | [69.84%](games/dune/docs/port.md#coverage) | 100% | Complete |
+| [嬉笑春秋](games/xxwar/README.md) | `xxwar` | [Changelog](games/xxwar/CHANGELOG.md) | [49.30%](games/xxwar/docs/port.md#coverage) | 100% | Complete |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 
