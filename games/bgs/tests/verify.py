@@ -176,6 +176,13 @@ def battles():
         yield Route(f"chapter-{chapter}", battle() + advance(52000, 76000), (77200,), chapter)
     ship = battle([(227, 271), (234, 285), (243, 102), (440, 245), (194, 301), (194, 301)])
     ship += turns(60000, 169000)
+    # Carry the same veteran deployment into three different encounters.
+    for chapter in (7, 8, 13):
+        yield Route(f"veteran-{chapter}", move + turns(60000, 263000),
+                    (81000, 119000, 198000, 277000), chapter, VETERAN)
+    for chapter in (4, 11):
+        yield Route(f"advance-{chapter}", move + turns(60000, 450000),
+                    (162000, 258000, 377000, 461000), chapter, VETERAN)
     yield Route("ship", ship, (81000, 127000, 175000), 10,
                 VETERAN)
     final = battle([(495, 303), (501, 318), (250, 106), (440, 245), (447, 302), (447, 302)])

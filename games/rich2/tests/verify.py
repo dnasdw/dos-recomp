@@ -42,12 +42,17 @@ def balances(saved, cash, bank):
 
 def routes(game, saved, second_day):
     # Run the three long games first so shorter cases can finish alongside them.
-    yield multiplayer(54), {90000: "fa69c4ee9be9abc8", 300000: "bfa41f6b3eabc188",
-                             790000: "b173c7e8ef5f0276"}, None, "rb PART2.PAK"
-    yield multiplayer(72), {117000: "835e0311b8ae6819", 490000: "e9787ae62973a789",
-                             770000: "d16f7c828711cb72"}, None, "rb PART3.PAK"
+    yield multiplayer(54), {
+        90000: "fa69c4ee9be9abc8", 300000: "bfa41f6b3eabc188", 790000: "b173c7e8ef5f0276",
+        850000: "2074d2946be537c2", 1120000: "d7519d32032878dd", 1500000: "a3c0ea1194abef33",
+    }, None, "rb PART2.PAK"
+    yield multiplayer(72), {
+        117000: "835e0311b8ae6819", 490000: "e9787ae62973a789", 770000: "d16f7c828711cb72",
+        850000: "2148082be37e9efc", 1120000: "ec26bc3f3d2d1b94", 1500000: "7405ec2d1ba91e90",
+    }, None, "rb PART3.PAK"
     yield BOARD + automatic(28000), {
         86000: "68e3ae843d12a6b8", 300000: "dd302d594f40dc80", 650000: "0eceb09a9c5f3ae6",
+        850000: "ec905aa80796b7db", 1120000: "9c0ef539435fb694", 1500000: "b5380367d30be6e2",
     }, None, "rb 777.PIX"
     yield from scenarios.boards(game, saved, LOAD + automatic(31000))
     # Bankruptcy, digitized speech, tax and a sleeping player.

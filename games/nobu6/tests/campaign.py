@@ -52,9 +52,15 @@ def branches(saved, battle):
         yield f"winter-{year}", saves.campaign(saved, year=year, season=3), WINTER
     for year in (1542, 1552):
         next_year = [(320, 275)] * 3 + [(237, 285), (217, 226), (280, 261)] + [(320, 275)] * 4
-        yield f"winter-{year}", saves.campaign(saved, year=year, season=3), WINTER + [
-            (524000 + i * 4050, x, y) for i, (x, y) in enumerate(next_year)
-        ]
+        january = WINTER + [(524000 + i * 4050, x, y) for i, (x, y) in enumerate(next_year)]
+        before = saves.campaign(saved, year=year, season=3)
+        yield f"winter-{year}", before, january
+        # Play both responses to the 1543 prompt. The 1553 campaign
+        # leads to a different officer selection with the same inputs.
+        for answer in ((362, 280) if year == 1542 else (362,)):
+            points = [(answer, 253), (320, 266), (280, 272), (320, 291), (303, 21), (280, 273)]
+            later = [(t, *points[j % len(points)]) for j, t in enumerate(range(588000, 1310000, 4400))]
+            yield f"spring-{year + 1}-{answer}", before, january + later
     for season in (1, 2, 3):
         yield f"season-{season}", saves.campaign(saved, season=season), TURN + [(118000, 278, 261)]
     nanbu = saves.campaign(saved, clan=2)

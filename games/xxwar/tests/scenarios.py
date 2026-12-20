@@ -84,6 +84,14 @@ def wars(source):
     ):
         yield border(source, a, b, troops), TWO, {52000: screen, 79000: result}
 
+    # Follow both officers through the result and back to the map.
+    follow = [(61200 + 1400 * i, 135, 149, 1, 145) for i in range(100)]
+    yield border(source, 100, 14, 2000), TWO + follow, {
+        82000: "775ad7409d78",
+        146000: "775ad7409d78",
+        205000: "775ad7409d78",
+    }
+
     # Leave the battle running until the result and resume on the map.
     advance = [(61200 + 1400 * i, 135, 149, 1, 145) for i in range(30)]
     yield border(source, 2, 90, 500), ONE + advance, {
@@ -222,3 +230,58 @@ def scenarios(source):
         if officer[21]:
             officer[21] = 14
     yield data, [], {33000: "dcd2de489874", 45500: "63055f147543", 89000: "1f148d1a4d8b"}
+    yield from personal_endings(source)
+
+
+# Two picture checks in each remaining ruler's own OVERCEL film.
+PERSONAL = {
+    1: ("8e74ffffe978", "b26f161a0873"),
+    2: ("6d873a971a88", "0e85023b87e5"),
+    3: ("97cb7173da04", "46cdbc581089"),
+    4: ("5bf777edb687", "a4aacfd1efcd"),
+    5: ("5913bd6eddb1", "f5e1d74b0cc3"),
+    6: ("b25d44de4c40", "555595dfbf63"),
+    7: ("1ebb7a2e9a4c", "19d50d3ba5c7"),
+    8: ("17cbde6d3a1f", "7cd7b9af1f0d"),
+    9: ("6c248158eb7a", "131833cd1de1"),
+    10: ("ad2cd7a5962d", "ead17de92af3"),
+    11: ("f38a1298e861", "aed2f48dba91"),
+    12: ("91059230debd", "7029aefc91d3"),
+}
+
+
+def personal_endings(source):
+    for ruler, (first, last) in PERSONAL.items():
+        data = campaign(source, victory=True)
+        manual = ruler in (1, 2, 4, 6, 7, 9, 11)
+        initial = LORDS + 42
+        target = LORDS + ruler * 80 + 42
+        if not manual:
+            # Move the active seat without replacing portrait or voice IDs.
+            # If this ruler is already in play, swap seat records.
+            if ruler in data[9:12]:
+                data[data.index(ruler, 9, 12)] = 0
+                data[initial:initial + 38], data[target:target + 38] = (
+                    data[target:target + 38], data[initial:initial + 38]
+                )
+            else:
+                data[target:target + 38] = data[initial:initial + 38]
+        data[8] = ruler
+        if 0 not in data[9:12]:
+            data[initial] = 0
+        data[target] = 1 if manual else 2
+        for i in range(36):
+            town = city(data, i)
+            if town[6] == 1:
+                town[6] = ruler + 1
+        for i in range(143):
+            officer = general(data, i)
+            if officer[21]:
+                officer[21] = ruler + 1
+        actions = []
+        if manual:
+            actions = [(18500, 162, 128, 1, 240), (21800, 158, 160, 1, 130), (23100, 158, 160, 1, 130)]
+            actions.extend((t, 108, 117, 1, 165) for t in range(24500, 41000, 1100))
+        common, title = (("50dd9115794d", "cddcf61abd5f") if manual
+                         else ("8342a631b0c5", "312fa69a95a7"))
+        yield data, actions, {33000: first, 45500: last, 66500: common, 89500: title}

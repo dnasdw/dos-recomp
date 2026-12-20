@@ -94,7 +94,7 @@ def check(exe, game, work):
                 for prefix in ("MA", "SM"):
                     file = f"{prefix}{i}.SAV"
                     shutil.copyfile(dos_file(original, file), dest / "SAVE" / file)
-            prepare(dest, name)
+            prepare(dest, name.removesuffix("-follow").removesuffix("-orders"))
         rc, end = (9, 2310) if name == "exit" else (0, frames[-1] + 5)
         script = events(commands, frames, quit_tick=2400 if name == "exit" else None)
         trace = replay.replay(exe, dest, script, timeout=150, expected_exit=rc)

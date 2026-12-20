@@ -44,6 +44,23 @@ PHASES = {
 }
 
 
+REST = {
+    ("rest-26", 214000): "510a71eae16c65466936217eeedb0180bab67d005a28399e7efebc0986844547",
+    ("rest-26", 402000): "6905896e171a8461a601dcba93188663a90616529008622f2bb0584a0904965c",
+    ("rest-26", 652000): "c16c51605dbe35da6ea0ffe19a62050867513405111c6854baa10130d5d6f073",
+    ("rest-32", 214000): "7255dd4f22fa33da62752c039bdef71faf086d0923a602a2400b57a341f50d6b",
+    ("rest-32", 402000): "1269401e73fc8092972ea3e4cc2086f10afa9ec9824f52f4f618637cd9598286",
+    ("rest-32", 652000): "1269401e73fc8092972ea3e4cc2086f10afa9ec9824f52f4f618637cd9598286",
+}
+
+
+def rest(r):
+    # Hold F1 once per round, allowing time for enemy movement and spells.
+    for t in range(27400, 640000, 63000):
+        press(r, t, 59, 880)
+    r.play([214000, 402000, 652000], expected=REST)
+
+
 def advance(r, previous, stage, checkpoint):
     # Each F1 rests the whole party. Allow the enemy to act before saving.
     turn, _, digest = PHASES[previous]

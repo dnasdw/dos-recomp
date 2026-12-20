@@ -39,6 +39,16 @@ current count from port 3. Only finishing the DSP request raises IRQ7.
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The party crosses the gate, repeats the patrol through 65,800 retraces and reaches level 43 with 26,852 XP and 1,139,215 cash. The test checks the map and battle sequence as well as the character fields. The other two slots produced no additional hits. More encounters on the same route mostly reuse the stat and movement code.
+
+The 204 normal replays reached **9,451 of 18,665 eligible blocks (50.63%)**, up 1 from 9,450. There were no special entries. The DOS comparisons covered all 18,665 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Run these commands from the project root on the Simplified Chinese two-disc
 release. [The generator](../generate.py) checks the executable and both ISO
 images. [The replay suite](../tests/saves.py) checks SAVEHEAD.DAT and slots

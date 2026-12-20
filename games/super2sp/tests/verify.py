@@ -21,6 +21,8 @@ SAVES = {
 }
 # Turn, leader coordinates, HP, experience in the game's rotating save.
 AFTER = {
+    "patrol-2": (96, 12, 38, 0, 58),
+    "patrol-72": (9, 8, 34, 136, 62),
     "auto": (2, 13, 33, 148, 0),
     "end-turn": (2, 15, 26, 148, 0),
     "weak": (2, 14, 24, 23, 0),
@@ -84,7 +86,8 @@ def check(exe, game, work):
     def play(case):
         dest = root / "save" if case == RELOAD else stage(case.name, case.save)
         rc = 32 if case.exit_tick else 0
-        trace = runs.replay(exe, dest, case.replay(), timeout=300, expected_exit=rc)
+        timeout = 720 if case.frames[-1] > 50000 else 300
+        trace = runs.replay(exe, dest, case.replay(), timeout=timeout, expected_exit=rc)
         track, digest = expected[case.name]
         audio = f"track={track} first=17"
         if case.name == "disc2":

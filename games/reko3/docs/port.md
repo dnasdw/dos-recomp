@@ -69,6 +69,16 @@ These four Julu replays stop before the battle result.
 
 ## Extended coverage
 
+### Longer Windows x64 replays
+
+The slot-one replay selects the second display setting and continues to request the end of each turn for six more rounds of input. Frames at 603, 803 and 1,103 seconds check the resulting position. The three other display settings gave no new hits. The repeated orders eventually leave the selection prompt open.
+
+The 110 normal replays reached **17,581 of 23,970 eligible blocks (73.35%)**, up 8 from 17,573. There were no special entries. The DOS comparisons covered all 23,970 eligible blocks. The union was 100%. Exclusions remained at 27.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Save-based verification is **Complete** for the Traditional Chinese release
 on Windows x64. The [generator](../generate.py) pins all seven program hashes.
 The 110 gameplay replays reach **17,573 of 23,970 eligible blocks (73.31%)**.

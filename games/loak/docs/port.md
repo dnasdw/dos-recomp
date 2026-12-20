@@ -26,6 +26,24 @@ In a separate test copy, pointing the second CUE at the first ISO caused a disc-
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The replay continues issuing the same orders after turn ten, checks four frames through 105,000 retraces and verifies the retained rotating save at (9, 34) with 178 HP. Continuing the same sequence on stages 3, 9, 101 and 109 produced no additional hits. The town stops responding to the battle commands.
+
+The 176 normal replays reached **25,930 of 67,337 eligible blocks (38.51%)**, up 4 from 25,926. There were no special entries. The DOS comparisons covered all 67,337 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The longer sequences use the game-written autosaves for stages 3, 9, 25, 101, 102 and 109. The two stage 109 runs vary the response to an on-screen confirmation. The stage 102 run reaches turn 10 at (9, 34) with 178 HP. The stage 101 run reaches turn 8, and stage 9 reaches turn 5. The suite checks the saved fields where the game writes a new rotating save, plus images and audio through 50,000 retraces. Later turns still depend on AI choices and the formation at each confirmation.
+
+The 175 normal replays reached **25,926 of 67,337 eligible blocks (38.50%)**. There were no special entries. The suite compared all 67,337 eligible blocks using individual x86 reference fixtures. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 Windows x64, OCIV 1.2b. The inventory is the generated switch cases in the single `loak` module. There are no special replays or exclusions.
 
 | Batch | Menu replays | Gameplay | Share | DOS comparisons | Union |

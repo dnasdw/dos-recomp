@@ -224,8 +224,11 @@ def check(exe, game, work, data, load, expedition, choices):
     def campaign(scenario):
         duration, digest = CAMPAIGNS[scenario]
         actions = NEW[:6] + [(15800, scenario + 1), (16300, 28)] + choices(20100, "0121EEY")
-        actions += advance(42000, duration, 3000)
-        trace = play(exe, prepare(game, work), actions, {duration: digest}, timeout=1200)
+        frames = {duration: digest}
+        if scenario in LATE:
+            frames.update(LATE[scenario])
+        actions += advance(42000, max(frames), 3000)
+        trace = play(exe, prepare(game, work), actions, frames, timeout=1200)
         assert trace.count(f"rb SNDATA{scenario}B.CIM") >= 2
 
     def mouse(case):
@@ -278,6 +281,20 @@ def check(exe, game, work, data, load, expedition, choices):
         for future in campaigns:
             future.result()
     print("Verified extended campaigns, visits, wandering, officer edits, mouse orders and battles")
+
+
+# Keep the original 2,300-second checkpoints before carrying the later
+# starts through the same 105 minutes of AI play as the other scenarios.
+LATE = {
+    4: {
+        4000000: "814725c33c7d5395afd0a67bd03c2fef99cd05b8c0f50e4cdb8a753f50d3da6a",
+        6300000: "6754dd63e7f8478bc20aca022ae472b1911c0e430e288e37dfe3bccb3419a7dc",
+    },
+    5: {
+        4000000: "bbd9763f05afa252ba3476e52a6237b671a6938125a9049ac956bcad1f4523b9",
+        6300000: "b939d6bc103c61183bc08e0b228d026d8f35ec232c4aac82a999434af0782379",
+    },
+}
 
 
 # Zero-player mode. Allow the original AI to choose every order and battle.

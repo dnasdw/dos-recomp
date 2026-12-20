@@ -155,7 +155,9 @@ def sailing(play, base):
         ("south", 587, 449),
         ("southwest", 546, 422),
     ):
-        play(name, scenes.ocean(base), [(23000, x, y)] + keys(47600, 26, 4000))
+        # Carry the eastbound voyage into the crew's later reports.
+        count = 142 if name == "east" else 26
+        play(name, scenes.ocean(base), [(23000, x, y)] + keys(47600, count, 4000))
 
 
 def encounter(catalina, opponent, stage):

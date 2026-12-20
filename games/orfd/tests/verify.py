@@ -69,7 +69,7 @@ def check(exe, game, work):
                 prepare(dest, original, location, edits)
                 actions = LOAD + actions
             try:
-                trace = play(exe, dest, actions, frames)
+                trace = play(exe, dest, actions, frames, timeout=240 if max(frames) > 200000 else 90)
                 assert "".join(re.findall(r" load (\d)", trace)) == modules
                 if location is not None:
                     assert "rb appare01.sav " in trace

@@ -109,6 +109,24 @@ empty histories. They replace both direct END entries.
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+Starting from the two calendar saves, the replay continues with 150 Escape presses and 75 Enter presses. Each checks the later dialogs and calendar. The April start returns through MAIN to the launcher before 584 seconds. The New Year start remains in MAIN at the last frame. The same inputs cannot select every appointment or negotiation.
+
+The 132 normal replays reached **16,383 of 31,933 eligible blocks (51.30%)**, up 335 from 16,048. There were no special entries. The DOS comparisons covered all 31,933 eligible blocks. The union was 100%. Exclusions remained at 20.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The new runs load the game-written April and New Year saves. After council they advance the calendar with Escape, then use Enter to reach the next audience. Four checkpoints per run follow each route through 293 seconds. Together they add 223 blocks. Repeating only Enter from the same council state produced no new hits.
+
+The 130 normal replays reached **16,048 of 31,933 eligible blocks (50.26%)**. There were no special entries. The suite compared all 31,933 eligible blocks using 15,230 DOS paths. The union was 100%. The 20 existing exclusions are unchanged.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 Save-based verification is complete on Windows x64 for the Traditional
 Chinese release identified by the [five executable hashes](../generate.py).
 The 128 gameplay replays reach 15,825 of 31,933 eligible blocks (49.56%).

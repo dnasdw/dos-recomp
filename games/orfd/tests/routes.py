@@ -206,6 +206,26 @@ def routes():
         keys = [WALK, (25000, "z" * 24, 500, 140)]
         yield f"walk {x}", (0, region, x, y, 1), [], keys, {38000: digest}, modules
 
+    # Keep moving between battles. The last snow route returns through
+    # the title and reaches the dialogue at the start of the next game.
+    for location, command, modules, digests in (
+        (COAST, "rdss", "0123232",
+         ("84e6f778d8af", "1b1f5008b350", "8a941989e174")),
+        (COAST, "rdds", "0123232",
+         ("25e05c6fff09", "0698bb75ec66", "12917e679e22")),
+        (COAST, "sddssss", "012323232",
+         ("7b331c02e313", "debd29ccf057", "8050ad4f7407")),
+        (SNOW, "rdss", "0123232323232",
+         ("26f64f57b34e", "c06f03b950d3", "2ee360dbe2d8")),
+        (SNOW, "rdds", "01232312",
+         ("754df7c635ff", "e5ef15ed64bd", "54580b206df8")),
+    ):
+        actions = [ENCOUNTER]
+        for t in range(22000, 321400, 49900):
+            actions += [(t, command + "s" * 42, 580, 150), (t + 29800, "rldu", 3200, 3050)]
+        checks = dict(zip((110000, 202000, 324000), digests))
+        yield f"patrol {location[1]} {command}", location, [], actions, checks, modules
+
     # Defeat, title and new game, with and without existing ailments.
     for changes, digest in (
         ([(0x40A, 1), (0x518, 1)], "c421de475494"),

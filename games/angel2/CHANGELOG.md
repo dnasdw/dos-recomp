@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Issue ten rest commands in the saves after stages 26 and 32.
+- Continue resting across ten enemy phases in the saves after stages 26 and 32.
 - [Build instructions](docs/platforms.md) for Linux, WebAssembly, Android, macOS and iOS.
 - Touch controls, browser persistence and app-private mobile save files.
 

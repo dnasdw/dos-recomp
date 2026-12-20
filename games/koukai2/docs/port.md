@@ -120,6 +120,16 @@ and verifies the return through the launcher.
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The voyage starts at sea through slot one. After setting course east the replay advances reports with Enter every four seconds. It checks the crew and map frames between 154 and 615 seconds. The south and southwest trials repeated paths covered to the east. Other fleet encounters require different positions and captains.
+
+The 132 normal replays reached **15,293 of 26,667 eligible blocks (57.35%)**, up 40 from 15,253. 1 special entry reached 2,621 blocks. The DOS comparisons covered all 26,667 eligible blocks. The union was 100%. Exclusions remained at 20.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Save-based verification is complete for the Windows x64 build of the
 [Traditional Chinese release](#supported-release). The 132 gameplay
 replays reach **15,253 of 26,667 eligible blocks (57.20%)**. The 60 new

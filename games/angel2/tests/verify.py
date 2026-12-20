@@ -606,6 +606,8 @@ def chapter(base, seed, stage):
     # Both routes to stage 26 exercise the immediate action at 0960:CC3B.
     if runner.coverage_dir is not None or stage in (24, 25):
         battle = Replay(base, f"phase-{stage}", initial)
+        if stage in (26, 32):
+            phases.rest(Replay(base, f"rest-{stage}", initial))
         raw = phases.advance(battle, stage, target, initial)
         if raw is None:
             expect((battle.run / "WAR4.TST").exists(), False, battle.run.name)

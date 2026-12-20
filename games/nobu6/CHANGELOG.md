@@ -4,6 +4,7 @@
 
 ### Added
 
+- Follow both replies to the 1543 winter prompt and continue a 1553 campaign.
 - Static recompilation of the Traditional Chinese DOS 1.0 release, including its launcher, FM and graphics drivers, opening, campaign and ending.
 - Desktop mouse input, keyboard controls, FM playback and original-format saves.
 - Deterministic replays and DOS comparisons for the overlay resolver and translated blocks.

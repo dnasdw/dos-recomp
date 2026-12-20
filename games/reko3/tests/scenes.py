@@ -282,7 +282,18 @@ def julu_orders(exe, game, work, seed):
             491000: "57ab18738361682f3715a3feb6613af86da0fe905fd9571b3ee10091491644c7",
         }),
     ]:
-        play([(35000, 42, 54), (37200, 86, y), (39800, 135, row)] + turns, frames)
+        later = []
+        if y == 207:
+            # Continue giving end-turn orders after the reinforcements.
+            for start in range(508000, 1100000, 100000):
+                later += [(start, 42, 54), (start + 1900, 86, 107), (start + 3700, 220, 232)]
+                later += [(start + 7500 + i * 2300, 300, 310) for i in range(28)]
+            frames.update({
+                603000: "e012c5f8cd4db1cf877a6506c9fefde48a259342903323fea3cf02aa392993b3",
+                803000: "010a859204c9f74119cd4e87f12ecc74da11366938f3c8064880e877d03fb16c",
+                1103000: "010a859204c9f74119cd4e87f12ecc74da11366938f3c8064880e877d03fb16c",
+            })
+        play([(35000, 42, 54), (37200, 86, y), (39800, 135, row)] + turns + later, frames)
 
     # After moving, check the distinct messages for an out-of-range
     # attack, no available tactics and an empty inventory. Then wait.

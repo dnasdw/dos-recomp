@@ -2,7 +2,7 @@
 
 import hashlib
 import struct
-from itertools import chain
+from itertools import chain, cycle
 from pathlib import Path
 
 from common import replay
@@ -98,6 +98,7 @@ def cases(first, tutorial):
             END + clicks(1300, 130, 45, 125, 134),
             (1580, 4000, 7300),
         )
+    yield "enemy-turn", adjacent(first), END + clicks(1300, 380, 45, 125, 134), (8100, 12000, 18500)
     yield (
         "save",
         first,
@@ -226,6 +227,21 @@ def extended(first, dest):
         (dest / "Gamble.SAV").unlink(missing_ok=True)
         duel = LOAD + clicks(1010, 174, 55, 122, 130) + [(t, scan) for t in range(1120, 10500, 27)]
         yield f"duel-{scan}", data, duel, (1400, 3600, 6500, 10600)
+    # Carry input through the fight and the return to the map.
+    for name, sequence, count, frames in (
+        ("duel-rotate", (72, 77, 80, 75, 76), 775, (6500, 14000, 22000, 30500, 44000)),
+        ("duel-strike", (77, 76), 390, (4500, 7500, 12500, 16000, 22000)),
+        ("duel-hold", (76,), 775, (6500, 14000, 22000, 30500, 44000)),
+        ("duel-cross", (72, 76, 77, 76, 80, 76, 75, 76), 1250, (10300, 25500, 41500, 69900)),
+    ):
+        (dest / "Gamble.SAV").unlink(missing_ok=True)
+        keys = cycle(sequence)
+        duel = LOAD + clicks(1010, count, 55, 122, 130)
+        # Leave the last hundred retraces of the counterattack free of
+        # keys so the final key-up completes before the map checkpoint.
+        stop = frames[-1] - 100 if name == "duel-cross" else frames[-1]
+        duel += [(t, next(keys)) for t in range(1120, stop, 35)]
+        yield name, data, duel, frames
 
 
 def check(exe, game, work):
@@ -234,9 +250,16 @@ def check(exe, game, work):
     package_assets(game, dest)
     slot = dest / "FINDGOD.SAV"
     saved = dest / "TmpSave1.SAV"
+    report = dest / "observed.txt"
     observed = []
     first, tutorial = (checked_file(game, f, SAVES) for f in SAVES)
     for name, data, actions, frames in chain(cases(first, tutorial), extended(first, dest)):
+        if name == "duel-cross":
+            # This route writes HitBack.SAV, which takes precedence on
+            # later loads. Start with the duel slot alone.
+            dest = replay.directory(work, "counterattack-")
+            package_assets(game, dest)
+            slot = dest / "FINDGOD.SAV"
         if data:
             slot.write_bytes(data)
         print(f"Playing {name}", flush=True)
@@ -248,6 +271,14 @@ def check(exe, game, work):
             digest = hashlib.sha256(frame.read_bytes()).hexdigest()
             observed.append(f"{name} {tick} {digest}")
             frame.replace(dest / f"{name}-{tick}.bmp")
+        if name == "duel-cross":
+            counter = (dest / "HitBack.SAV").read_bytes()
+            if (
+                len(counter) != 85000
+                or hashlib.sha256(counter[:81377]).hexdigest()
+                != "eccaccab364722ec8c80a2a5129afa63b0008a94707a6968e0dde82d5a56154b"
+            ):
+                raise AssertionError("Counterattack checkpoint changed")
         if name == "save":
             # 429441..429856 reads exactly 81377 bytes. Watcom pads the
             # fixed-size file with scratch bytes that vary across runs.
@@ -258,7 +289,7 @@ def check(exe, game, work):
                 != "5ebea5ee61aad08be93752c486dead7b6d9daaf9c03e4d7d61eaf92d90860520"
             ):
                 raise AssertionError("Save slot 1 changed")
-    (dest / "observed.txt").write_text("\n".join(observed) + "\n")
+    report.write_text("\n".join(observed) + "\n")
     expected = Path(__file__).with_name("frames.txt").read_text().splitlines()
     if observed != expected:
         changed = set(observed).symmetric_difference(expected)

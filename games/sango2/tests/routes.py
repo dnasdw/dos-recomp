@@ -124,6 +124,16 @@ def cases(book, ds):
         yield f"difficulty-{difficulty}", data, LOAD + keys("e..re" + "e" * 25, 400, 25000), [
             29700, 34000,
         ]
+    # Continue the late battle through the next command prompt and
+    # another round of attacks. Start with the same flag as attack-320.
+    yield "siege-320", prepare(book, ds, 320), LOAD + keys("e...re" + "e" * 300, 400, 25000), [
+        31800, 51000, 86700, 148000,
+    ]
+    # Change commands after the siege. Follow the party across the
+    # battlefield and through the map commands that resume after combat.
+    for flag in (221, 271, 320):
+        orders = keys("e...re" + "e" * 300 + "edeeeeeree" * 62, 400, 25000)
+        yield f"orders-{flag}", prepare(book, ds, flag), LOAD + orders, [155000, 246000, 309000, 396000]
     for flag in (221, 246, 271, 275, 320):
         data = prepare(book, ds, flag)
         yield f"attack-{flag}", data, LOAD + keys("e...re" + "e" * 85, 400, 25000), [29700, 42000, 61000]

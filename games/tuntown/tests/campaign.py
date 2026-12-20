@@ -166,3 +166,11 @@ def cases():
     throw += [(t, "m", 75, 128) for t in range(4270, 5300, 158)]
     for item in ("empty-bag", *ATTACK_ITEMS):
         yield item, throw, (3970, 4160, 4340, 4610, 4970, 5390, 6200)
+        if item in ("fire", "pollen"):
+            # Repeat the throw and keep issuing commands in the next round.
+            follow = keys(5568, *([15, 72, 28, 28] * 45), step=67)
+            yield item + "-follow", throw + follow, (10568, 17568)
+        if item in ("fire", "pollen", "ice-ball"):
+            # Change direction in the later battle menus after throwing.
+            follow = keys(5568, *([28, 80, 28, 28, 15, 77, 28] * 104), step=65)
+            yield item + "-orders", throw + follow, (11500, 24000, 39000, 54200)

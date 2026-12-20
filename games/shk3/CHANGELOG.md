@@ -10,6 +10,7 @@
 
 ### Added
 
+- Continue slot three through the next level during a long patrol.
 - Initial SHK3 static port with two-disc support, normal gameplay replays
   and compiled-block comparisons against the DOS executable.
 - Menu-loaded checkpoints for both Wudang endings, travel between regions,

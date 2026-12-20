@@ -32,6 +32,13 @@ SAVES = {
 
 # Stage, turn, leader x/y and HP in the rotating auto-save.
 AFTER = {
+    "march-stage-109": (109, 4, 17, 47, 197),
+    "town-102": (102, 10, 9, 34, 178),
+    "push-deploy-102": (102, 10, 9, 34, 178),
+    "push-stage-9": (9, 5, 21, 48, 80),
+    "push-east": (101, 8, 14, 41, 88),
+    "push-stage-109": (109, 3, 17, 47, 197),
+    "push-stage-3": (3, 8, 25, 38, 120),
     "end-turn": (1, 2, 17, 47, 197),
     "heal": (1, 2, 17, 47, 160),
     "pursuit": (2, 7, 13, 44, 68),
@@ -101,7 +108,7 @@ def check(exe, game, work):
             (dest / "SAVE" / slot).write_bytes(data)
         if case == RELOAD:
             shutil.copyfile(root / "save/SAVE/UJ01.SAV", dest / "SAVE/UJ01.SAV")
-        trace = runs.replay(exe, dest, case.events(), timeout=300)
+        trace = runs.replay(exe, dest, case.events(), timeout=600 if case.frames[-1] > 50000 else 300)
         track, digest = expected[case.name]
         stop = case.exit_tick or case.frames[-1] + 5
         if (f"exit 0 tick {stop}\n" not in trace or f"track={track} first=16" not in trace

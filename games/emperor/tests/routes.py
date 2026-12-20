@@ -66,6 +66,13 @@ RETURN = (
 PHARMACY = PALACE + click(920, 556, 160) + click(1300, 135, 287)
 CONFIRM = click(2060, 314, 359) + click(2350, 343, 294) + click(2840, 159, 285) + click(3080, 160, 225)
 
+ADVANCE = (
+    ORDERS + click(4800, 351, 156) + click(5200, 343, 289) + click(5890, 181, 83)
+    + click(6080, 251, 82) + click(6530, 333, 154) + click(6830, 260, 85) + click(7040, 334, 378)
+)
+FOLLOW = "".join(click(t, 334, 368) + repeat(t + 370, 5, 218, 560, 180)
+                 for t in range(9900, 29900, 1780))
+
 ROUTES = (
     ("discard", dict(phase=1, medicine=(0xC0, 0)),
      PHARMACY + click(1650, 105, 268) + CONFIRM, 3460, "71792add578441a598876bce"),
@@ -301,9 +308,9 @@ ROUTES = (
      2230, "83d472b1ff95d003727ffec6"),
     # Defence
     ("advance", dict(month=1, frontier=True),
-     ORDERS + click(4800, 351, 156) + click(5200, 343, 289) + click(5890, 181, 83)
-      + click(6080, 251, 82) + click(6530, 333, 154) + click(6830, 260, 85) + click(7040, 334, 378),
+     ADVANCE,
      7480, "3820b2044ccb05b0c4f45aba"),
+    ("follow-advance", dict(month=1, frontier=True), ADVANCE + FOLLOW, 31000, "cf35372225585b968fccdbca"),
     ("battle-return", dict(month=1, frontier=True),
      ORDERS + click(4800, 326, 156) + click(5200, 343, 289) + repeat(6010, 14, 205, 583, 226),
      9320, "7b71138b44b9be03cfe841af"),

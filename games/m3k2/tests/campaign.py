@@ -60,12 +60,18 @@ def cases(seeds, patched):
             put(buf, 88 + k * 224, 88000, 45000)
         stop = (12000, 35000, 35000, 50000)[chapter - 1] if patched else 35000
         yield f"late-{chapter}", buf, "", stop
+        # The 1.07 installation lacks SFA-2.ISV. Stop before a duel
+        # requests it, and check the board after the intervening AI turns.
+        if patched and chapter in (2, 3, 4):
+            yield f"treasury-{chapter}", buf, "", {2: 79500, 3: 71700, 4: 103500}[chapter]
     for chapter in range(1, 5):
         buf = seed(chapter)
         put(buf, 40, 1)
         stop = (10000 if patched and chapter == 2 else
                 15000 if not patched and chapter == 3 else 30000)
         yield f"cpu-{chapter}", buf, "", stop
+        if patched and chapter in (2, 3):
+            yield f"autoplay-{chapter}", buf, "", 12320 if chapter == 2 else 65500
 
     for day in (359, 360):
         buf = seed()
@@ -220,7 +226,7 @@ def play(exe, game, work, patched, case):
         (dest / "M3K2.S01").write_bytes(buf)
         script = load + events + f"{tick} f\n{tick + 5} q\n"
         try:
-            trace = replay.replay(exe, dest, script, timeout=420)
+            trace = replay.replay(exe, dest, script, timeout=900 if tick > 60000 else 420)
         finally:
             for filename in ("replay.txt", "trace.txt", f"frame{tick}.bmp", "blocks.bin"):
                 if (dest / filename).is_file():

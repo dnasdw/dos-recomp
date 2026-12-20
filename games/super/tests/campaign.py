@@ -17,6 +17,7 @@ from .smoke import MENU, frame, prepare
 # SHA-256 of the ordered scene names and per-scene frame digests. Keep
 # small groups so a failure can be traced back using campaign.tsv.
 EXPECTED = {
+    "extended": "c745784c2c2717405aee422099b9be0d5216bd045b2bf2208e7dc2ac57a90936",
     "story": "0f42426c7f0dc9f7ab890e324cb2f058de28345e500038993e0abfe5c32aadde",
     "menus": "a5c14805e69d5ca6f6f6573f549e1595c3e55593fbd41afbfe74abe5fba24fa2",
     "deploy": "ec34c36fde4e9d35c7ee41914eb48407027e8a4cdb87497723e071a0e3515e12",
@@ -69,7 +70,7 @@ def play(exe, assets, root, scene):
     shutil.copytree(assets, run, copy_function=share_assets)
     (run / "FILE.IND").write_bytes(slot_directory(scene.save))
     (run / "UJ01.SAV").write_bytes(scene.save)
-    trace = runs.replay(exe, run, scene.events + f"{scene.end} q\n", timeout=180)
+    trace = runs.replay(exe, run, scene.events + f"{scene.end} q\n", timeout=540)
     match = re.search(
         rf"^{scene.end} q .* volume={scene.volume} stage=(\d+) turn=(\d+)$",
         trace,
@@ -175,6 +176,7 @@ def check(exe, game, work, base):
         "shortcuts": navigation.shortcuts(base),
         "directions": navigation.directions(base),
         "revisit": discoveries.revisit(root),
+        "extended": (scenarios.extended(deployed(c), c) for c in (13, 21, 24, 46)),
     }
     count = 0
     with (

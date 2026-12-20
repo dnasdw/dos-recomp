@@ -327,6 +327,25 @@ def staging(data, stage):
 
 
 def finish(read):
+    # These checkpoints already contain the roster created by the game.
+    # Stage 109 takes two routes through the confirmation prompt.
+    for origin in ("stage-109", "deploy-102", "stage-9", "east", "stage-3", "stage-25"):
+        steps = ((320, 230, 2), (400, 285), (320, 283), (394, 312))
+        if origin == "stage-109":
+            orders = prepared(AUTO)
+            for tick in range(4100, 46000, 2600):
+                orders += clicks(tick, *steps, step=150)
+            yield Case("march-stage-109", orders, (15000, 24000, 36000, 46700), read(origin))
+        orders = prepared(AUTO)
+        for tick in range(4100, 49300, 2600):
+            orders += clicks(tick, *steps, (378, 326), (378, 326), step=150)
+        yield Case(f"push-{origin}", orders, (8700, 15000, 24000, 36000, 50000), read(origin))
+        if origin == "deploy-102":
+            # Follow turn ten back into town, retaining the battle autosave.
+            for tick in range(50900, 103000, 2600):
+                orders += clicks(tick, *steps, (378, 326), (378, 326), step=150)
+            yield Case("town-102", orders, (35700, 63500, 89000, 105000), read(origin))
+
     for stage in (41, 102, 132, 135):
         data = read("stage-41" if stage == 41 else f"deploy-{stage}")
         enemy, count = opposing_team(data)

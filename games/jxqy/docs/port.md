@@ -33,6 +33,24 @@ The third and fourth system menu items are Load and Save. Advance the WPS97 scre
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+A new path alternates ten more walks with battle commands after the two initial encounters. The replay checks nine battle and victory music pairs and three frames through 572 seconds. A second route produced ten victories but no additional distinct hits beyond the retained route. More repeated encounters use the same battle logic.
+
+The 42 normal replays reached **7,437 of 19,064 eligible blocks (39.01%)**, up 6 from 7,431. There were no special entries. The DOS comparisons covered all 19,064 eligible blocks. The union was 100%. Exclusions remained at 32.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+Load the road save with both companion slots set and walk east twice. Three routes then vary the directions through the forest. Each checks five battle music requests, five victory requests and the character panel at 278 seconds. This adds 41 blocks. Other story-gated encounters still require their own event history.
+
+The 41 normal replays reached **7,431 of 19,064 eligible blocks (38.98%)**. There were no special entries. The suite compared all 19,064 eligible blocks using 8,347 DOS paths. The union was 100%. The inventory excludes 32 hardware-only blocks.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 Save-based verification is **Complete** on Windows x64 with pcrecomp
 `49c23867de677a25996ab5f921de4f1bc70ea10e`.
 The first save and cold reload batch reached 4,604 of 19,064 eligible blocks (24.15%).

@@ -6,6 +6,8 @@ Changes to [Taikou Risshiden](README.md) follow [Keep a Changelog](https://keepa
 
 ### Added
 
+- Follow the spring and winter councils beyond the next audience.
+- Continue the spring and winter councils into June and February audiences.
 - Native desktop build of the Traditional Chinese DOS launcher, FM driver, opening, main program and ending.
 - Planar VGA graphics, Chinese fonts, DOS mouse pointer, keyboard input, EMS buffers and five save slots.
 - Isolated replays for character creation, Owari, the opening battle, save creation, reload and shutdown. Reference tests compare the random number and font index routines with DOS code.

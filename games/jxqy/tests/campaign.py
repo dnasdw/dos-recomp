@@ -166,3 +166,33 @@ def campaign(exe, game, run):
         (51500, DOWN), (51800, ENTER), 52300, (52500, ESC), (53400, DOWN),
         (53700, ENTER), (54700, ENTER), (55500, ESC), (55800, ESC), 56500,
     ], {52300: "a76740797ecbd4b180686de8", 56500: "bdef490348b88b20f59ec75a"})
+
+    # Take the full party through five encounters and then inspect different
+    # party members by varying the directions on the next three walks.
+    for directions, digest in (
+        ((LEFT, LEFT, UP), "99d3b25e428184be74466e97"),
+        ((DOWN, LEFT, DOWN), "60209077e02a391d56f4b2ee"),
+        ((UP, RIGHT, DOWN), "6fff36fd1a8ef9c70b6a2251"),
+    ):
+        commands = [*repeat(51500, 55, 720, ENTER), (93000, RIGHT, 12500), *repeat(106000, 60, 720, ENTER)]
+        for i, direction in enumerate(directions):
+            start = 150000 + 42000 * i
+            commands += [(start, direction, 8800), *repeat(start + 9000, 41, 750, ENTER)]
+        trace = battle(f"forest {directions}", [*commands, 278000], {278000: digest},
+                       [(1102, 1), (1104, 2)])
+        assert trace.count("CD play 20 ") == trace.count("CD play 15 ") == 5
+
+    # Keep the full party together for nine victories on a longer walk.
+    directions = (UP, RIGHT, DOWN, UP, UP, LEFT, LEFT, UP, RIGHT, RIGHT)
+    commands = [*repeat(51500, 55, 720, ENTER), (93000, RIGHT, 12500), *repeat(106000, 60, 720, ENTER)]
+    for i, direction in enumerate(directions):
+        start = 150000 + 42000 * i
+        commands += [(start, direction, 8800), *repeat(start + 9000, 41, 750, ENTER)]
+    checks = {
+        377000: "7e05ecfec53109689a8517bb",
+        489000: "6f4cd8b4c9afb01396ec4719",
+        572000: "bcab81a6fcf2e281f43f106b",
+    }
+    inputs = sorted([*commands, *checks], key=lambda e: e if isinstance(e, int) else e[0])
+    trace = battle("long forest walk", inputs, checks, [(1102, 1), (1104, 2)])
+    assert trace.count("CD play 20 ") == trace.count("CD play 15 ") == 9

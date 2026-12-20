@@ -27,6 +27,16 @@ The [fixture builder](../tests/saves.py) starts from a slot written by the compi
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The stage 3, 9 and 28 rescue saves ran to 345 seconds with continued clicks after the civilian left. Nine additional stages (1, 3, 9, 14, 20, 24, 28, 33 and 39) used eight rounds of end-turn commands through 342 seconds. No new blocks appeared. The unused decoder alone accounts for 1,617 gaps in segment 6097. All supplied graphics use the other format. The original tests remain in place.
+
+The 204 normal replays reached **4,425 of 6,501 eligible blocks (68.07%)**. The count was unchanged. There were no special entries. The DOS comparisons covered all 6,501 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Run both commands from the repository root with the matching installation.
 
 ```powershell

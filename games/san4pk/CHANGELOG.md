@@ -4,6 +4,7 @@
 
 ### Added
 
+- Extend both winter campaigns through the following year.
 - Static translation of the SAN486 launcher, FM and graphics drivers, opening, main game with ten overlays and ending.
 - Planar VBE mode 102h and support for the resident graphics driver's mouse interrupt chain.
 - DOS reference checks and desktop replays for starting a campaign, saving, loading, advancing a turn, quitting and duelling.

@@ -33,7 +33,9 @@ BATTLES = {"leader": range(1), "party": range(6), "enemy": range(6, 20)}
 
 def cases():
     for name in BATTLES:
-        yield name, BATTLE + "".join(auto_turn(t) for t in (0, 6000, 13000, 20000))
+        first = BATTLE + "".join(auto_turn(t) for t in (0, 6000, 13000, 20000))
+        yield name, first
+        yield name + "-long", first + "".join(auto_turn(t) for t in range(29600, 86500, 8000))
 
     yield (
         "start",
@@ -90,6 +92,21 @@ def cases():
 
 # Reviewed XRGB frame captures. The last tick in each case is its final check.
 FRAMES = {
+    "leader-long": {
+        39400: "6707a343de9532adcd478041499734ceb0a7c4a3d95221cbfb4bae5e29fe7109",
+        66000: "a98a005a46be83c15da5eba568c2fe9a99d83c1f676557610dcfc4c017766cc5",
+        93000: "a98a005a46be83c15da5eba568c2fe9a99d83c1f676557610dcfc4c017766cc5",
+    },
+    "enemy-long": {
+        39400: "b9811fac4226d46e15c532e2b2b7a42676c738b7f8ec0c7d9739c51f52108fcd",
+        66000: "2726b75dff160e178f2f934aa402c623725aae5b11fad11045c32959cf99822a",
+        93000: "8d04805e33107dff81bb11ef8cf9511b654ba4651fef48d6c6d4e3b90418b6f0",
+    },
+    "party-long": {
+        39400: "fc1263f4a4edbfd767b1705f825aebe446329fa005caeec6ee7ff738100065ff",
+        66000: "d1fd381e5a83e66bf05a640569399ff3b482fbf62267a735fa3e7afb18dc3179",
+        93000: "658fff355cc8c5209314fdd569fe66b66d7d5727bba0327af88d6b9d1899ba4b",
+    },
     "start": {
         4100: "bc23252f16320e04c63b7cc22aff3f4e99b338fef3ae03bd522389890152f6f2",
         6100: "a64110340c4827b05ef8d29f82746eda3190f0361130a5743c1c052f29d4368c",
@@ -180,10 +197,10 @@ FRAMES = {
 
 def play(exe, run, name, events):
     expected = FRAMES[name]
-    stop = max(expected) + 50
+    stop = max(expected) + (5 if name.endswith("-long") else 50)
     lines = events.splitlines() + [f"{tick} f" for tick in expected]
     lines.sort(key=lambda line: int(line.split()[0]))
-    trace = runs.replay(exe, run, "\n".join(lines) + f"\n{stop} q\n", timeout=300)
+    trace = runs.replay(exe, run, "\n".join(lines) + f"\n{stop} q\n", timeout=720 if stop > 50000 else 300)
     track = 3 if name == "start" else 2
     if (
         f"exit 0 tick {stop}" not in trace
@@ -217,6 +234,7 @@ def check(exe, game, work):
     def stage_run(name):
         run = root / name
         shutil.copytree(assets, run, copy_function=stage)
+        battle = name.removesuffix("-long")
         if name != "start":
             for filename, data in saves.items():
                 if name in ("sp4", "sp5") and filename == "UJ10.SAV":
@@ -227,9 +245,9 @@ def check(exe, game, work):
                     # First unit at minimum or full health before using a herb.
                     data = bytearray(data)
                     data[0x1CF] = int(name[2:])
-                if name in BATTLES and filename == "UJ10.SAV":
+                if battle in BATTLES and filename == "UJ10.SAV":
                     data = bytearray(data)
-                    for unit in BATTLES[name]:
+                    for unit in BATTLES[battle]:
                         hp = 0x1CF + unit * 0x127
                         data[hp : hp + 2] = (1).to_bytes(2, "little")
                 (run / "SAVE" / filename).write_bytes(data)
@@ -246,6 +264,10 @@ def check(exe, game, work):
             slot = (run / "SAVE/uj01.sav").read_bytes()
             if int.from_bytes(slot[0x1CF:0x1D1], "little") != 80:
                 raise AssertionError("Herb did not restore HP to the unit maximum")
+        if name.endswith("-long"):
+            turn = 9 if name == "party-long" else 4
+            if (run / "SAVE/FILE.IND").read_bytes()[479] != ord(str(turn)):
+                raise AssertionError(f"{name} expected turn {turn}")
         if name in BATTLES:
             auto = (run / "SAVE/UJ10.SAV").read_bytes()
             index = (run / "SAVE/FILE.IND").read_bytes()

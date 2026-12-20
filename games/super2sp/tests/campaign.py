@@ -223,6 +223,13 @@ def continuations(read):
     yield Case("late-battle", turns(23400), (6170, 12900, 23700), read("stage129", 129))
     for n in (2, 9, 72, 61):
         yield Case(f"ai{n}", turns(23400), (6170, 9070, 12900, 23700), read(f"stage{n}", n))
+    # Continue through later AI decisions and the chapter 128 dialogue.
+    for n in (9, 128):
+        yield Case(f"extended-{n}", turns(57000), (12000, 24500, 38000, 58200), read(f"stage{n}", n))
+    # Compare a prolonged battle on disc one with the return to the
+    # title on disc two. Preserve both rotating saves.
+    for n in (2, 72):
+        yield Case(f"patrol-{n}", turns(103000), (35700, 63500, 89000, 105000), read(f"stage{n}", n))
     for n in (61, 131):
         src = read(f"stage{n}", n)
         data = wounded(src, PARTY + BAG + 4, 12, True)

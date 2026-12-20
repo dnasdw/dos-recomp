@@ -22,6 +22,16 @@ The generator unpacks EXEPACK and relocates each program at segment 0500h. It pa
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The route loads the edited Monday through the menu and continues resting with intermittent Escape presses through 635 seconds. The four checkpoints include the office schedule. The other week, work and weekend variations added no further distinct hits. More schedule outcomes require separate choices in the live weekly menu.
+
+The 79 normal replays reached **14,095 of 25,490 eligible blocks (55.30%)**, up 1 from 14,094. There were no special entries. The DOS comparisons covered all 25,490 eligible blocks. The union was 100%. Exclusions remained at 30.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Run the [coverage suite](../../../docs/build.md#guest-block-coverage) with
 
 ```powershell

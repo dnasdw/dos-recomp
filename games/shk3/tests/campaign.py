@@ -194,6 +194,15 @@ def cases():
                    "2550:right+180 2790:left+180 3050:enter*170 " + patrol,
                    (2050, 3040, 4090, 5460, 6900, 9050, 12500, 16100, 19610, 23170),
                    result, position=position)
+    # Continue the third party's patrol until the next level.
+    later = " ".join(
+        f"{t}:up+200 {t+220}:down+211 {t+460}:right+220 {t+710}:left+220 {t+960}:enter*165"
+        for t in range(23400, 65000, 3500)
+    )
+    yield Case("long-patrol", 2, "1840:up+120 2070:right+180 2310:left+180 2550:right+180 "
+               "2790:left+180 3050:enter*170 " + patrol + " " + later,
+               (28100, 45700, 65800), "hp=522 mp=881 cash=1139215 level=43 xp=26852 ",
+               position=(5, 14, 2))
     yield Case("gate", 0, "1840:down+120 2140:esc+15 2250:enter 2400:space*60",
                (2110, 2320, 2550, 3020), position=(72, 122, 0))
     yield Case("courtyard", 2, "1840:down+120 2070:right+180 2310:left+180 2550:right+180 "

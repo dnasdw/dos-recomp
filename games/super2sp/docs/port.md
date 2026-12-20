@@ -28,6 +28,24 @@ In a separate test copy, pointing the second CUE at the first ISO caused the tow
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+Both cases load the rotating save through the normal menu, then repeat automatic orders at intervals of 4,400 retraces. On stage 2 the last autosave reaches turn 96. The stage 72 route returns to the title after a turn-nine save. Continuing stages 9 and 129 over the same interval added no new blocks.
+
+The 119 normal replays reached **22,144 of 54,688 eligible blocks (40.49%)**, up 38 from 22,106. There were no special entries. The DOS comparisons covered all 54,688 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The game writes UJ52 during staging. The follow-up runs copy it to UJ51 and load through the menu, then issue automatic orders at 4,400-retrace intervals. Four frames and the active audio track distinguish desert combat from the late campaign dialogue. The two replays add 163 blocks. Longer runs from stages 25, 61, 78, 129 and 131 added no unique hits.
+
+The 117 normal replays reached **22,106 of 54,688 eligible blocks (40.42%)**. There were no special entries. The suite compared all 54,688 eligible blocks using individual x86 reference fixtures. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 Run on Windows x64 with the original version 1.3 configuration and the matching `SAVE/UJ51.SAV`, `UJ52.SAV` and `UJ53.SAV`. The [suite](../tests/verify.py) validates their digests before creating test copies.
 
 ```powershell

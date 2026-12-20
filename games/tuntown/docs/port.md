@@ -16,6 +16,24 @@ SDL3 displays the 320 by 200 VGA image. The host services the game's Miles calls
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The same slot-two inventory edits supply fire, pollen or an ice ball. Changing target direction and alternating confirmation and menu keys after the throw extends each battle through 54,200 retraces. Four frames per item check the choices after the attack. Further results depend on the remaining party and targets.
+
+The 72 normal replays reached **6,537 of 14,403 eligible blocks (45.39%)**, up 15 from 6,522. There were no special entries. The DOS comparisons covered all 14,403 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The two additional runs load slot 2 with one attack item, make the throw and continue keyboard commands through 17,568 retraces. Both compare the next command and inventory frames. Longer trials through 37,568 retraces and the other three attack items mostly repeated those paths. The two retained runs add 14 blocks.
+
+The 69 normal replays reached **6,522 of 14,403 eligible blocks (45.28%)**. There were no special entries. The suite compared all 14,403 eligible blocks using individual x86 reference fixtures. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 Windows x64, original TUNTOWN.EXE SHA-256
 `8c26896362681b1184f24948436d3ad78fb076de91ff3c6b4dfd5b5baa59d1ba`.
 

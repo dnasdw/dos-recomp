@@ -95,6 +95,7 @@ CASES = (
     ("empty_distribution", None, "ce0ed512c4f2a7c705dc6c19",
      FIELD + ((280, 357), (234, 362), (235, 359),)),
     ("world_map", None, "545098e10eaa5e461a78fc9d", FIELD + ((346, 353),)),
+    ("east_journey", None, "c8426a0769707175f0a4d2e0", EAST + ((522, 169), 6500) * 35),
     ("east_save", None, None,
      EAST + ((420, 356), (396, 294), (382, 212), 1300,)),
     ("one_ration", ("OYABUN", 22, "H", 1), "8e8affa5232d02fe4b988063", EAST),

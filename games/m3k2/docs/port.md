@@ -19,6 +19,16 @@ Press Esc during the opening movie to skip it. Select one of the four scenarios,
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The normal treasury cases in chapters 2 and 3 continue to 12,320 and 65,500 retraces. The larger treasury cases in chapters 2, 3 and 4 reach 79,500, 71,700 and 103,500. Each checks its last board or duel frame and exits cleanly. Exploratory runs that exited with status 1 were excluded. The installed edition lacks SFA-2.ISV. The 1.02 suite was left unchanged.
+
+The 115 normal replays reached **15,018 of 23,645 eligible blocks (63.51%)**, up 609 from 14,409. There were no special entries. The DOS comparisons covered all 23,645 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Run the [desktop verification suite](../../../docs/build.md#guest-block-coverage) from the repository root on Windows x64.
 
 ```powershell

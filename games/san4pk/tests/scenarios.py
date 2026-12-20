@@ -167,8 +167,16 @@ def check(exe, game, work, data, *, seed):
     for start in range(66500, 184000, 39000):
         months += [(start, 680, 106), (start + 1500, 414, 317)]
         months += [(start + 6800 + i * 3400, 380, 310) for i in range(8)]
+    # Keep acknowledging reports into the following year. The expedition
+    # save stops at an audience while the ordinary campaign returns to the map.
+    later = months.copy()
+    for start in range(184000, 610000, 39000):
+        later += [(start, 680, 106), (start + 1500, 414, 317)]
+        later += [(start + 6800 + i * 3400, 380, 310) for i in range(8)]
     play("winter", data, months)
     play("campaign", army, months)
+    play("winter-later", data, later)
+    play("campaign-later", army, later)
 
     # Start at the end of January with a different player each time.
     # Check the February news, computer moves and returning map or prompt.

@@ -88,6 +88,16 @@ different officer roster may produce different frames.
 
 ## Extended coverage
 
+### Longer Windows x64 replays
+
+Additional end-order commands exercise the intervening AI turns through 615 seconds. The ordinary campaign reaches a later strategic map while the expedition reaches an audience. The suite checks both results and the unchanged input slots. Further progress needs separate replies to the two events.
+
+The 139 normal replays reached **32,182 of 60,565 eligible blocks (53.14%)**, up 72 from 32,110. There were no special entries. The DOS comparisons covered all 60,565 eligible blocks. The union was 100%. Exclusions remained at 22.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Use `--verify --coverage` to exercise all six strategy menus, the
 battlefield orders and four event setups in one run. The 137 Windows x64 gameplay
 replays reach 32,110 of 60,565 eligible blocks (53.02%) on the Traditional

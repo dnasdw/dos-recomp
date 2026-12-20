@@ -26,6 +26,16 @@ The child programs share one memory arena. MAIN enters its C runtime at 0B00:0E4
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The winter saves cross the year boundary through the existing orders. The new cases respond to the prompt, then alternate the map and confirmation controls for 1,315 seconds of total play. The checks distinguish a castle encounter, the map dialog and officer selection. Simply repeating acknowledgements for 1,260 seconds left the winter prompt open.
+
+The 104 normal replays reached **35,430 of 56,738 eligible blocks (62.44%)**, up 246 from 35,184. There were no special entries. The DOS comparisons covered all 56,738 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Run from the repository root with the same release.
 
 ```powershell

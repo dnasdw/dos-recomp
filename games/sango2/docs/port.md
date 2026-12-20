@@ -24,6 +24,24 @@ Press Enter during the title to continue. Use the arrow keys, Enter and Escape f
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The initial command sequence matches the previous siege test. Alternating Down, Right and Enter after the first 300 confirmations extends the routes to 396 seconds. Four checkpoints distinguish continuing battle from returning to the map. The late routes enter through the book menu.
+
+The 135 normal replays reached **20,178 of 42,165 eligible blocks (47.85%)**, up 40 from 20,138. 1 special entry reached 1,500 blocks. The DOS comparisons covered all 42,165 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The longer route loads the prepared book normally, issues the same initial commands as attack-320 and continues through 148 seconds. It checks four frames and adds 40 gameplay blocks. The same extension on flags 221, 246, 271 and 275 added no new hits. The machine-speed-dependent TITLE2 entry is still counted separately.
+
+The 132 normal replays reached **20,138 of 42,165 eligible blocks (47.76%)**. The separate special replay reached 1,500 blocks. The suite compared all 42,165 eligible blocks using 18,030 DOS paths. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 Run these commands from the repository root on Windows.
 
 ```powershell

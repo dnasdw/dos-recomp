@@ -51,6 +51,16 @@ def council(count, slot=2):
 
 
 def meetings(run, source):
+    # Keep advancing days after council. Enter the next audience after
+    # crossing the month boundary in both winter and spring.
+    for name, pack in (("june-audience", "april-27"), ("february-audience", "new-year")):
+        actions = council(52) + keys(105, 111000, 1050, ESC) + keys(50, 225000, 1300)
+        run(name, source(pack), actions)
+        # Continue beyond the audience. The April save returns to DOS
+        # after the July encounter. The winter save reaches April.
+        later = actions + keys(150, 293000, 1200, ESC) + keys(75, 475000, 1400)
+        run(name + "-later", source(pack), later, until=584100)
+
     # Use the slots the game actually wrote after the calendar rolled over.
     for name, pack, count, steps, delay in (
         ("may", "april-27", 50, 4, 31000),
@@ -354,7 +364,7 @@ def check(exe, game, root):
                     assert found, (name, marker)
             else:
                 assert "end.sta" not in trace.lower()
-                if name == "save-exit":
+                if name in ("save-exit", "june-audience-later"):
                     assert "exit 0 4c00" in trace.partition("exit 3 4c00")[2]
             saved = path.read_bytes()
             if slot is None:

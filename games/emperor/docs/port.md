@@ -16,6 +16,16 @@ The graphics routines use VGA mode 12h. FLC decoding needs a masked write per pi
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The month-two frontier save loads through the title screen. Additional battle commands extend the advance to retrace 31,000 and check the court prompt. Calendar starts in months 0, 5 and 11 and the delegate, hold, withdrawal and attack variants did not add distinct blocks. The court needs a specific reply before later events can occur.
+
+The 196 normal replays reached **19,651 of 34,709 eligible blocks (56.62%)**, up 10 from 19,641. There were no special entries. The DOS comparisons covered all 34,709 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Run `.\build.cmd emperor --game "D:\DOS\EMPEROR" --verify --coverage` for the instrumented suite. See the [coverage guide](../../../docs/build.md#guest-block-coverage) for the reports. Addresses are linear EIPs.
 
 | Windows x64 batch | Gameplay | Special entries | DOS comparisons | Excluded | Union |

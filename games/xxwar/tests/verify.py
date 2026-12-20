@@ -63,6 +63,10 @@ def check(exe, game, work):
             (folder / "WDATA-A.DAT").write_bytes(data)
             trace = play(exe, folder, load(0) + actions, frames)
             assert "rb WDATA-A.DAT" in trace
+            if 89500 in frames:
+                assert f"exec OVERCEL.SUN  END{data[8]:02}.CEL" in trace
+                assert "exit 6 4c00" in trace and "exec ACTCEL.SUN  END.CEL" in trace
+                assert "frame 89500 module 0 " in trace
             if 89000 in frames:
                 assert "exec OVERCEL.SUN  END13.CEL" in trace and "exit 6 4c00" in trace
             if 88000 in frames:

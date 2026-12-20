@@ -36,6 +36,16 @@ Scene 12305 should be entered from the scripted crossing at (34,19). A construct
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+After loading each prepared world save, six cycles alternate combat commands with movement for 324 seconds. Three coastal routes and two snow routes check the exact field and combat transitions. One snow route returns through the title and enters the opening dialogue. Four shrine duels and four other item routes gave no further distinct hits.
+
+The 192 normal replays reached **15,045 of 20,501 eligible blocks (73.39%)**, up 64 from 14,981. There were no special entries. The DOS comparisons covered all 20,501 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Windows x64, December 1996 Chinese release. The first two cold starts (new game through the snow conversation and menu load of APPARE01.SAV) reached 2,885 of 20,501 blocks (14.07%). The separate DOS comparisons reached all 20,501. No exclusions or special starts.
 
 The first extended pass with 176 replays reached 14,797 blocks (72.18%). It exercised both minigames, flight, the world map, item and spell menus, enemy encounters, scripted battles, a shrine save/reload, defeat and both movie modules. The largest remaining field gaps were in script handlers at 2092 and commands at 2996.

@@ -26,6 +26,16 @@ include TEMPFILE and the battle scratch file. Keep those writes local.
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+A fresh copy of the starting party follows the east route for 35 additional travel commands separated by 6.5 seconds. The replay checks the resulting location. The armed and defending parties continued fighting for several minutes without adding blocks. Other travel branches depend on the destination and encounters.
+
+The 96 normal replays reached **15,550 of 30,016 eligible blocks (51.81%)**, up 6 from 15,544. There were no special entries. The DOS comparisons covered all 30,016 eligible blocks. The union was 100%. Exclusions remained at 16.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Reproduce on Windows x64 from the repository root with
 
 ```powershell

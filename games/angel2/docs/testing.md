@@ -66,6 +66,16 @@ colour after selecting or cancelling a palette entry.
 
 ## Extended coverage
 
+### Longer Windows x64 replays
+
+Each run loads the game-written checkpoint and issues F1 ten times at 63-second intervals. The suite checks the board at 214, 402 and 652 seconds. The other four starts tested after stages 4, 9, 15 and 20 produced no additional blocks. Which formations survive still depends on the earlier deployments.
+
+The 352 normal replays reached **18,074 of 25,347 eligible blocks (71.31%)**, up 4 from 18,070. 2 special entries reached 1,744 blocks. The DOS comparisons covered all 25,347 eligible blocks. The union was 100%. Exclusions remained at 264.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 The coverage run expands the chapter tests to 35 victories. Stages 21,
 37 and 38 skip the prompt at `0960:4A81` in overlay 29. The finale already
 covers stage 36. The route from 20 passes through 21 to 22, and stage 9

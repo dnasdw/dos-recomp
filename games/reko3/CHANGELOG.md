@@ -6,6 +6,7 @@ Changes to [Sangokushi Eiketsuden](README.md) follow [Keep a Changelog](https://
 
 ### Added
 
+- Continue the Julu battle after reinforcements arrive.
 - A static desktop build of the Traditional Chinese DOS shell, three resident drivers, introduction, main game and ending.
 - Planar 640 × 480 graphics, mouse and keyboard input, OPL music and five DOS save slots.
 - Isolated replays through the first battle and a DOS comparison of the map drawing routines.

@@ -8,6 +8,7 @@
 
 ### Added
 
+- Continue a frontier advance through the return to court.
 - Static Windows desktop build of the Chinese DOS/4GW version of Emperor.
 - Planar VGA rendering, mouse input, DIGPAK sample playback and DOS save support.
 - Prepared save replays for court decisions, palace activities, scheduled events, offensive and defensive battles, calendar rollovers and ending thresholds.

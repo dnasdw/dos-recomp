@@ -20,6 +20,16 @@ Escape skips the opening. Select the input method when prompted. In keyboard mod
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The game makes all strategic and combat decisions. The two campaigns retain their 2,300-second frames and now check 4,000 and 6,300 seconds as well. The four other scenarios already run for the same duration. Other military outcomes depend on the AI and the order in which cities change hands.
+
+The 195 normal replays reached **25,033 of 35,128 eligible blocks (71.26%)**, up 227 from 24,806. 1 special entry reached 2,399 blocks. The DOS comparisons covered all 35,128 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Run `uv run --locked build.py san3 --game "<game directory>" --verify --coverage` on the native host. The [coverage directory](../../../docs/build.md#guest-block-coverage) contains the exact block list, paths, per-module totals and remaining gameplay gaps.
 
 The first scenario-start replay reached 2,312 blocks. The first inventory of 34,925 omitted callbacks in OPEN and END. An ending replay encountered 0900:4C76. Reusing the relocation list for immediate pointers as well as data tables added 203 blocks. The revised baseline is 2,312 / 35,128 (6.58%).

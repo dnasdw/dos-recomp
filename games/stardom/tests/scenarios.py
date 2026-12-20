@@ -79,6 +79,10 @@ def weeks():
         keys = [(t, 1) for t in range(90000, 330000, 5300)]
         yield Case(f"ending{slot}", rest(340000) + keys, slot, 104)
 
+    # Continue slot one's week 37 through several office reports.
+    dismiss = [(t, 1) for t in range(208000, 630000, 6400)]
+    yield Case("extended-week37", rest(631000) + dismiss, 1, 37)
+
     # The January payroll costs 8,000. Check both sides of the zero balance.
     for cash in (7999, 8000, 8001):
         yield Case(f"payroll{cash}", rest(97000), 1, cash=cash)

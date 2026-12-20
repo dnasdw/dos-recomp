@@ -75,9 +75,9 @@ use that layout to vary the month, ruler control, officer roster, garrison,
 card inventory and ownership. Each run begins at the title with the normal
 menu load. All files in a worker's folder belong to its private copy.
 
-The two ending fixtures begin after territorial consolidation on the Qin map.
+The ending fixtures begin after territorial consolidation on the Qin map.
 PLAY performs the ownership check at 0DA1:1EF8 on the next turn. The suite
-checks the personal sequences END00.CEL and END13.CEL, the common END.CEL
+checks all personal sequences from END00.CEL through END13.CEL, the common END.CEL
 and the return to the title. It does not reproduce a complete conquest from
 a new game.
 
@@ -91,6 +91,24 @@ in each of PLAY, UNALIS, PSLOGO and ABOUT. INT 11h advertises no hardware
 coprocessor, and the generated code traps if these instructions are reached.
 
 ## Coverage
+
+### Longer Windows x64 replays
+
+With the 2,000-soldier border setup, both officers deploy before the follow-up commands. Three checkpoints through 205 seconds check the battle and the map after the result. Two alternative officer pairs repeated the same additional path or reached only existing blocks.
+
+The 102 normal replays reached **12,961 of 26,284 eligible blocks (49.31%)**, up 1 from 12,960. There were no special entries. The DOS comparisons covered all 26,284 eligible blocks. The union was 100%. Exclusions remained at 32.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The twelve additional Qin-map saves vary the opening ruler, transfer consolidated cities and generals and preserve the seat order when swapping an existing participant. Seven routes use the manual rest command and five use delegated turns. Each checks the selected ENDnn.CEL, two personal frames, the common ending and return to the title. Repeated strategic play through 332 seconds added no distinct hits. The new films use the same player, so their visual coverage is more informative than the change in block count.
+
+The 101 normal replays reached **12,960 of 26,284 eligible blocks (49.31%)**. There were no special entries. The suite compared all 26,284 eligible blocks using 11,564 DOS paths. The union was 100%. The inventory excludes 32 hardware-only blocks.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
 
 Save-based verification is **Complete** on Windows x64.
 
@@ -149,7 +167,7 @@ whose reachability is uncertain. Addresses are hexadecimal CS:IP.
 | PLAY 15CB:013D, 15CB:41A3, 1C93:0139 and 1C93:0143 | The suite visits officer, item, movement, garrison, recruitment and command menus. The same road is tested with and without a garrison. Some commands become unavailable based on ownership, officers present, troops and the active player. Mid-dialog choices and unfinished movement are absent from the records. |
 | PLAY 1E0A:044F, 1E0A:1A3B, 207C:06DF and 207C:4E43 | Front and rear placements, different officers, defender strengths from 60 to 2,000, tactics, retreat and battle cards exercise deployment and combat. Further skill, hit, damage and status branches need particular live combat sequences. The game saves on the board and regenerates combatants after orders are issued. No battle resume point is available. |
 | PLAY 28C0:00C8 and 2C92:011B | Targeted cards, computer turns, changes of controller and long runs through announcements exercise effects and computer decisions. The remaining paths depend on combinations of inventory, faction ownership, valid targets and transient events. Repeating waits at a modal prompt does not advance a turn. |
-| PLAY 2E3F:007D, 2E3F:16BB | Three map starts, alternative rulers, credits, exit and the two personal endings exercise the main loop. Other portraits, human player orders and ruler-specific movies share the same dispatchers. The suite samples two of the fourteen ending files. |
+| PLAY 2E3F:007D, 2E3F:16BB | Three map starts, alternative rulers, credits, exit and all fourteen personal endings exercise the main loop. Other portraits and human player orders share the same dispatchers. |
 | PLAY 30E3:0010, 30EA:000E, 31ED:0023, 3234:00EE and PSLOGO 64CC:00EE | The FM and DSP checks cover IRQ7 detection and nonzero audio. Alternative IRQ probes, DSP timeouts, unused commands and music stream conditions require different hardware or different source audio. |
 | PLAY 32D0:0012, UNALIS 6455:0012, PSLOGO 6568:0012 and ABOUT 662F:0012 | Each Borland math library dispatches many operations and number formats. Fades and campaign arithmetic use only a subset. Unused operation classes and exceptional numeric inputs are covered by DOS paths. |
 | Modules 1–4 at 6000:006D and 6000:0276 | Both interrupted and uninterrupted introductions, biographies and the return to PLAY were exercised. Much of each small-model program is a separate linked runtime. Its exit, environment, file and formatting alternatives cannot be selected from the board. |

@@ -12,6 +12,8 @@ Changes to the [Super 2 SP desktop port](README.md) follow [Keep a Changelog](ht
 
 ### Added
 
+- Follow stages 2 and 72 through 105,000 retraces.
+- Continue the stage 9 and 128 autosaves through 58,200 retraces.
 - Static recompilation of the Traditional Chinese DOS/4GW CD edition, version 1.3.
 - SDL3 display and input, VBE video, writable local saves, digital sound effects, XMIDI and automatic CD selection.
 - Menu-driven regression tests for both protagonists, combat, town services, local versus mode, saving, restarting and credits.

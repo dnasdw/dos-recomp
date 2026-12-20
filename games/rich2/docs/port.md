@@ -29,6 +29,16 @@ The six writable files are `SAVE_1.DSK` through `SAVE_6.DSK`. The original `SAVE
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The suite retains the earlier checkpoints and checks the boards again at 850, 1,120 and 1,500 seconds. These games start at the title, select automatic play and keep their original player settings. Later purchases and character interactions still depend on the rolls and player decisions.
+
+The 68 normal replays reached **13,864 of 20,384 eligible blocks (68.01%)**, up 150 from 13,714. There were no special entries. The DOS comparisons covered all 20,384 eligible blocks. The union was 100%. Exclusions remained at 30.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Save-based verification is **Complete** on Windows x64. The project revision is `aab2e23dacad1e955a00335ba02755ae9b2e5252`. The pcrecomp pin is `49c23867de677a25996ab5f921de4f1bc70ea10e`.
 
 The initial save, exit and cold load reached 6,914 of 20,384 eligible blocks (33.92%). The three-board pass reached 11,868 (58.22%). Prepared endings, cards and road destinations reached 13,277 (65.13%). Settings, character selection and alternate dates brought the retained suite to 13,714 (67.28%).

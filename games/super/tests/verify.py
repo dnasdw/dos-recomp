@@ -69,7 +69,7 @@ def prepare_slot(exe, run):
 
 
 def play(exe, run, events, end):
-    trace = runs.replay(exe, run, events + f"{end} q\n")
+    trace = runs.replay(exe, run, events + f"{end} q\n", timeout=300)
     if (
         f"exit 0 tick {end}" not in trace
         or not re.search(r"1980 f .*volume=40 stage=1 turn=1", trace)

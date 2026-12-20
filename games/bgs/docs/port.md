@@ -2,6 +2,24 @@
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The replay uses the same party and movement commands on both maps. Four frames distinguish the return to the menu in chapter 4 from the active chapter 11 battle. Similar trials in chapters 6, 9 and 13 added no blocks. Additional combat branches depend on where the units finish their turns.
+
+The 84 normal replays reached **14,614 of 32,343 eligible blocks (45.18%)**, up 6 from 14,608. 1 special entry reached 7,967 blocks. The DOS comparisons covered all 32,343 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The same veteran record edits and deployment are used on three maps. The suite samples four points through 277 seconds, including the battle map and the defeat menu where reached. These three routes add 79 blocks. Trials in chapters 1, 3 and 12 repeated existing coverage. The separate shell ending fixture remains a special entry.
+
+The 82 normal replays reached **14,608 of 32,343 eligible blocks (45.17%)**. The separate special replay reached 7,967 blocks. The suite compared all 32,343 eligible blocks using 12,808 DOS paths. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 Windows x64, Traditional Chinese DOS release identified by the executable and
 driver hashes in `generate.py`. The initial launcher, first save, departure and
 first battle reached 7,658 of 32,343 blocks (23.68%). The largest untouched

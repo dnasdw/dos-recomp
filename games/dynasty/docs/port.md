@@ -14,6 +14,16 @@ The game stores options in `CONFIG.SYS` and progress in `SAVGAME1.SAV` through `
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+This run loads the normal mission save and lets the battle continue through 134,000 retraces. The ordered frame digest includes the later title. Continuing missions 1, 5, 7, 8 and 10 in the same way added no new blocks. Mission creation remains separate from ordinary menu loads.
+
+The 93 normal replays reached **14,522 of 23,828 eligible blocks (60.95%)**, up 1 from 14,521. 11 special entries reached 9,019 blocks. The DOS comparisons covered all 23,828 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 Run the suite from the repository root with the original directory.
 
 ```powershell

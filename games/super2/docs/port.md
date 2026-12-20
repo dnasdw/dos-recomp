@@ -18,6 +18,16 @@ The host supplies a VBE 2.0 linear framebuffer for 640 by 480 video. At `0047258
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+Three starts vary whether the leader, the whole party or the enemy begins at one HP. In addition to the earlier turn-three tests, later commands run through 93,000 retraces. The slot index reaches turn nine in the party case and turn four in the other two. Two longer starts at the farm and in the north returned to title without adding hits.
+
+The 159 normal replays reached **22,649 of 44,828 eligible blocks (50.52%)**, up 108 from 22,541. There were no special entries. The DOS comparisons covered all 44,828 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 On Windows x64, version 1.7 produced 44,828 basic blocks and 199,767 instructions. The 156 gameplay replays reached 22,541 blocks (50.28%), up 7,539 from the palace baseline. The DOS comparisons covered 44,828 blocks. The union reached 44,828 of 44,828 (100%). There were no special entries or exclusions.
 
 | Linear EIP range (inclusive) | Gameplay | Eligible | Gameplay gaps |

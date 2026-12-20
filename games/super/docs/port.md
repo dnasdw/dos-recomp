@@ -64,6 +64,16 @@ The frame hashes are regression baselines from the native port. The independent 
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+The added routes start from chapter autosaves and issue six sets of automatic orders through 39,122 retraces. They cover promotion, defeat, return to title and the command menu. They check the guest stage and turn as well as the ordered frames. Later choices depend on surviving units and promotion prompts.
+
+The 333 normal replays reached **20,667 of 29,864 eligible blocks (69.20%)**, up 15 from 20,652. There were no special entries. The DOS comparisons covered all 29,864 eligible blocks. The union was 100%. Exclusions remained at 13.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Earlier results
+
 The Windows x64 build generated 129,455 instructions in 29,877 blocks. The opening and two cold loads reached 9,984 blocks. Another 326 campaign replays added 10,668 distinct blocks and checked 3,125 frames. All 329 replays use normal input. There are no special entries. The 13 exclusions below are unchanged.
 
 | Source | Unique eligible blocks | Coverage |

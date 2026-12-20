@@ -448,6 +448,16 @@ def auto_start():
     )
 
 
+def extended(save, chapter):
+    # Reopen the actual deployment slot. Check level-up, defeat and
+    # returning to the command menu at the same intervals on each map.
+    events = auto_start()
+    for t in range(3871, 35600, 5800):
+        events += taps(t, 155, 162, 47, 78) + automatic(t + 4050) + frames(t + 5160)
+    turn = {13: 4, 21: 2, 24: 4, 46: 2}[chapter]
+    return Scene(f"extended-{chapter}", save, events + frames(39100), 39122, chapter, turn)
+
+
 def fight(save, chapter):
     # Outcomes vary with the initial armies. A defeat returns to the slot
     # picker with the original turn number. Frame checks cover both outcomes.

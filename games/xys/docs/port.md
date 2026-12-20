@@ -32,6 +32,24 @@ The host clears the original ignoreVBE setting at 00473C58h to select the runtim
 
 ## Coverage
 
+### Longer Windows x64 replays
+
+Alternating each direction with keypad 5 continues the duel for 69,900 retraces. It writes HitBack.SAV, which affects the next menu load. The test uses a fresh directory, checks four frames and verifies the 81,377 bytes consumed by the loader. The rest of the 85,000-byte file is padding. Alternating left and keypad 5 produced no new blocks.
+
+The 49 normal replays reached **8,663 of 26,907 eligible blocks (32.20%)**, up 88 from 8,575. There were no special entries. The DOS comparisons covered all 26,907 eligible blocks. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete**. Both builds passed the [long replay survey](../../../docs/build.md#long-replay-survey) checks.
+
+### Windows x64 follow-up
+
+The new replays keep the chapter transition and the original Gamble checkpoint. One alternates right and keypad 5, one rotates through all four directions and keypad 5, and one repeats keypad 5. The longest follows the duel through 44,000 retraces. A separate adjacent enemy run continues to 18,500. These four runs add 36 blocks. The return to the map does not establish victory or a later campaign clear.
+
+The 48 normal replays reached **8,575 of 26,907 eligible blocks (31.87%)**. There were no special entries. The suite compared all 26,907 eligible blocks using individual x86 reference fixtures. The union was 100%. No blocks were excluded.
+
+Save-based verification is **Complete** for this revision. The [verification runs](../../../docs/build.md#startup-and-save-survey) used fresh copies with and without counters.
+
+### Previous results
+
 The Windows x64 title baseline reached 1,643 of 26,907 blocks (6.11%). The first 16 replays reached 7,081 (26.32%). The expanded set of 38 replays reached 8,464 (31.46%) with menu choices, equipment, map movement, more unit classes and chapter transitions. The last six add the opposite ownership outcome, a unit command and four duel inputs. See [frame hashes](../tests/frames.txt) for the 127 campaign frames. The smoke test separately checks the title frame, PCM playback and CD play request.
 
 The loader at 00429441h reads eight map arrays, then the scenario and unit data. The game saves 85,000 bytes. Only the first 81,377 are restored, so the save regression checks the file size, the hash of the restored portion and the screen after a cold restart. Scratch data beyond the payload can differ. No checksum is stored over that padding.
