@@ -43,6 +43,7 @@ DOS Ports builds games for desktop, web and mobile from original DOS installatio
 | [Nobunaga's Ambition VI (信长之野望6 天翔记)](games/nobu6/README.md) | `nobu6` | [Changelog](games/nobu6/CHANGELOG.md) | [62.01%](games/nobu6/docs/port.md#coverage) | 100% | Complete |
 | [Emperor (皇帝)](games/emperor/README.md) | `emperor` | [Changelog](games/emperor/CHANGELOG.md) | [56.59%](games/emperor/docs/port.md#coverage) | 100% | Complete |
 | [高报酬战将](games/hr/README.md) | `hr` | [Changelog](games/hr/CHANGELOG.md) | [42.34%](games/hr/docs/port.md#coverage) | 100% | Complete |
+| [世纪末商业革命](games/tsc/README.md) | `tsc` | [Changelog](games/tsc/CHANGELOG.md) | [50.74%](games/tsc/docs/port.md#coverage) | 100% | Complete |
 
 [Windows x64 coverage](docs/build.md#guest-block-coverage) counts each eligible DOS block once. Gameplay measures normal starts and menu-loaded saves in `--verify --coverage`. The all-tests figure also includes special entries and DOS path comparisons. Future save-based passes skip games marked **Complete** because their remaining gaps are hard to reach with prepared saves and normal input.
 
