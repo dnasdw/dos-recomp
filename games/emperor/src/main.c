@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
                         .stack = STACK,
                         .log = getenv("EMPEROR_TRACE") != NULL,
                         .planar_vga = 1,
-                        .interrupt = service};
+                        .interrupt = window_service};
     int rc = dos32_run(&cfg);
     close_files();
     end_audio(trace);

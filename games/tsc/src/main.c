@@ -139,7 +139,7 @@ int main(int argc, char **argv) {
                         .entry = ENTRY,
                         .stack = STACK,
                         .log = getenv("TSC_TRACE") != NULL,
-                        .interrupt = service};
+                        .interrupt = window_service};
     dos32_config intro = cfg;
     intro.progname = "C:\\INTRO.EXE";
     intro.args = "0";

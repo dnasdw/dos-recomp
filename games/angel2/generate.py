@@ -12,7 +12,7 @@ from common.translate import generate_images
 from .extract import images
 
 TARGET = "Angel2"
-VERIFY_TARGETS = ("angel2_rules",)
+VERIFY_TARGETS = ("angel2_rules", "angel2_mouse")
 
 
 # INT 33h always reports a mouse and the initial allocation query

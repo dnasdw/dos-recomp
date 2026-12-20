@@ -63,12 +63,16 @@ SDL_Window *dos_open_window(const char *title, int w, int h, int scale) {
         return NULL;
     width = w;
     height = h;
+    // Repeated INT 33h recentring must not implicitly capture the pointer.
+    SDL_SetHint(SDL_HINT_MOUSE_EMULATE_WARP_WITH_RELATIVE, "0");
     SDL_HideCursor();
     return window;
 }
 
-// Use the same pixel rectangle for both renderers and for mouse/touch inversion.
-bool dos_window_point(float x, float y, SDL_Point *point) {
+SDL_Point dos_frame_size(void) { return (SDL_Point){width, height}; }
+
+// SDL mouse events and warps use window coordinates, renderers use output pixels.
+static bool window_viewport(SDL_FRect *rect) {
     int w, h, pw, ph;
     if (!SDL_GetWindowSize(window, &w, &h) || !SDL_GetWindowSizeInPixels(window, &pw, &ph) ||
         w <= 0 || h <= 0)
@@ -76,9 +80,46 @@ bool dos_window_point(float x, float y, SDL_Point *point) {
     SDL_Rect dst = dos_viewport(width, height, dos_config()->crt, pw, ph);
     if (dst.w <= 0 || dst.h <= 0)
         return false;
-    point->x = SDL_clamp((int)((x * pw / w - dst.x) * width / dst.w), 0, width - 1);
-    point->y = SDL_clamp((int)((y * ph / h - dst.y) * height / dst.h), 0, height - 1);
+    *rect = (SDL_FRect){(float)dst.x * w / pw, (float)dst.y * h / ph,
+                        (float)dst.w * w / pw, (float)dst.h * h / ph};
     return true;
+}
+
+static SDL_Point frame_point(SDL_FRect dst, float x, float y) {
+    return (SDL_Point){SDL_clamp((int)((x - dst.x) * width / dst.w), 0, width - 1),
+                       SDL_clamp((int)((y - dst.y) * height / dst.h), 0, height - 1)};
+}
+
+bool dos_window_point(float x, float y, SDL_Point *point) {
+    SDL_FRect dst;
+    if (!window_viewport(&dst))
+        return false;
+    *point = frame_point(dst, x, y);
+    return true;
+}
+
+// Pick an integer near the pixel centre, resolving half-way ties toward
+// the lower coordinate so even a 1:1 window maps back to the same pixel.
+static int warp_axis(int pixel, int size, float start, float span) {
+    float centre = start + (SDL_clamp(pixel, 0, size - 1) + 0.5f) * span / size;
+    return SDL_clamp((int)SDL_ceilf(centre - 0.5f), 0, (int)SDL_ceilf(start + span) - 1);
+}
+
+bool dos_warp_mouse(int x, int y, SDL_Point *anchor) {
+#if !defined(__EMSCRIPTEN__) && !defined(SDL_PLATFORM_ANDROID) && !defined(SDL_PLATFORM_IOS)
+    SDL_FRect dst;
+    if (!window || SDL_GetMouseFocus() != window || SDL_GetKeyboardFocus() != window ||
+        !window_viewport(&dst))
+        return false;
+    int wx = warp_axis(x, width, dst.x, dst.w);
+    int wy = warp_axis(y, height, dst.y, dst.h);
+    SDL_WarpMouseInWindow(window, wx, wy);
+    // At sub-native sizes the nearest reachable pixel can differ from (x,y).
+    *anchor = frame_point(dst, wx, wy);
+    return true;
+#else
+    return false;
+#endif
 }
 
 bool dos_present(const void *pixels, int w, int h) {

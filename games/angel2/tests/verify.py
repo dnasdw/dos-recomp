@@ -4,6 +4,7 @@ import hashlib
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from itertools import groupby
@@ -1470,6 +1471,8 @@ def check(exe: Path, game: Path, work: Path):
     driver = exe.with_name("angel2_rules" + exe.suffix)
     out = Path(tempfile.mkdtemp(prefix="verify-", dir=work))
     print(f"Evidence: {out}", flush=True)
+    mouse = runner.stage_binary(exe.with_name("angel2_mouse" + exe.suffix), out)
+    subprocess.run([mouse], cwd=out, check=True, timeout=15)
     run = smoke.check(exe, game, out, fresh=True)
     base = (exe, run)
     seed = (run / "WAR4.TST").read_bytes()

@@ -18,6 +18,11 @@ It checks 371 frames across 187 save scenarios, plus the chapter tests
 below. Each replay runs in a separate directory. The suite never writes to
 the source installation.
 
+The `angel2_mouse` check runs the battle cursor routine at `0960:FB38` with
+SDL's dummy video driver. It checks queued motion, clicks, the first move
+after repositioning, fractional window scaling and loss of mouse focus.
+This exercises the SDL event path that scripted DOS input bypasses.
+
 | Scenario | Checks |
 | --- | --- |
 | Two commanders | Both present keeps the battle active. Removing either one triggers victory and the save prompt. This matches the DOS routine despite the wording of objective 108. |

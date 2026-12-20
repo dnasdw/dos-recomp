@@ -27,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The battle cursor now stays where the game moves it. Queued mouse motion and clicks no longer pull it back to the previous pointer position.
 - Fixed a burst of noise when control returns to the player after an enemy turn. The Sound Blaster mixer now stops reading the sound buffer when the game masks DMA channel 1.
 - Rest now returns control after the menu sound finishes. The Sound Blaster driver receives the completion interrupt for 4-bit ADPCM samples.
 - The enemy attack on stage 26 now runs on both routes through stages 24 and 25. The battle generator follows the action offset passed in AX.

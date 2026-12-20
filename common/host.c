@@ -71,6 +71,8 @@ void recomp_div0(const char *op) { fail("Module %d: %s at %04x:%04x", module, op
 static unsigned block_count;
 #endif
 static void load(int id);
+static void position_mouse(int x, int y);
+static void reset_mouse_anchor(void);
 static SDL_IOStream *game_file(const char *path, const char *mode);
 #ifdef DOS_CDROM
 #include "cdrom.h"
@@ -493,6 +495,7 @@ void interrupt(CPU *c, unsigned n) {
             c->bx = 2;
             mouse_mask = 0;
             mouse_dx = mouse_dy = 0;
+            reset_mouse_anchor();
             memset(mouse_changes, 0, sizeof mouse_changes);
 #ifdef DOS_MOUSE_CURSOR
             mouse_visible = false;
@@ -519,8 +522,7 @@ void interrupt(CPU *c, unsigned n) {
             c->bx = buttons;
             break;
         case 4:
-            mx = c->cx;
-            my = c->dx;
+            position_mouse(c->cx, c->dx);
             break;
         case 5:
         case 6: {

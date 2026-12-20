@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
                         .entry = ENTRY,
                         .stack = STACK,
                         .log = getenv("M3K2_TRACE") != NULL,
-                        .interrupt = service};
+                        .interrupt = window_service};
     int rc = dos32_run(&cfg);
 
     end_audio(trace);
